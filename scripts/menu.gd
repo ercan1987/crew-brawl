@@ -3,7 +3,7 @@ extends Node2D
 
 const MODES := [
 	{"id": "brawl", "name": "BRAWL", "desc": "Jeder gegen jeden · bis zu 8 Spieler und CPUs"},
-	{"id": "online", "name": "ONLINE", "desc": "Räume erstellen oder beitreten · bis zu 8 Spieler übers Internet · CPUs auffüllen"},
+	{"id": "online", "name": "ONLINE", "desc": "Übers Internet · bis zu 8 Spieler · Raum erstellen oder beitreten"},
 	{"id": "team", "name": "TEAM-BRAWL", "desc": "Teams gegeneinander · bis zu 8 Spieler"},
 	{"id": "arcade", "name": "ARCADE", "desc": "1 gegen 1 im Tekken-Stil · Runden · Leiter bis zum Boss"},
 	{"id": "street", "name": "STRASSEN-MODUS", "desc": "Koop bis 4 · Gegnerwellen auf der Straße · Endboss"},
