@@ -324,7 +324,7 @@ func _draw_room() -> void:
 		var y := 176.0 + i * 52.0
 		Game.rrect(self, Rect2(40, y, 250, 46), Color(0.04, 0.05, 0.2, 0.85) if not e.me else Color(0.25, 0.15, 0.05, 0.9), 10)
 		if e.c >= 0:
-			draw_texture_rect(Game.busts[e.c], Rect2(44, y + 3, 40, 40), false)
+			draw_texture_rect(Game.portraits[e.c], Rect2(44, y + 3, 40, 40), false)
 		var tag := ("* " if e.host else "") + str(e.n)
 		Game.text(self, Vector2(92, y + 32), tag, 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 150, 4)
 		var stx := "HOST" if e.host else ("BEREIT" if e.r else "wählt")
@@ -333,7 +333,7 @@ func _draw_room() -> void:
 		Game.text(self, Vector2(40, y + 32), stx, 16, Color(0.5, 1, 0.5) if e.r or e.host else Color(1, 0.8, 0.4), HORIZONTAL_ALIGNMENT_RIGHT, 242, 3)
 	# Eigener Kämpfer
 	var c: Dictionary = Game.characters[Online.my_char]
-	var b: Texture2D = Game.busts[Online.my_char]
+	var b: Texture2D = Game.portraits[Online.my_char]
 	var h := 300.0
 	var w := h * b.get_width() / b.get_height()
 	draw_texture_rect(b, Rect2(460 - w * 0.5, 150, w, h), false)

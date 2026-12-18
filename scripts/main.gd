@@ -31,6 +31,10 @@ func _ready() -> void:
 	if "--perf" in args:
 		_start_perf()
 	# Testmodi: --brawl8, --arcade, --street, --training (nur für automatische Tests)
+	if "--select" in args:
+		Game.match = {"mode": "brawl", "players": [], "stage": "studio"}
+		goto("select")
+		return
 	if "--advmap" in args:
 		goto("adventure")
 		return

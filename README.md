@@ -19,6 +19,20 @@ Mit **Arena-Ereignissen**: fallender Scheinwerfer und Kamerakran im Studio, Lief
 
 **Regeln:** Standard sind Smash-Regeln – Schaden in Prozent, je mehr Prozent desto weiter fliegt man, K.O. heißt aus dem Bild oder in den Himmel geschleudert (im Studio auch durch die Wand). In den Einstellungen auf Lebensbalken umstellbar. Arcade und Training nutzen immer Lebensbalken (Tekken-Stil).
 
+## Angriffe (wie Smash)
+
+Jeder Kämpfer hat ein eigenes Set aus seinem Kampfstil (Boxer, Karate, Chef, Tänzer, Panzer …):
+
+- **P** neutral = Jab-Kombo · **vor/hoch/runter + P** = Tilt-Angriffe · **Rennen + P** = Dash-Angriff
+- **K** (+ hoch/runter) = Smash-Angriffe, **K halten** lädt auf
+- In der Luft **P/K** + Richtung = 5 Luftangriffe (neutral, vor, zurück, hoch, runter = Meteor)
+- **S** neutral / vor / hoch (Erholungssprung) / runter, in der Luft runter + S = Sturzangriff
+- **G** greifen, dann Richtung = Wurf vor/zurück/hoch/runter
+- **J** springen, in der Luft nochmal = Doppelsprung, kurz tippen = kleiner Sprung, in der Luft runter tippen = Fast-Fall
+- Richtung halten = automatisch rennen
+
+Die komplette Liste pro Kämpfer steht im Pausemenü unter „Befehlsliste“ und rechts in der Kämpferwahl.
+
 ## Steuerung
 | | Tastatur (1 Spieler) | Tastatur links / rechts | Gamepad |
 |---|---|---|---|

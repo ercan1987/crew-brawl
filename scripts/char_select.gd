@@ -5,10 +5,11 @@ const ControlsScript := preload("res://scripts/controls.gd")
 const PCOL := [Color(1, 0.3, 0.25), Color(0.25, 0.6, 1), Color(0.3, 0.9, 0.35), Color(1, 0.85, 0.2),
 	Color(1, 0.55, 0.15), Color(0.2, 0.95, 0.95), Color(1, 0.45, 0.85), Color(0.65, 0.45, 1)]
 const COLS := 9
-const TILE := 92.0
-const GAP := 100.0
-const GX := 190.0
-const GY := 96.0
+const TILE := 84.0
+const GAP := 91.0
+const GX := 24.0
+const GY := 92.0
+const MovesetScript := preload("res://scripts/moveset.gd")
 
 var t := 0.0
 var mode := "brawl"
@@ -293,6 +294,41 @@ func _start() -> void:
 			Game.goto("vs")
 
 
+## Infokasten rechts: Porträt, Werte, Spezialangriffe
+func _draw_info(i: int) -> void:
+	var c: Dictionary = Game.characters[i]
+	var box := Rect2(850, 86, 410, 404)
+	Game.rrect(self, box, Color(0.03, 0.03, 0.14, 0.88), 16)
+	var acc := Game.color(c, "accent", "#ffaa33")
+	Game.rrect(self, Rect2(box.position, Vector2(box.size.x, 6)), acc, 3)
+	var pr := Rect2(box.position.x + 14, box.position.y + 18, 128, 128)
+	Game.rrect(self, pr.grow(3), acc, 10)
+	Game.rrect(self, pr, Color(0.16, 0.22, 0.6), 8)
+	Game.draw_fit(self, Game.portraits[i], pr, true)
+	var tx := box.position.x + 156
+	Game.text_wrapped(self, Vector2(tx, box.position.y + 48), str(c.name).to_upper(), 30, Color.WHITE, box.size.x - 168, 30, 6)
+	Game.text(self, Vector2(tx, box.position.y + 112), "\"" + str(c.get("nickname", "")) + "\"", 20, acc.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 168, 4)
+	Game.text(self, Vector2(tx, box.position.y + 138), str(c.get("role", "")) + " · " + str(c.get("look", {}).get("stance", "")).capitalize(), 17, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 168, 3)
+	# Werte
+	var stats := [["KRAFT", float(c.get("power", 1.0))], ["TEMPO", float(c.get("speed", 1.0))], ["GEWICHT", float(c.get("weight", 1.0))]]
+	for k in stats.size():
+		var y := box.position.y + 172 + k * 26
+		Game.text(self, Vector2(box.position.x + 16, y + 16), stats[k][0], 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		var f := clampf((stats[k][1] - 0.7) / 0.65, 0.08, 1.0)
+		Game.rrect(self, Rect2(box.position.x + 120, y + 2, 270, 16), Color(0.1, 0.1, 0.25), 6)
+		Game.rrect(self, Rect2(box.position.x + 120, y + 2, 270 * f, 16), acc, 6)
+	# Spezialangriffe
+	var sp: Dictionary = c.get("specials", {})
+	var rows := [["S", sp.get("n", {}).get("name", "-")], ["VOR + S", sp.get("f", {}).get("name", "-")],
+		["HOCH + S", sp.get("u", {}).get("name", MovesetScript.up_special_name(c))], ["RUNTER + S", sp.get("b", {}).get("name", "-")],
+		["LUFT RUNTER + S", sp.get("a", {}).get("name", "-")], ["SUPER", c.get("super", {}).get("name", "-")]]
+	Game.text(self, Vector2(box.position.x + 16, box.position.y + 272), "SPEZIALANGRIFFE", 20, Color(1, 0.75, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	for k in rows.size():
+		var y := box.position.y + 296 + k * 18
+		Game.text(self, Vector2(box.position.x + 16, y + 14), rows[k][0], 15, Color(0.7, 0.85, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
+		Game.text(self, Vector2(box.position.x + 150, y + 14), str(rows[k][1]), 16, Color.WHITE if k < 5 else Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 160, 3)
+
+
 func _draw() -> void:
 	Game.blue_bg(self, t)
 	var n := _n()
@@ -309,10 +345,10 @@ func _draw() -> void:
 		Game.rrect(self, r.grow(4), Color(0.45, 0.5, 0.95), 10)
 		if i < n:
 			Game.rrect(self, r, Color(0.16, 0.22, 0.6), 8)
-			draw_texture_rect(Game.busts[i], r, false)
+			Game.draw_fit(self, Game.portraits[i], r.grow(-2), true)
 		else:
 			Game.rrect(self, r, Color(0.15, 0.15, 0.35), 8)
-			Game.text(self, r.position + Vector2(0, 62), "?", 60, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, TILE, 6)
+			Game.text(self, r.position + Vector2(0, 60), "?", 56, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, TILE, 6)
 	# Cursor
 	for si in slots.size():
 		var s: Dictionary = slots[si]
@@ -327,11 +363,10 @@ func _draw() -> void:
 	var info_i := -1
 	if not hum.is_empty() and hum[0].cursor < n:
 		info_i = hum[0].cursor
+	if info_i < 0 and not slots.is_empty() and slots[0].cursor < n:
+		info_i = slots[0].cursor
 	if info_i >= 0:
-		var c: Dictionary = Game.characters[info_i]
-		var sp: Dictionary = c.get("specials", {})
-		var line := "%s · %s  —  %s · %s · %s · SUPER: %s" % [str(c.name).to_upper(), str(c.get("role", "")), sp.get("n", {}).get("name", ""), sp.get("f", {}).get("name", ""), sp.get("b", {}).get("name", ""), c.get("super", {}).get("name", "")]
-		Game.text(self, Vector2(0, 512), line, 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+		_draw_info(info_i)
 	# Karten
 	var cards := _card_rects()
 	for i in cards.size():
@@ -344,10 +379,9 @@ func _draw() -> void:
 		Game.rrect(self, Rect2(r.position, Vector2(r.size.x, 8)), col, 4)
 		var ch: int = s.cursor
 		if ch < n:
-			var b: Texture2D = Game.busts[ch]
-			var bh := 112.0
-			var bw := minf(r.size.x - 10, bh * b.get_width() / b.get_height())
-			draw_texture_rect(b, Rect2(r.position.x + (r.size.x - bw) * 0.5, r.position.y + 12, bw, bh), false)
+			var b: Texture2D = Game.portraits[ch]
+			var bh := minf(112.0, r.size.x - 12)
+			Game.draw_fit(self, b, Rect2(r.position.x + (r.size.x - bh) * 0.5, r.position.y + 14, bh, bh), true)
 			Game.text(self, Vector2(r.position.x, r.position.y + 146), str(Game.characters[ch].short).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
 		else:
 			Game.text(self, Vector2(r.position.x, r.position.y + 90), "ZUFALL", 30, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)

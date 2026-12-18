@@ -8,6 +8,7 @@ const Controls := preload("res://scripts/controls.gd")
 var characters: Array = []
 var heads: Array = []
 var busts: Array = []
+var portraits: Array = []   # quadratische Porträts für Auswahl/HUD
 ## Gegner für den Abenteuer-Modus (nicht auswählbar). Index ab MOB_BASE.
 const MOB_BASE := 1000
 var mobs: Array = []
@@ -87,6 +88,8 @@ func _load_characters() -> void:
 	for c in characters:
 		heads.append(load(c["head"]))
 		busts.append(load(c["bust"]))
+		var pp := "res://assets/portraits/%s.png" % c["id"]
+		portraits.append(load(pp) if ResourceLoader.exists(pp) else busts[-1])
 	var pm = JSON.parse_string(FileAccess.get_file_as_string("res://data/mobs.json"))
 	if pm != null:
 		mobs = pm["mobs"]
@@ -101,6 +104,25 @@ func cdata(i: int) -> Dictionary:
 
 func chead(i: int) -> Texture2D:
 	return mob_heads[i - MOB_BASE] if i >= MOB_BASE else heads[i]
+
+
+func cportrait(i: int) -> Texture2D:
+	return mob_busts[i - MOB_BASE] if i >= MOB_BASE else portraits[i]
+
+
+## Bild mit Seitenverhältnis in ein Rechteck zeichnen (zentriert, ohne Verzerrung)
+func draw_fit(ci: CanvasItem, tex: Texture2D, r: Rect2, cover := false, mod := Color.WHITE) -> void:
+	if tex == null:
+		return
+	var ts := tex.get_size()
+	var sc := minf(r.size.x / ts.x, r.size.y / ts.y) if not cover else maxf(r.size.x / ts.x, r.size.y / ts.y)
+	if not cover:
+		var sz := ts * sc
+		ci.draw_texture_rect(tex, Rect2(r.position + (r.size - sz) * Vector2(0.5, 1.0), sz), false, mod)
+	else:
+		var src_sz := r.size / sc
+		var src := Rect2((ts.x - src_sz.x) * 0.5, 0.0, src_sz.x, src_sz.y)
+		ci.draw_texture_rect_region(tex, r, src, mod)
 
 
 func cbust(i: int) -> Texture2D:

@@ -197,7 +197,7 @@ func _draw_map() -> void:
 		else:
 			var boss_id: String = ch.waves[ch.waves.size() - 1].boss
 			var bi := _speaker(boss_id)
-			draw_texture_rect(Game.cbust(bi), Rect2(info.position.x + 30, info.position.y + 150, 200, 200), false)
+			draw_texture_rect(Game.cportrait(bi), Rect2(info.position.x + 30, info.position.y + 150, 200, 200), false)
 			Game.text(self, Vector2(info.position.x + 250, info.position.y + 190), "BOSS", 26, Color(1, 0.4, 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 			var bname: String = ch.waves[ch.waves.size() - 1].get("boss_name", Game.cdata(bi).name)
 			for k in _wrap(bname.to_upper(), 32, 240).size():
@@ -230,7 +230,7 @@ func _draw_scene() -> void:
 	FD.rect(self, br.grow(10), Color(0.03, 0.02, 0.06))
 	FD.rect(self, br.grow(4), Color.WHITE)
 	FD.rect(self, br, col.lightened(0.2))
-	draw_texture_rect(Game.cbust(who), br, false)
+	draw_texture_rect(Game.cportrait(who), br, false)
 	var nm: String = str(Game.cdata(who).name).to_upper()
 	Game.rrect(self, Rect2(br.position.x, br.end.y - 30, br.size.x, 56), Color(0.05, 0.03, 0.1, 0.95), 10)
 	Game.text(self, Vector2(br.position.x, br.end.y + 12), nm, 34, Color(1, 0.4, 0.3) if villain else Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 6)

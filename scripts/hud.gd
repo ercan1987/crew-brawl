@@ -170,7 +170,7 @@ func _draw_1v1() -> void:
 		# Porträt
 		var px := 20.0 if not right else Game.W - 120.0
 		Game.rrect(c, Rect2(px - 4, 10, 108, 108), Color(0.05, 0.04, 0.12), 14)
-		c.draw_texture_rect(Game.cbust(f.idx), Rect2(px, 14, 100, 100), false)
+		c.draw_texture_rect(Game.cportrait(f.idx), Rect2(px, 14, 100, 100), false)
 		var nm := str(f.data.get("short", f.data.name)).to_upper()
 		Game.text(c, Vector2(bx, 88), nm, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, 470, 6)
 		# Rundensiege
@@ -223,7 +223,7 @@ func _draw_panels() -> void:
 		Game.rrect(c, r, Color(0.04, 0.03, 0.1, 0.85), 12)
 		Game.rrect(c, Rect2(r.position, Vector2(pw, 6)), col, 3)
 		var bs := 62.0 if pw > 150 else 46.0
-		c.draw_texture_rect(Game.cbust(f.idx), Rect2(x + 6, Game.H - 86, bs, bs), false, Color(1, 1, 1, 0.35 if out else 1.0))
+		c.draw_texture_rect(Game.cportrait(f.idx), Rect2(x + 6, Game.H - 86, bs, bs), false, Color(1, 1, 1, 0.35 if out else 1.0))
 		var tx := x + bs + 12
 		var tw := pw - bs - 18
 		var label := ("P%d " % (info.slot + 1)) if not info.cpu else "CPU "
@@ -311,7 +311,7 @@ func _draw_cutin() -> void:
 		var ly := y + 40 + i * 18.0
 		var lx := fmod(t * 2200.0 + i * 377.0, Game.W + 400.0) - 200.0
 		FD.line(c, Vector2(lx, ly), Vector2(lx + 260, ly - 10), Color(1, 1, 1, 0.25 * a), 3.0)
-	var bust: Texture2D = Game.cbust(f.idx)
+	var bust: Texture2D = Game.cportrait(f.idx)
 	var bh := 260.0
 	var bw := bh * bust.get_width() / bust.get_height()
 	var bx := lerpf(-bw, 120.0, k)
@@ -366,25 +366,22 @@ func _draw_moves() -> void:
 	if f == null:
 		return
 	var d: Dictionary = f.data
-	Game.text(c, Vector2(60, 70), "BEFEHLSLISTE: " + str(d.name).to_upper(), 46, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
-	var sp: Dictionary = d.get("specials", {})
-	var rows := [
-		["Schlag-Combo", "P P P P"], ["Combo + Drehkick", "P P K  /  K K"], ["Vorstoß / Konter-Ellbogen", "vor+P  /  zurück+P"],
-		["Sprungknie (Launcher) / Feger", "vor+K  /  zurück+K"], ["Rennen", "2x vor tippen oder halten"], ["Rempler / Rutschtritt", "Rennen + P  /  Rennen + K"],
-		["Griff / Wurf", "G  oder  P+K  (zurück = Rückwurf)"], ["Block / Parieren", "B halten  /  B kurz vor dem Treffer"],
-		["Ausweichen / Seitschritt", "B halten + Richtung tippen"], ["Luftangriffe / Sturztritt", "Sprung + P/K  /  Sprung + unten + K"],
-		["Item aufheben / werfen", "P am Item  /  G"],
-		["Spezial: " + str(sp.get("n", {}).get("name", "-")), "S"],
-		["Spezial: " + str(sp.get("f", {}).get("name", "-")), "vor + S"],
-		["Spezial: " + str(sp.get("b", {}).get("name", "-")), "zurück + S"],
-		["Luft-Spezial: " + str(sp.get("a", {}).get("name", "-")), "in der Luft S"],
-		["SUPER: " + str(d.get("super", {}).get("name", "-")), "B + S  (Leiste voll)"],
-	]
-	for i in rows.size():
-		var y := 130.0 + i * 33.0
-		Game.text(c, Vector2(80, y), rows[i][0], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-		Game.text(c, Vector2(640, y), rows[i][1], 26, Color(1, 0.8, 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-	Game.text(c, Vector2(0, Game.H - 30), "P Schlag · K Tritt · S Spezial · J Sprung · B Block · G Griff     –     Zurück mit Esc / B", 22, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+	Game.text(c, Vector2(60, 66), "BEFEHLSLISTE: " + str(d.name).to_upper(), 44, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+	var ml: Array = load("res://scripts/moveset.gd").move_list(d, f.moves)
+	# zwei Spalten
+	for i in ml.size():
+		var col := 0 if i < 10 else 1
+		var row := i if i < 10 else i - 10
+		var x := 50.0 + col * 610.0
+		var y := 116.0 + row * 46.0
+		var cat: String = ml[i][0]
+		var cc := Color(1, 0.55, 0.3) if cat in ["SPEZIAL", "SUPER"] else (Color(0.5, 0.9, 1.0) if cat == "SMASH" else Color(0.75, 0.75, 0.9))
+		Game.rrect(c, Rect2(x, y, 590, 40), Color(0.06, 0.06, 0.2, 0.85), 8)
+		Game.text(c, Vector2(x + 10, y + 28), cat, 15, cc, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
+		Game.text(c, Vector2(x + 95, y + 29), str(ml[i][1]), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280, 4)
+		Game.text(c, Vector2(x + 380, y + 29), str(ml[i][2]), 18, Color(1, 0.82, 0.35), HORIZONTAL_ALIGNMENT_LEFT, 205, 4)
+	Game.text(c, Vector2(0, Game.H - 44), "Sprung: J (in der Luft nochmal = Doppelsprung, kurz tippen = kleiner Sprung) · Luft + runter tippen = Fast-Fall", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
+	Game.text(c, Vector2(0, Game.H - 18), "B halten = Block · B + Richtung = Ausweichen · P am Item = aufheben · Zurück mit Esc / B", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 
 
 func _draw_results() -> void:
@@ -402,7 +399,7 @@ func _draw_results() -> void:
 			continue
 		var x := x0 + i * w
 		var hgt := 220.0 if i == 0 else 160.0
-		var bust: Texture2D = Game.cbust(f.idx)
+		var bust: Texture2D = Game.cportrait(f.idx)
 		c.draw_texture_rect(bust, Rect2(x + (w - hgt * 0.85) * 0.5, 380 - hgt, hgt * 0.85, hgt), false)
 		Game.text(c, Vector2(x, 420), "#%d" % (i + 1), 40 if i == 0 else 30, Color(1, 0.8, 0.2) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6)
 		Game.text(c, Vector2(x, 452), str(f.data.get("short", "")).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 5)

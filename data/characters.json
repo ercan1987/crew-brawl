@@ -1648,24 +1648,24 @@
   },
   {
    "id": "V01",
-   "name": "Der Stratege",
-   "short": "Stratege",
-   "nickname": "Video-Crew",
-   "role": "Mediengestalter",
+   "name": "Jonas",
+   "short": "Jonas",
+   "nickname": "Der Stratege",
+   "role": "Crew",
    "head": "res://assets/heads/V01.png",
    "bust": "res://assets/busts/V01.png",
    "head_meta": {
-    "face_w": 1.08,
-    "face_cx": 0.5,
-    "chin": 0.93,
-    "eye": 0.42
+    "face_w": 0.9192315637265028,
+    "face_cx": 0.4079735591819872,
+    "chin": 0.7623300970873786,
+    "eye": 0.4166990291262136
    },
-   "shirt": "#2b2f38",
-   "pants": "#2b2f38",
-   "shoes": "#1a1a1a",
-   "skin": "#b09487",
+   "shirt": "#1f2a3d",
+   "pants": "#3b4c6b",
+   "shoes": "#f2f2f2",
+   "skin": "#e3b5a6",
    "hair": null,
-   "sleeves": "long",
+   "sleeves": "short",
    "power": 1.0,
    "speed": 1.0,
    "weight": 1.0,
@@ -1698,105 +1698,30 @@
     "name": "Wirbelsturm"
    },
    "look": {
-    "h": 1.02,
+    "h": 1.04,
     "w": 1.0,
-    "belly": 0.05,
+    "belly": 0.0,
     "sh": 1.05,
-    "top": "shirt",
+    "top": "tee",
     "pattern": "",
     "print": "",
     "inner": "",
-    "pants_type": "suit",
-    "shoe_type": "dress",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
     "acc": [
-     "tie",
      "watch"
     ],
     "prop": "tablet",
-    "stance": "boss",
-    "victory": "crossarms"
-   }
-  },
-  {
-   "id": "V02",
-   "name": "Der Bauleiter",
-   "short": "Bauleiter",
-   "nickname": "Video-Crew",
-   "role": "Geschäftsführer",
-   "head": "res://assets/heads/V02.png",
-   "bust": "res://assets/busts/V02.png",
-   "head_meta": {
-    "face_w": 1.08,
-    "face_cx": 0.5,
-    "chin": 0.93,
-    "eye": 0.42
-   },
-   "shirt": "#ff8c1a",
-   "pants": "#4a4a4a",
-   "shoes": "#5a3a1a",
-   "skin": "#b39788",
-   "hair": null,
-   "sleeves": "long",
-   "power": 1.2,
-   "speed": 0.85,
-   "weight": 1.25,
-   "accent": "#ffa000",
-   "specials": {
-    "n": {
-     "dmg": 6,
-     "count": 3,
-     "spread": true,
-     "speed": 700,
-     "col": "#f5f5f0",
-     "shape": "paper",
-     "type": "projectile",
-     "name": "Rundmail"
-    },
-    "f": {
-     "dmg": 5,
-     "hits": 3,
-     "type": "rush",
-     "name": "Kurswechsel"
-    },
-    "b": {
-     "type": "reflect",
-     "name": "Firmenpolitik"
-    },
-    "a": {
-     "dmg": 14,
-     "type": "dive",
-     "name": "Ankerwurf"
-    }
-   },
-   "super": {
-    "type": "rain",
-    "name": "Presslufthammer"
-   },
-   "look": {
-    "h": 1.05,
-    "w": 1.2,
-    "belly": 0.3,
-    "sh": 1.2,
-    "top": "vest",
-    "pattern": "",
-    "print": "",
-    "inner": "#6b6e75",
-    "pants_type": "cargo",
-    "shoe_type": "boot",
-    "acc": [
-     "tools"
-    ],
-    "prop": "",
-    "stance": "tank",
-    "victory": "flex"
+    "stance": "karate",
+    "victory": "thumbs"
    }
   },
   {
    "id": "V04",
-   "name": "Der Bär",
-   "short": "Bär",
-   "nickname": "Video-Crew",
-   "role": "Systemintegrator",
+   "name": "Mr. Bosstürk",
+   "short": "Mr. Bosstürk",
+   "nickname": "Der Bär",
+   "role": "Crew",
    "head": "res://assets/heads/V04.png",
    "bust": "res://assets/busts/V04.png",
    "head_meta": {
@@ -1861,10 +1786,10 @@
   },
   {
    "id": "V07",
-   "name": "Sonnenbrille",
-   "short": "Sonnenbrille",
-   "nickname": "Video-Crew",
-   "role": "Medienkauffrau",
+   "name": "Elias",
+   "short": "Elias",
+   "nickname": "Sonnenbrille",
+   "role": "Crew",
    "head": "res://assets/heads/V07.png",
    "bust": "res://assets/busts/V07.png",
    "head_meta": {
@@ -1934,10 +1859,10 @@
   },
   {
    "id": "V08",
-   "name": "Der Rote Blitz",
-   "short": "Rote Blitz",
-   "nickname": "Video-Crew",
-   "role": "Werkstudent",
+   "name": "Mevissen",
+   "short": "Mevissen",
+   "nickname": "Der Rote Blitz",
+   "role": "Crew",
    "head": "res://assets/heads/V08.png",
    "bust": "res://assets/busts/V08.png",
    "head_meta": {
@@ -2005,10 +1930,10 @@
   },
   {
    "id": "V09",
-   "name": "Der Professor",
-   "short": "Professor",
-   "nickname": "Video-Crew",
-   "role": "Anwendungsentwickler",
+   "name": "Niedecken",
+   "short": "Niedecken",
+   "nickname": "Der Professor",
+   "role": "Crew",
    "head": "res://assets/heads/V09.png",
    "bust": "res://assets/busts/V09.png",
    "head_meta": {
@@ -2075,10 +2000,10 @@
   },
   {
    "id": "V10",
-   "name": "Die Kappe",
-   "short": "Kappe",
-   "nickname": "Video-Crew",
-   "role": "Systemintegrator",
+   "name": "Luca",
+   "short": "Luca",
+   "nickname": "Die Kappe",
+   "role": "Crew",
    "head": "res://assets/heads/V10.png",
    "bust": "res://assets/busts/V10.png",
    "head_meta": {
@@ -2144,28 +2069,28 @@
   },
   {
    "id": "V12",
-   "name": "Der Chef",
-   "short": "Chef",
-   "nickname": "Video-Crew",
-   "role": "Livestreaming",
+   "name": "Dr. Keller",
+   "short": "Dr. Keller",
+   "nickname": "Der Chef",
+   "role": "Crew",
    "head": "res://assets/heads/V12.png",
    "bust": "res://assets/busts/V12.png",
    "head_meta": {
-    "face_w": 1.08,
-    "face_cx": 0.5,
-    "chin": 0.93,
-    "eye": 0.42
+    "face_w": 0.8380726094346391,
+    "face_cx": 0.4613810260361224,
+    "chin": 0.7928490351872871,
+    "eye": 0.4693530079455165
    },
-   "shirt": "#5b4636",
-   "pants": "#4a3a2e",
+   "shirt": "#23365c",
+   "pants": "#23365c",
    "shoes": "#1a1210",
-   "skin": "#cfa28f",
+   "skin": "#b98579",
    "hair": null,
    "sleeves": "long",
    "power": 1.15,
    "speed": 0.9,
    "weight": 1.1,
-   "accent": "#00bfa5",
+   "accent": "#3f7bff",
    "specials": {
     "n": {
      "dmg": 3,
@@ -2194,21 +2119,228 @@
     "name": "Chef-Ansage"
    },
    "look": {
+    "h": 1.06,
+    "w": 1.08,
+    "belly": 0.12,
+    "sh": 1.1,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#bcd3ee",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie",
+     "watch"
+    ],
+    "prop": "",
+    "stance": "boss",
+    "victory": "wave"
+   }
+  },
+  {
+   "id": "TL",
+   "name": "Thilo",
+   "short": "Thilo",
+   "nickname": "Der Sonnyboy",
+   "role": "Crew",
+   "head": "res://assets/heads/TL.png",
+   "bust": "res://assets/busts/TL.png",
+   "head_meta": {
+    "face_w": 0.8541403413362337,
+    "face_cx": 0.5926198435675555,
+    "chin": 0.7756381260096931,
+    "eye": 0.4305654281098546
+   },
+   "shirt": "#9ec3e6",
+   "pants": "#2b3a55",
+   "shoes": "#f2f2f2",
+   "skin": "#c58569",
+   "accent": "#ffb020",
+   "sleeves": "long",
+   "power": 1.0,
+   "speed": 1.05,
+   "weight": 1.0,
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Gute-Laune-Wurf",
+     "dmg": 10
+    },
+    "f": {
+     "type": "rush",
+     "name": "Ärmel hoch!",
+     "dmg": 12
+    },
+    "b": {
+     "type": "counter",
+     "name": "Breites Grinsen",
+     "dmg": 12
+    },
+    "a": {
+     "type": "dive",
+     "name": "Hemd-Sturzflug",
+     "dmg": 11
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Sonnenschein-Sturm"
+   },
+   "look": {
     "h": 1.03,
-    "w": 1.1,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.05,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "sneaker",
+    "acc": [
+     "watch"
+    ],
+    "prop": "coffee",
+    "stance": "boxer",
+    "victory": "thumbs"
+   }
+  },
+  {
+   "id": "DI",
+   "name": "Dirk",
+   "short": "Dirk",
+   "nickname": "Der Diplomat",
+   "role": "Crew",
+   "head": "res://assets/heads/DI.png",
+   "bust": "res://assets/busts/DI.png",
+   "head_meta": {
+    "face_w": 0.7779056386651323,
+    "face_cx": 0.5454545454545454,
+    "chin": 0.7432,
+    "eye": 0.3744727272727273
+   },
+   "shirt": "#1c1d24",
+   "pants": "#1c1d24",
+   "shoes": "#111111",
+   "skin": "#daaa9c",
+   "accent": "#d9c27a",
+   "sleeves": "long",
+   "power": 1.15,
+   "speed": 0.92,
+   "weight": 1.2,
+   "specials": {
+    "n": {
+     "type": "beam",
+     "name": "Verhandlungsbasis",
+     "dmg": 14
+    },
+    "f": {
+     "type": "cmdgrab",
+     "name": "Handschlag-Deal",
+     "dmg": 16
+    },
+    "b": {
+     "type": "reflect",
+     "name": "Diplomatische Immunität",
+     "dmg": 10
+    },
+    "a": {
+     "type": "dive",
+     "name": "Aktenkoffer-Absturz",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Vertrag unterschrieben"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.15,
     "belly": 0.2,
+    "sh": 1.15,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#f4f4f4",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie",
+     "watch"
+    ],
+    "prop": "clipboard",
+    "stance": "boss",
+    "victory": "crossarms"
+   }
+  },
+  {
+   "id": "MA",
+   "name": "Matthias",
+   "short": "Matthias",
+   "nickname": "Die Fliege",
+   "role": "Crew",
+   "head": "res://assets/heads/MA.png",
+   "bust": "res://assets/busts/MA.png",
+   "head_meta": {
+    "face_w": 0.8262760946227702,
+    "face_cx": 0.359082601868774,
+    "chin": 0.7742974079126875,
+    "eye": 0.423956343792633
+   },
+   "shirt": "#34363f",
+   "pants": "#2a2b33",
+   "shoes": "#16110e",
+   "skin": "#db8d82",
+   "accent": "#c77dff",
+   "sleeves": "long",
+   "power": 1.05,
+   "speed": 1.08,
+   "weight": 0.95,
+   "specials": {
+    "n": {
+     "type": "wave",
+     "name": "Lockenwelle",
+     "dmg": 11
+    },
+    "f": {
+     "type": "flurry",
+     "name": "Fliegen-Wirbel",
+     "dmg": 12
+    },
+    "b": {
+     "type": "trap",
+     "name": "Stilfalle",
+     "dmg": 11
+    },
+    "a": {
+     "type": "dive",
+     "name": "Gentleman-Sturz",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Eleganz-Regen"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.02,
+    "belly": 0.05,
     "sh": 1.05,
     "top": "blazer",
     "pattern": "",
     "print": "",
-    "inner": "#e9e4da",
+    "inner": "#cfe0f2",
     "pants_type": "suit",
     "shoe_type": "dress",
     "acc": [
-     "tie"
+     "bowtie",
+     "chain"
     ],
-    "prop": "",
-    "stance": "boss",
+    "prop": "mic",
+    "stance": "dancer",
     "victory": "bow"
    }
   }

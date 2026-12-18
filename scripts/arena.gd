@@ -225,7 +225,7 @@ func _spawn_players() -> void:
 		# Riesen-Chef als Gegner für alle
 		var bc: int = int(Game.match.get("boss_char", -1))
 		if bc < 0:
-			var ids := ["TH", "UR", "V12", "V02"]
+			var ids := ["TH", "UR", "V12", "DI"]
 			var want: String = ids[0] if net_role != "offline" else ids[randi() % ids.size()]
 			bc = 0
 			for k in Game.characters.size():
@@ -385,6 +385,10 @@ func _process(delta: float) -> void:
 						_time_up()
 				_update_items(delta)
 				_update_sequences(delta)
+				if Game.main and "--movelist" in Game.main._args and not _test_moves_done and phase_t > 1.0:
+					_test_moves_done = true
+					_open_pause()
+					overlay = "moves"
 				if party:
 					party.update(delta)
 				if hazards and net_role != "client":
@@ -402,6 +406,9 @@ func _process(delta: float) -> void:
 			if phase_t > 1.6:
 				_next_round()
 	_update_camera(real)
+
+
+var _test_moves_done := false
 
 
 func _open_pause() -> void:

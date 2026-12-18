@@ -8,7 +8,8 @@ signal died(fighter)
 enum S { IDLE, WALK, ATTACK, BLOCK, BLOCKSTUN, HURT, AIR, KNOCKDOWN, LYING, GETUP, DEAD, DODGE,
 	GRABBING, GRABBED, WALLSPLAT, FALLING, STUN, VICTORY }
 
-const GRAVITY := 2000.0
+const GRAVITY := 2400.0
+const MovesetScript := preload("res://scripts/moveset.gd")
 const INK := Color(0.07, 0.05, 0.1)
 const RUN_MULT := 1.65
 
@@ -135,6 +136,13 @@ var victory_pose := "fistpump"
 var pct_mode := false     # Smash-Regeln: Schaden in Prozent, K.O. durch Rausfliegen
 var pct := 0.0
 var blasted := false
+var moves := {}             # Smash-Angriffsset (moveset.gd)
+var charge := 0.0           # Aufladung Smash-Angriff 0..1
+var jumps_left := 1         # Doppelsprung
+var jump_t := 0.0
+var short_hop_done := false
+var fastfall := false
+var hold_x_t := 0.0
 var hitlag := 0.0           # Treffer-Stopp nur für diesen Kämpfer (wie Smash)
 var face_target = null
 
@@ -190,6 +198,10 @@ func setup(char_index: int, opts := {}) -> void:
 	prop = lk.get("prop", "")
 	stance = lk.get("stance", "casual")
 	victory_pose = lk.get("victory", "fistpump")
+	moves = MovesetScript.build(data, power, speed)
+	if not data.get("specials", {}).has("u"):
+		data = data.duplicate(true)
+		data.specials["u"] = {"type": "rising", "name": MovesetScript.up_special_name(data), "dmg": 9.0}
 	pct_mode = opts.get("pct", false)
 	max_hp = opts.get("hp", 120.0)
 	hp = max_hp
@@ -333,6 +345,8 @@ func _physics(delta: float) -> void:
 
 func _on_land() -> void:
 	sq = Vector2(1.2, 0.82) if state != S.KNOCKDOWN else Vector2(1.3, 0.72)
+	jumps_left = 1
+	fastfall = false
 	match state:
 		S.AIR:
 			_set_state(S.IDLE)
@@ -401,7 +415,7 @@ func _timers() -> void:
 		S.GRABBING:
 			if grab_target == null or not is_instance_valid(grab_target):
 				_set_state(S.IDLE)
-			elif st > attack.get("hold", 0.35):
+			elif st > attack.get("hold", 0.35) and (ctrl == null or ctrl.device == "cpu" or st > 1.0):
 				_do_throw()
 		S.GRABBED:
 			if grabbed_by == null or not is_instance_valid(grabbed_by) or grabbed_by.state != S.GRABBING:
@@ -441,8 +455,20 @@ func _control(delta: float) -> void:
 	combo_timer -= delta
 	if c.double_x != 0 and state in [S.IDLE, S.WALK]:
 		running = true
+	# Automatisch rennen, wenn die Richtung gehalten wird (wie Stick ganz durchdrücken)
+	if absf(inp.x) > 0.6 and state in [S.IDLE, S.WALK]:
+		hold_x_t += delta
+		if hold_x_t > 0.18 and not running:
+			running = true
+			if world and not preview:
+				world.fx.dust(position, 2)
+	else:
+		hold_x_t = 0.0
 	if absf(inp.x) < 0.4 or (running and signf(inp.x) != signf(vel.x) and absf(vel.x) > 10.0):
 		running = false
+	if state in [S.IDLE, S.WALK] and z > 2.0:
+		_set_state(S.AIR)
+		jumps_left = maxi(jumps_left, 0)
 	match state:
 		S.IDLE, S.WALK:
 			_auto_face(inp)
@@ -474,30 +500,36 @@ func _control(delta: float) -> void:
 			elif c.peek("X") or c.peek("G"):
 				_actions(inp, true)
 		S.AIR:
-			var aspd := 330.0 * eff_speed() * (1.35 if running else 1.0)
-			vel.x = move_toward(vel.x, inp.x * aspd, 1900.0 * delta)
-			vel.y = move_toward(vel.y, inp.y * 170.0, 1300.0 * delta)
-			if absf(inp.x) > 0.2:
-				facing = 1 if inp.x > 0.0 else -1
-			if not air_used:
-				if c.take("S"):
-					air_used = true
-					_special("a")
-				elif c.take("K"):
-					air_used = true
-					_start("divekick" if inp.y > 0.5 else "jumpkick")
-					if inp.y > 0.5:
-						vz = minf(vz, -650.0)
-						vel.x = facing * 460.0
-				elif c.take("P"):
-					air_used = true
-					_start("airpunch")
+			_air_move(inp, delta)
+			_air_actions(inp)
 		S.ATTACK:
+			if attack.get("air", false) and not attack.has("type"):
+				_air_move(inp, delta, 0.75)
 			_update_attack(delta)
 			if state == S.ATTACK and _can_cancel():
-				_actions(inp, false)
-				if state == S.ATTACK and inp.length() > 0.3 and st >= attack.get("a1", 0.0) + 0.06 and not attack.has("type"):
+				if attack.get("air", false):
+					_air_actions(inp)
+				else:
+					_actions(inp, false)
+				if state == S.ATTACK and inp.length() > 0.3 and st >= attack.get("dur", 0.3) * 0.82 and not attack.has("type") and not attack.get("air", false):
 					_set_state(S.WALK)
+		S.GRABBING:
+			if grab_target and is_instance_valid(grab_target) and st > 0.1:
+				var r := _rel(inp)
+				var td := ""
+				if c.dir_just != Vector2i.ZERO or c.peek("P") or c.peek("K") or c.peek("G"):
+					if r.y < -0.5:
+						td = "u"
+					elif r.y > 0.5:
+						td = "d"
+					elif r.x < -0.4:
+						td = "b"
+					else:
+						td = "f"
+					c.take("P")
+					c.take("K")
+					c.take("G")
+					_do_throw(td)
 		S.LYING:
 			if c.take("J") or c.take("P") or c.take("K"):
 				st += 0.12
@@ -513,6 +545,11 @@ func _auto_face(inp: Vector2) -> void:
 	## so dreht sich niemand ständig hin und her, wenn mehrere Gegner nah sind.
 	if running and absf(inp.x) > 0.3:
 		facing = 1 if inp.x > 0.0 else -1
+		return
+	# Menschen: Blick folgt der Richtungstaste wie in Smash (nur Arcade/Training bleibt Tekken-artig)
+	if brain == null and world and not (world.mode in ["arcade", "training"]):
+		if absf(inp.x) > 0.2:
+			facing = 1 if inp.x > 0.0 else -1
 		return
 	var o = null
 	if brain and brain.target != null and is_instance_valid(brain.target) and brain.target.alive():
@@ -536,31 +573,125 @@ func _auto_face(inp: Vector2) -> void:
 
 
 func _can_cancel() -> bool:
-	if attack.has("type") or attack.get("air", false) or attack_name in ["tackle", "slide", "weapon"]:
+	if attack.has("type") or attack_name in ["tackle", "slide", "weapon", "dash"]:
 		return false
-	return st >= attack.get("a1", 0.0) or (hit_landed and st >= attack.get("a0", 0.0) + 0.03)
+	if attack.get("air", false):
+		return st >= attack.get("dur", 0.3) * 0.85
+	if attack_name in ["jab1", "jab2"]:
+		return st >= attack.get("a1", 0.0) or (hit_landed and st >= attack.get("a0", 0.0) + 0.02)
+	return st >= attack.get("dur", 0.3) * 0.8 or (hit_landed and st >= attack.get("a1", 0.0) + 0.05)
+
+
+## Richtung relativ zur Blickrichtung: up / down / fwd / back / neutral
+func _dir_of(inp: Vector2) -> String:
+	var r := _rel(inp)
+	if r.y < -0.6 and absf(r.x) < 0.55:
+		return "up"
+	if r.y > 0.6 and absf(r.x) < 0.55:
+		return "down"
+	if r.x > 0.4:
+		return "fwd"
+	if r.x < -0.4:
+		return "back"
+	return "neutral"
+
+
+func _start_move(k: String) -> void:
+	charge = 0.0
+	_begin(moves[k], k)
+
+
+## Luftsteuerung wie Smash: Drift, Fast-Fall, Short-Hop
+func _air_move(inp: Vector2, delta: float, mult := 1.0) -> void:
+	var aspd := 340.0 * eff_speed() * (1.3 if running else 1.0)
+	vel.x = move_toward(vel.x, inp.x * aspd, 2200.0 * mult * delta)
+	vel.y = move_toward(vel.y, inp.y * 170.0, 1300.0 * delta)
+	if ctrl == null:
+		return
+	jump_t += delta
+	if not short_hop_done and jump_t < 0.1 and not ctrl.is_held("J") and vz > 0.0:
+		short_hop_done = true
+		vz *= 0.62
+	if ctrl.dir_just.y > 0 and vz < 260.0 and not fastfall:
+		fastfall = true
+		vz = -1300.0
+		if world:
+			world.fx.speed_ring(position + Vector2(0, -z), col_accent)
+
+
+func _air_actions(inp: Vector2) -> void:
+	var c = ctrl
+	var d := _dir_of(inp)
+	if c.take("J") and jumps_left > 0:
+		jumps_left -= 1
+		_set_state(S.AIR)
+		vz = 860.0
+		fastfall = false
+		short_hop_done = true
+		sq = Vector2(0.82, 1.2)
+		if absf(inp.x) > 0.2:
+			facing = 1 if inp.x > 0.0 else -1
+			vel.x = inp.x * 360.0 * eff_speed()
+		world.fx.speed_ring(position + Vector2(0, -z), col_accent)
+		Game.play_sfx("jump", -8.0, 1.25)
+		return
+	if c.take("S"):
+		match d:
+			"up":
+				jumps_left = 0
+				_special("u")
+			"down":
+				_special("a")
+			"fwd", "back":
+				if d == "back":
+					facing = -facing
+				_special("f")
+			_:
+				_special("n")
+		return
+	if c.take("X"):
+		if meter >= 100.0:
+			_super()
+			return
+	if c.take("P") or c.take("K"):
+		match d:
+			"up":
+				_start_move("uair")
+			"down":
+				_start_move("dair")
+			"fwd":
+				_start_move("fair")
+			"back":
+				_start_move("bair")
+			_:
+				_start_move("nair")
 
 
 func _actions(inp: Vector2, from_idle: bool) -> void:
 	var c = ctrl
-	var r := _rel(inp)
+	var d := _dir_of(inp)
 	if c.take("X"):
 		if meter >= 100.0:
 			_super()
 			return
 	if c.take("S"):
-		if r.x > 0.4:
-			_special("f")
-		elif r.x < -0.4:
-			_special("b")
-		else:
-			_special("n")
+		match d:
+			"up":
+				_special("u")
+			"down":
+				_special("b")
+			"fwd", "back":
+				if d == "back":
+					facing = -facing
+				_special("f")
+			_:
+				_special("n")
 		return
 	if c.take("G"):
 		if held_item and is_instance_valid(held_item):
 			world.throw_item(self, held_item)
 			held_item = null
-			_start("cross")
+			_start_move("jab2")
 		else:
 			_try_grab()
 		return
@@ -577,48 +708,61 @@ func _actions(inp: Vector2, from_idle: bool) -> void:
 			if held_item.kind_info().get("throw_only", false):
 				world.throw_item(self, held_item)
 				held_item = null
-				_start("cross")
+				_start_move("jab2")
 			else:
 				_start_weapon()
 			return
 		if running and from_idle:
 			running = false
-			_start("tackle")
-		elif from_idle and r.x > 0.5 and combo_timer <= 0.0:
-			_start("f_punch")
-		elif from_idle and r.x < -0.5 and combo_timer <= 0.0:
-			_start("b_punch")
-		else:
-			if combo_timer <= 0.0 and state != S.ATTACK:
-				combo_step = 0
-			_start(COMBO[combo_step])
-			combo_step = (combo_step + 1) % COMBO.size()
+			_start_move("dash")
+			return
+		match d:
+			"up":
+				_start_move("utilt")
+			"down":
+				_start_move("dtilt")
+			"fwd", "back":
+				if d == "back":
+					facing = -facing
+				_start_move("ftilt")
+			_:
+				# Jab-Kombo
+				if attack_name == "jab1" and state == S.ATTACK:
+					_start_move("jab2")
+				elif attack_name == "jab2" and state == S.ATTACK:
+					_start_move("jab3")
+				elif combo_timer > 0.0 and combo_step == 1:
+					_start_move("jab2")
+				elif combo_timer > 0.0 and combo_step == 2:
+					_start_move("jab3")
+				else:
+					_start_move("jab1")
 		return
 	if c.take("K"):
-		if running and from_idle:
-			running = false
-			_start("slide")
-		elif not from_idle and combo_step >= 2:
-			combo_step = 0
-			_start("kick2")
-		elif not from_idle and attack_name == "kick":
-			_start("kick2")
-		elif from_idle and r.x > 0.5:
-			_start("f_kick")
-		elif from_idle and r.x < -0.5:
-			_start("b_kick")
-		else:
-			combo_step = 0
-			_start("kick")
+		running = false
+		match d:
+			"up":
+				_start_move("usmash")
+			"down":
+				_start_move("dsmash")
+			"back":
+				facing = -facing
+				_start_move("fsmash")
+			_:
+				_start_move("fsmash")
 
 
 func _jump(inp: Vector2) -> void:
 	_set_state(S.AIR)
-	vz = 820.0
+	vz = 940.0
 	z = 0.5
 	sq = Vector2(0.84, 1.18)
-	vel.x = inp.x * 330.0 * eff_speed() * (1.35 if running else 1.0)
+	vel.x = inp.x * 340.0 * eff_speed() * (1.3 if running else 1.0)
 	air_used = false
+	jumps_left = 1
+	jump_t = 0.0
+	short_hop_done = false
+	fastfall = false
 	Game.play_sfx("jump", -9.0)
 
 
@@ -678,8 +822,19 @@ func _update_attack(delta: float) -> void:
 		return
 	if st >= attack.a0 and st <= attack.a1:
 		_check_hits(attack)
-	if st >= attack.dur and not attack.get("air", false):
-		_end_attack()
+	# Smash-Angriff aufladen, solange K gehalten wird
+	if attack.get("smash", false) and ctrl and ctrl.is_held("K") and charge < 1.0 and st >= attack.a0 - 0.02 and st < attack.a0:
+		charge = minf(1.0, charge + delta)
+		st -= delta
+		if int(charge * 20.0) % 4 == 0:
+			flash_t = 0.03
+	if st >= attack.dur:
+		if attack.get("air", false):
+			if attack.has("dur") and attack.dur < 5.0:
+				_set_state(S.AIR if z > 0.5 else S.IDLE)
+				return
+		else:
+			_end_attack()
 
 
 func _end_attack() -> void:
@@ -692,10 +847,15 @@ func _end_attack() -> void:
 	countering = false
 	reflecting = false
 	vanished = false
-	if attack_name in ["jab", "cross", "hook"]:
-		combo_timer = 0.4
+	if attack_name == "jab1":
+		combo_timer = 0.32
+		combo_step = 1
+	elif attack_name == "jab2":
+		combo_timer = 0.32
+		combo_step = 2
 	else:
 		combo_step = 0
+		combo_timer = 0.0
 
 
 func _check_hits(a: Dictionary, both := false, radius := -1.0) -> int:
@@ -711,14 +871,14 @@ func _check_hits(a: Dictionary, both := false, radius := -1.0) -> int:
 		elif both or a.get("both", false):
 			if absf(dx) > reach:
 				continue
-		elif dx * facing < -24.0 or dx * facing > reach:
+		elif dx * (-facing if a.get("back", false) else facing) < -24.0 or dx * (-facing if a.get("back", false) else facing) > reach:
 			continue
 		if radius <= 0.0 and absf(t.position.y - position.y) > 36.0 * maxf(size_scale, t.get_size_scale()):
 			continue
 		if absf(z - t.z) > 120.0 * size_scale:
 			continue
 		hit_list.append(t)
-		var dir := facing
+		var dir := -facing if a.get("back", false) else facing
 		if both or radius > 0.0 or a.get("both", false):
 			dir = 1 if dx >= 0.0 else -1
 		_deal(t, a, dir)
@@ -729,6 +889,10 @@ func _check_hits(a: Dictionary, both := false, radius := -1.0) -> int:
 func _deal(t, a: Dictionary, dir: int) -> void:
 	var info := a.duplicate()
 	info.dmg = a.get("dmg", 5.0) * eff_power()
+	if a.get("smash", false) and charge > 0.0:
+		info.dmg *= 1.0 + 0.5 * charge
+		info.knock = float(a.get("knock", 60.0)) * (1.0 + 0.35 * charge)
+		info.launch = float(a.get("launch", 0.0)) * (1.0 + 0.35 * charge)
 	var res: String = t.take_hit(info, dir, self)
 	if res == "hit" or res == "counter":
 		hit_landed = true
@@ -836,6 +1000,10 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 		vz = launch / sqrt(weight)
 		if pct_mode and was_air:
 			vz = maxf(vz, 250.0)
+		if info.get("spike", false) and z > 40.0:
+			# Meteor: nach unten in den Boden schmettern
+			vz = -1200.0
+			world.fx.popup(position + Vector2(0, -200.0 - z), "METEOR!", Color(1, 0.5, 0.2), 30)
 		z = maxf(z, 2.0)
 		vel = Vector2(dir * kb * (0.6 if is_boss else 1.0), info.get("pull_y", 0.0))
 		Game.play_sfx("hit_heavy", -2.0)
@@ -906,7 +1074,7 @@ func break_grab() -> void:
 	Game.play_sfx("parry", -6.0, 0.8)
 
 
-func _do_throw() -> void:
+func _do_throw(td := "") -> void:
 	var t = grab_target
 	grab_target = null
 	_set_state(S.ATTACK)
@@ -915,11 +1083,18 @@ func _do_throw() -> void:
 	if t == null or not is_instance_valid(t):
 		return
 	t.grabbed_by = null
-	var back := ctrl != null and _rel(ctrl.move).x < -0.5
+	if td == "":
+		td = "b" if ctrl != null and _rel(ctrl.move).x < -0.5 else "f"
+	var tw: Dictionary = MovesetScript.THROWS[td]
+	var back: bool = tw.get("back", false)
 	var dir := -facing if back else facing
 	if back:
 		t.position.x = position.x - facing * 50.0
-	var info := {"dmg": grab_dmg * eff_power(), "knock": 380.0, "launch": 560.0, "heavy": true, "unblockable": true}
+	var info := {"dmg": tw.dmg * eff_power() * (grab_dmg / 13.0), "knock": tw.knock, "launch": tw.launch, "heavy": true, "unblockable": true}
+	if tw.get("slam", false):
+		world.fx.dust(t.position, 8)
+		world.add_shake(5.0)
+	world.fx.popup(position + Vector2(0, -250), str(tw.name).to_upper(), col_accent, 26)
 	t._set_state(S.IDLE)
 	var res: String = t.take_hit(info, dir, self)
 	world.on_hit(self, t, info, res)
@@ -964,7 +1139,7 @@ func _special(slot_key: String) -> void:
 		"wave": a.merge({"dur": 0.45, "a0": 0.15, "pose": "slam_hit"})
 		"dive": a.merge({"dur": 9.0, "a0": 0.0, "a1": 9.0, "pose": "divekick", "air": true, "airborne": true, "launch": 420.0, "knock": 300.0, "heavy": true, "reach": 104.0})
 	_begin(a, "sp_" + slot_key)
-	world.fx.popup(position + Vector2(0, -230 * size_scale), str(mv.get("name", "")).to_upper(), col_accent, 26)
+	world.fx.popup(position + Vector2(0, -300 * size_scale - z), str(mv.get("name", "")).to_upper(), col_accent.lightened(0.2), 38)
 	match t:
 		"rising":
 			invuln = 0.18
@@ -1442,6 +1617,77 @@ func _attack_pose(p: Dictionary) -> void:
 			p.fs = 170.0; p.fe = 10.0; p.bs = 165.0; p.be = 10.0; p.lean = 10.0; p.fh = 50.0; p.fk = 90.0; p.bh = 10.0; p.bk = 70.0
 			if ps == "slam_hit" and not wind:
 				p.fs = 60.0; p.bs = 50.0; p.lean = 30.0; p.bob = 20.0
+		"haymaker":
+			if wind:
+				p.fs = -35.0; p.fe = 95.0; p.bs = 60.0; p.be = 120.0; p.lean = -16.0; p.fh = 18.0; p.bh = -26.0; p.bob = 8.0
+			else:
+				p.fs = 96.0; p.fe = 0.0; p.bs = -20.0; p.be = 60.0; p.lean = 32.0; p.fh = 34.0; p.bh = -36.0; p.bk = 14.0; p.head = 8.0
+		"uppercut_big":
+			if wind:
+				p.fs = 20.0; p.fe = 125.0; p.bs = 30.0; p.be = 110.0; p.lean = 18.0; p.bob = 26.0; p.fk = 50.0; p.bk = 50.0; p.fh = 30.0; p.bh = -10.0
+			else:
+				p.fs = 172.0; p.fe = 8.0; p.bs = 20.0; p.be = 80.0; p.lean = -10.0; p.bob = -18.0; p.head = -14.0; p.fh = 10.0; p.bh = -20.0; p.bk = 40.0
+		"crescent":
+			if wind:
+				p.fh = -30.0; p.fk = 40.0; p.lean = 10.0; p.fs = 70.0; p.fe = 100.0; p.bs = 60.0; p.be = 110.0
+			else:
+				p.fh = 150.0; p.fk = 10.0; p.bh = -10.0; p.bk = 10.0; p.lean = -34.0; p.fs = 30.0; p.fe = 60.0; p.bs = -40.0; p.be = 40.0; p.head = 10.0
+		"split":
+			if wind:
+				p.fs = 120.0; p.fe = 60.0; p.bs = 120.0; p.be = 60.0; p.bob = -8.0; p.fh = 10.0; p.bh = -10.0; p.fk = 20.0; p.bk = 20.0
+			else:
+				p.fh = 88.0; p.fk = 0.0; p.bh = -88.0; p.bk = 0.0; p.bob = 44.0; p.fs = 95.0; p.fe = 0.0; p.bs = 95.0; p.be = 0.0; p.lean = 0.0
+		"pound":
+			if wind:
+				p.fs = 170.0; p.fe = 10.0; p.bs = 165.0; p.be = 10.0; p.lean = -10.0; p.bob = -10.0
+			else:
+				p.fs = 45.0; p.fe = 0.0; p.bs = 40.0; p.be = 0.0; p.lean = 48.0; p.bob = 30.0; p.fh = 40.0; p.fk = 70.0; p.bh = -30.0; p.bk = 60.0; p.head = 12.0
+		"pound_air":
+			p.fs = 10.0; p.fe = 0.0; p.bs = 5.0; p.be = 0.0; p.lean = 20.0; p.fh = 50.0; p.fk = 90.0; p.bh = 20.0; p.bk = 90.0
+			if wind: p.fs = 170.0; p.bs = 165.0
+		"spinkick":
+			var k := sin(st * 40.0)
+			p.fh = 90.0; p.fk = 5.0; p.bh = -70.0; p.bk = 20.0; p.lean = k * 12.0; p.fs = 90.0; p.fe = 20.0; p.bs = 90.0; p.be = 20.0
+			if wind: p.fh = 40.0; p.fk = 90.0; p.bh = 10.0; p.bk = 90.0
+		"bair":
+			p.fh = 40.0; p.fk = 90.0; p.bh = -115.0; p.bk = 5.0; p.lean = 34.0; p.fs = 120.0; p.fe = 40.0; p.bs = 100.0; p.be = 50.0; p.head = 15.0
+			if wind: p.bh = -20.0; p.bk = 100.0
+		"uair":
+			p.rot = -clampf(st / maxf(attack.get("a1", 0.15), 0.01), 0.0, 1.0) * 300.0
+			p.fh = 150.0; p.fk = 10.0; p.bh = 60.0; p.bk = 100.0; p.fs = 150.0; p.fe = 30.0; p.bs = 140.0; p.be = 30.0
+		"utilt":
+			if wind:
+				p.fs = 20.0; p.fe = 60.0; p.lean = 10.0
+			else:
+				p.fs = 165.0; p.fe = 35.0; p.bs = 30.0; p.be = 80.0; p.lean = -12.0; p.head = -12.0; p.fh = 14.0; p.bh = -14.0
+		"headbutt":
+			if wind:
+				p.lean = -22.0; p.head = -22.0; p.fs = -20.0; p.bs = -30.0
+			else:
+				p.lean = 40.0; p.head = 26.0; p.fs = -40.0; p.fe = 40.0; p.bs = -50.0; p.be = 40.0; p.fh = 30.0; p.bh = -36.0
+		"headbutt_up":
+			if wind:
+				p.lean = 24.0; p.head = 20.0; p.bob = 20.0; p.fk = 50.0; p.bk = 50.0
+			else:
+				p.lean = -20.0; p.head = -30.0; p.bob = -16.0; p.fs = -30.0; p.fe = 30.0; p.bs = -40.0; p.be = 30.0
+		"overhead":
+			if wind:
+				p.fs = 175.0; p.fe = 15.0; p.bs = 170.0; p.be = 15.0; p.lean = -14.0; p.bob = -6.0
+			else:
+				p.fs = 75.0; p.fe = 5.0; p.bs = 68.0; p.be = 5.0; p.lean = 38.0; p.bob = 18.0; p.fh = 34.0; p.fk = 40.0; p.bh = -34.0; p.bk = 30.0
+		"bellyflop":
+			p.rot = 70.0; p.fs = 90.0; p.fe = 0.0; p.bs = 95.0; p.be = 0.0; p.fh = 20.0; p.fk = 10.0; p.bh = -10.0; p.bk = 10.0
+			if wind: p.rot = 20.0
+		"swing_s":
+			if wind:
+				p.fs = 140.0; p.fe = 60.0; p.lean = -8.0
+			else:
+				p.fs = 80.0; p.fe = 10.0; p.bs = 20.0; p.be = 90.0; p.lean = 22.0; p.fh = 22.0; p.bh = -24.0
+		"swing_big":
+			if wind:
+				p.fs = 175.0; p.fe = 40.0; p.bs = 160.0; p.be = 50.0; p.lean = -20.0; p.bob = 4.0
+			else:
+				p.fs = 70.0; p.fe = 0.0; p.bs = 55.0; p.be = 10.0; p.lean = 36.0; p.fh = 34.0; p.bh = -38.0; p.bk = 16.0
 		"victory":
 			p.fs = 170.0; p.fe = 10.0; p.bs = 160.0; p.be = 20.0
 		"super":
@@ -1451,11 +1697,16 @@ func _attack_pose(p: Dictionary) -> void:
 				p.fs = 90.0; p.fe = 0.0; p.bs = 92.0; p.be = 0.0; p.lean = 18.0; p.fh = 32.0; p.bh = -34.0
 	if wind and ps in ["jab", "cross", "hook", "kick", "upper", "roundhouse", "f_punch"] and not preview:
 		p.lean -= 8.0
+	# Aufladen: Zittern
+	if charge > 0.0 and wind and a.get("smash", false):
+		var tt2 := Time.get_ticks_msec() / 1000.0
+		p.bob += sin(tt2 * 70.0) * 2.5 * charge
+		p.lean += sin(tt2 * 55.0) * 2.0 * charge
 
 
 func _update_pose(delta: float) -> void:
 	var target := _target_pose()
-	var rate := 45.0 if state in [S.ATTACK, S.DODGE] else 20.0
+	var rate := 50.0 if state in [S.ATTACK, S.DODGE] else 28.0
 	var k := minf(1.0, delta * rate)
 	for key in target:
 		pose[key] = lerpf(pose.get(key, target[key]), target[key], k)
@@ -1600,6 +1851,11 @@ func _draw() -> void:
 			var l := 40.0 + fmod(tt * 900.0 + i * 37.0, 70.0)
 			var p0 := Vector2(back.x * 30.0, oy) + Vector2(0, sin(i * 2.1) * 8.0)
 			FD.line(self, p0, p0 + back * l, Color(1, 1, 1, 0.45), 3.0)
+	# Smash-Angriff aufladen
+	if charge > 0.0 and state == S.ATTACK and attack.get("smash", false) and st < attack.get("a0", 0.0):
+		for i in 3:
+			var r := (40.0 + i * 22.0) * size_scale * (1.0 - fmod(tt * 3.0 + i * 0.33, 1.0))
+			FD.arc(self, Vector2(0, -110.0 * size_scale - z), r + 20.0, 0, TAU, 20, Color(1, 0.9, 0.3, 0.6 * charge), 4.0)
 	# Hypnotisierter Boss (Abenteuer)
 	if has_meta("hypno") and not dying:
 		for i in 2:
@@ -1744,6 +2000,8 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 		FD.xf(self, base)
 
 	var hand := _arm(sh_front, p.fs, p.fe, true)
+	if _detail and prop != "" and state == S.ATTACK and attack.get("prop_hit", false):
+		_draw_prop(hand)
 	# gehaltene Waffe
 	if held_item and is_instance_valid(held_item) and _tint == Color.WHITE:
 		var ang := PI - deg_to_rad(p.fs + p.fe)
@@ -1842,6 +2100,12 @@ func _draw_torso(hip: Vector2, neck: Vector2, up: Vector2, side: Vector2) -> voi
 
 
 func _draw_neck_acc(neck: Vector2, up: Vector2, side: Vector2) -> void:
+	if "bowtie" in acc:
+		var bt := neck + up * 4.0
+		var bc := Color(0.72, 0.74, 0.8)
+		FD.polys(self, [[PackedVector2Array([bt, bt - side * 11.0 + up * 6.0, bt - side * 11.0 - up * 6.0]), _c(bc)],
+			[PackedVector2Array([bt, bt + side * 11.0 + up * 6.0, bt + side * 11.0 - up * 6.0]), _c(bc)]])
+		FD.circle(self, bt, 3.5, _c(bc.darkened(0.3)))
 	if "scarf" in acc:
 		FD.capsule(self, neck - side * 13.0 + up * 2.0, neck + side * 13.0 + up * 2.0, _c(INK), 15.0)
 		FD.capsule(self, neck - side * 12.0 + up * 2.0, neck + side * 12.0 + up * 2.0, _c(col_accent), 11.0)

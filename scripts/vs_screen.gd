@@ -44,7 +44,7 @@ func _draw() -> void:
 		var e := 1.0 - pow(1.0 - k, 3.0)
 		for side in 2:
 			var p: Dictionary = players[side]
-			var b: Texture2D = Game.busts[p.char]
+			var b: Texture2D = Game.portraits[p.char]
 			var h := 520.0
 			var w := h * b.get_width() / b.get_height()
 			var x := lerpf(-w if side == 0 else Game.W, 80.0 if side == 0 else Game.W - 80.0 - w, e)
@@ -68,7 +68,7 @@ func _draw() -> void:
 		for i in n:
 			var p: Dictionary = players[i]
 			var k := clampf(t * 4.0 - i * 0.18, 0.0, 1.0)
-			var b: Texture2D = Game.busts[p.char]
+			var b: Texture2D = Game.portraits[p.char]
 			var col := i % 4
 			var row := i / 4
 			var cw := 260.0

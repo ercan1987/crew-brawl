@@ -44,7 +44,7 @@ func _draw() -> void:
 			if k >= n:
 				break
 			var x := fmod(i * 150.0 + t * sp + 3000.0 * 10.0, n * 75.0 + 300.0) - 150.0
-			var b: Texture2D = Game.busts[k]
+			var b: Texture2D = Game.portraits[k]
 			var h := 210.0
 			var w := h * b.get_width() / b.get_height()
 			draw_texture_rect(b, Rect2(x, y - h * 0.5, w, h), false, Color(1, 1, 1, 0.55))

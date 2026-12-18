@@ -57,8 +57,11 @@ func think(f, delta: float) -> void:
 		queue_wait -= delta
 		if queue_wait <= 0.0:
 			var step: Dictionary = queue.pop_front()
-			if step.dir != 0:
-				c.cpu_move = Vector2(f.facing * step.dir, 0)
+			var dy: int = step.get("dy", 0)
+			if step.dir != 0 or dy != 0:
+				c.cpu_move = Vector2(f.facing * step.dir, dy)
+			else:
+				c.cpu_move = Vector2.ZERO
 			c.cpu_press(step.b)
 			queue_wait = step.wait
 		return
@@ -97,7 +100,7 @@ func think(f, delta: float) -> void:
 			return
 		# Jonglieren
 		if target.state == Fighter.S.KNOCKDOWN and target.z > 40.0 and dist < 130.0 and absf(dy) < 40.0 and level >= 3:
-			queue = [{"b": "P", "dir": 0, "wait": 0.12}, {"b": "P", "dir": 0, "wait": 0.12}, {"b": "K", "dir": 1, "wait": 0.2}]
+			queue = [{"b": "P", "dir": 0, "dy": -1, "wait": 0.3}, {"b": "J", "dir": 0, "wait": 0.12}, {"b": "P", "dir": 0, "dy": -1, "wait": 0.35}]
 			return
 		if dist < 115.0 * f.size_scale and absf(dy) < 30.0:
 			if randf() < 0.75 * aggression:
@@ -143,27 +146,37 @@ func _wander(f, delta: float) -> void:
 
 
 func _pick_combo(f) -> void:
+	## Abwechslungsreiche Smash-Angriffe: Jabs, Tilts, Smashes, Luftangriffe, Specials, Würfe
 	var r := randf()
 	var sp: Dictionary = f.data.get("specials", {})
+	var above: bool = target.z > 50.0
+	var crowd: bool = f.world.count_opponents_near(f, 140.0) >= 2
 	if target.state == Fighter.S.BLOCK and randf() < 0.5 + level * 0.08:
-		queue = [{"b": "G", "dir": 0, "wait": 0.3}]
-	elif r < 0.3:
-		queue = [{"b": "P", "dir": 0, "wait": 0.13}, {"b": "P", "dir": 0, "wait": 0.13}, {"b": "P", "dir": 0, "wait": 0.15}, {"b": "P", "dir": 0, "wait": 0.3}]
-	elif r < 0.48:
-		queue = [{"b": "P", "dir": 0, "wait": 0.13}, {"b": "P", "dir": 0, "wait": 0.13}, {"b": "K", "dir": 0, "wait": 0.35}]
-	elif r < 0.6:
-		queue = [{"b": "K", "dir": 0, "wait": 0.2}, {"b": "K", "dir": 0, "wait": 0.35}]
-	elif r < 0.7:
-		queue = [{"b": "K", "dir": 1, "wait": 0.4}]
-	elif r < 0.78:
-		queue = [{"b": "K", "dir": -1, "wait": 0.4}]
-	elif r < 0.86:
-		queue = [{"b": "P", "dir": 1, "wait": 0.4}]
+		var tdy: int = [-1, 0, 0, 1][randi() % 4]
+		queue = [{"b": "G", "dir": 0, "wait": 0.3}, {"b": "P", "dir": 0 if tdy != 0 else 1, "dy": tdy, "wait": 0.3}]
+	elif above:
+		queue = [{"b": "P" if randf() < 0.6 else "K", "dir": 0, "dy": -1, "wait": 0.4}]
+	elif crowd and randf() < 0.5:
+		queue = [{"b": "K", "dir": 0, "dy": 1, "wait": 0.5}]
+	elif r < 0.22:
+		queue = [{"b": "P", "dir": 0, "wait": 0.1}, {"b": "P", "dir": 0, "wait": 0.1}, {"b": "P", "dir": 0, "wait": 0.32}]
+	elif r < 0.36:
+		queue = [{"b": "P", "dir": 0, "wait": 0.1}, {"b": "P", "dir": 1, "wait": 0.32}]
+	elif r < 0.46:
+		queue = [{"b": "P", "dir": 0, "dy": 1, "wait": 0.25}, {"b": "P", "dir": 1, "wait": 0.32}]
+	elif r < 0.56:
+		queue = [{"b": "P", "dir": 0, "dy": -1, "wait": 0.3}, {"b": "J", "dir": 0, "wait": 0.15}, {"b": "P", "dir": 0, "dy": -1, "wait": 0.4}]
+	elif r < 0.68:
+		queue = [{"b": "K", "dir": 0, "wait": 0.55}]
+	elif r < 0.74:
+		queue = [{"b": "K", "dir": 0, "dy": -1, "wait": 0.55}]
+	elif r < 0.82:
+		queue = [{"b": "J", "dir": 1, "wait": 0.18}, {"b": "P", "dir": 1, "wait": 0.45}]
 	else:
-		var slots := ["n", "f", "b"]
-		var s: String = slots[randi() % 3]
-		if sp.has(s):
-			queue = [{"b": "S", "dir": 1 if s == "f" else (-1 if s == "b" else 0), "wait": 0.6}]
+		var slots := ["n", "f", "u", "b"]
+		var sl: String = slots[randi() % 4]
+		if sp.has(sl) or sl == "u":
+			queue = [{"b": "S", "dir": 1 if sl == "f" else 0, "dy": -1 if sl == "u" else (1 if sl == "b" else 0), "wait": 0.6}]
 		else:
 			queue = [{"b": "P", "dir": 0, "wait": 0.2}]
 	if level <= 2 and queue.size() > 2:
@@ -182,6 +195,6 @@ func _try_ranged_special(f, dist: float) -> bool:
 		elif t in ["rush", "teleport", "cmdgrab"] and dist > 140.0 and dist < 420.0:
 			ok = true
 		if ok and f.cooldowns.get(s, 0.0) <= 0.0:
-			queue = [{"b": "S", "dir": 1 if s == "f" else (-1 if s == "b" else 0), "wait": 0.5}]
+			queue = [{"b": "S", "dir": 1 if s == "f" else 0, "dy": 1 if s == "b" else 0, "wait": 0.5}]
 			return true
 	return false
