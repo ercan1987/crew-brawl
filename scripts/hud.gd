@@ -136,7 +136,7 @@ func _on_draw() -> void:
 # ------------------------------------------------------------------ Markierungen über Köpfen
 
 func _draw_tags() -> void:
-	if arena.fighters.size() <= 2 and arena.mode != "street":
+	if arena.fighters.size() <= 2 and not arena.scroller:
 		return
 	for f in arena.fighters:
 		if not is_instance_valid(f) or f.dying or f.vanished:
@@ -170,7 +170,7 @@ func _draw_1v1() -> void:
 		# Porträt
 		var px := 20.0 if not right else Game.W - 120.0
 		Game.rrect(c, Rect2(px - 4, 10, 108, 108), Color(0.05, 0.04, 0.12), 14)
-		c.draw_texture_rect(Game.busts[f.idx], Rect2(px, 14, 100, 100), false)
+		c.draw_texture_rect(Game.cbust(f.idx), Rect2(px, 14, 100, 100), false)
 		var nm := str(f.data.get("short", f.data.name)).to_upper()
 		Game.text(c, Vector2(bx, 88), nm, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, 470, 6)
 		# Rundensiege
@@ -223,7 +223,7 @@ func _draw_panels() -> void:
 		Game.rrect(c, r, Color(0.04, 0.03, 0.1, 0.85), 12)
 		Game.rrect(c, Rect2(r.position, Vector2(pw, 6)), col, 3)
 		var bs := 62.0 if pw > 150 else 46.0
-		c.draw_texture_rect(Game.busts[f.idx], Rect2(x + 6, Game.H - 86, bs, bs), false, Color(1, 1, 1, 0.35 if out else 1.0))
+		c.draw_texture_rect(Game.cbust(f.idx), Rect2(x + 6, Game.H - 86, bs, bs), false, Color(1, 1, 1, 0.35 if out else 1.0))
 		var tx := x + bs + 12
 		var tw := pw - bs - 18
 		var label := ("P%d " % (info.slot + 1)) if not info.cpu else "CPU "
@@ -231,10 +231,22 @@ func _draw_panels() -> void:
 		if out:
 			Game.text(c, Vector2(tx, Game.H - 36), "RAUS", 30, Color(1, 0.3, 0.3), HORIZONTAL_ALIGNMENT_LEFT, tw, 6)
 			continue
-		_bar(Vector2(tx, Game.H - 60), Vector2(tw, 12), f.hp / f.max_hp, f.hp_shown / f.max_hp, _hp_col(f))
+		if arena.pct_mode:
+			# Smash-Prozent: groß, färbt sich von weiß über gelb nach rot
+			var pc: float = f.pct
+			var pcol := Color(1, 1, 1).lerp(Color(1, 0.85, 0.2), clampf(pc / 60.0, 0.0, 1.0)).lerp(Color(1, 0.2, 0.15), clampf((pc - 60.0) / 90.0, 0.0, 1.0))
+			var shk := 0.0
+			if f.flash_t > 0.0:
+				shk = sin(t * 80.0) * 3.0
+			Game.text(c, Vector2(tx + shk, Game.H - 30), "%d%%" % int(pc), 40 if pw > 150 else 30, pcol, HORIZONTAL_ALIGNMENT_RIGHT, tw - 2, 8)
+		else:
+			_bar(Vector2(tx, Game.H - 60), Vector2(tw, 12), f.hp / f.max_hp, f.hp_shown / f.max_hp, _hp_col(f))
 		# Leben
 		var stocks: int = info.get("stocks", 0)
-		if stocks > 0 and arena.uses_stocks():
+		var ptxt: String = arena.party.panel_text(f) if arena.party else ""
+		if ptxt != "":
+			Game.text(c, Vector2(tx, Game.H - 26), ptxt, 18, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, tw, 4)
+		elif stocks > 0 and arena.uses_stocks():
 			for k in mini(stocks, 6):
 				FD.circle(c, Vector2(tx + 7 + k * 16, Game.H - 33), 6.5, col)
 			if stocks > 6:
@@ -246,7 +258,11 @@ func _draw_panels() -> void:
 		FD.rect(c, Rect2(tx, Game.H - 20, tw, 6), Color(0.2, 0.2, 0.3))
 		FD.rect(c, Rect2(tx, Game.H - 20, tw * f.meter / 100.0, 6), mc)
 	FD.xf3(c, Vector2.ZERO)
-	if arena.mode == "street":
+	if arena.mode == "boss" and arena.boss and is_instance_valid(arena.boss):
+		var bb = arena.boss
+		Game.text(c, Vector2(340, 40), "CHEF: " + str(bb.data.name).to_upper(), 28, Color(1, 0.4, 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+		_bar(Vector2(340, 52), Vector2(600, 18), bb.hp / bb.max_hp, bb.hp_shown / bb.max_hp, Color(1, 0.3, 0.25))
+	if arena.scroller:
 		Game.text(c, Vector2(Game.W - 420, 46), "PUNKTE %07d" % arena.score, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 400, 7)
 		if arena.boss and is_instance_valid(arena.boss):
 			var b = arena.boss
@@ -295,7 +311,7 @@ func _draw_cutin() -> void:
 		var ly := y + 40 + i * 18.0
 		var lx := fmod(t * 2200.0 + i * 377.0, Game.W + 400.0) - 200.0
 		FD.line(c, Vector2(lx, ly), Vector2(lx + 260, ly - 10), Color(1, 1, 1, 0.25 * a), 3.0)
-	var bust: Texture2D = Game.busts[f.idx]
+	var bust: Texture2D = Game.cbust(f.idx)
 	var bh := 260.0
 	var bw := bh * bust.get_width() / bust.get_height()
 	var bx := lerpf(-bw, 120.0, k)
@@ -386,7 +402,7 @@ func _draw_results() -> void:
 			continue
 		var x := x0 + i * w
 		var hgt := 220.0 if i == 0 else 160.0
-		var bust: Texture2D = Game.busts[f.idx]
+		var bust: Texture2D = Game.cbust(f.idx)
 		c.draw_texture_rect(bust, Rect2(x + (w - hgt * 0.85) * 0.5, 380 - hgt, hgt * 0.85, hgt), false)
 		Game.text(c, Vector2(x, 420), "#%d" % (i + 1), 40 if i == 0 else 30, Color(1, 0.8, 0.2) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6)
 		Game.text(c, Vector2(x, 452), str(f.data.get("short", "")).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 5)

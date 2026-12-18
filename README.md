@@ -10,9 +10,14 @@ Tekken trifft Smash: 2.5D-Prügelspiel im Comic-Look mit der Crew von Hektor + R
 - **Arcade** – 1 gegen 1 im Tekken-Stil, Runden (Best of 3), Leiter mit 7 Gegnern bis zum Endboss
 - **Straßen-Modus** – Koop für bis zu 4 Spieler, Gegnerwellen, Mülltonnen mit Items, Endboss
 - **Training** – Eingabeanzeige, Combo-Schaden, Dummy (stehen / blocken / CPU)
+- **Party-Modi** – *King of the Hill* (allein in der wandernden Zone bleiben), *Heiße Kartoffel* (Bombe per Treffer weitergeben), *Münzjagd* (Treffer lassen Münzen fliegen) und *Chef-Kampf* (alle gegen einen Riesen-Chef)
+- **Abenteuer** – Story-Kampagne „Die Deadline des Grauens“ in 5 Kapiteln (Büro, Backstage, Straße, Serverraum, Dach), Koop bis 4, Comic-Zwischensequenzen, eigene Gegner (Spam-Mails, Bugs, Deadlines, Kundenberater) und Endboss Dr. Änderung. Fortschritt wird im Browser gespeichert.
 - **Online** – Brawl oder Team-Brawl mit bis zu 8 Spielern über das Internet (ein Spieler pro Browser, freie Plätze mit CPUs auffüllbar). Öffentliche Räume erscheinen in der Liste, private Räume per 5-stelligem Code. Lobby läuft über Supabase Realtime, das Spiel selbst per WebRTC direkt zwischen den Browsern (der Raum-Ersteller ist Host). Nur STUN, kein TURN – in sehr strengen Firmen-/Mobilfunknetzen kann die Verbindung scheitern.
 
 Arenen: **H+R Studio** (Wände → Wandtreffer), **Straße**, **Dach** (offene Kanten → Ring-out).
+Mit **Arena-Ereignissen**: fallender Scheinwerfer und Kamerakran im Studio, Lieferwagen auf der Straße, Windböen und Hubschrauber auf dem Dach (in den Einstellungen abschaltbar).
+
+**Regeln:** Standard sind Smash-Regeln – Schaden in Prozent, je mehr Prozent desto weiter fliegt man, K.O. heißt aus dem Bild oder in den Himmel geschleudert (im Studio auch durch die Wand). In den Einstellungen auf Lebensbalken umstellbar. Arcade und Training nutzen immer Lebensbalken (Tekken-Stil).
 
 ## Steuerung
 | | Tastatur (1 Spieler) | Tastatur links / rechts | Gamepad |

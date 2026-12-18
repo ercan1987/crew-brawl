@@ -12,7 +12,7 @@ signal note(msg: String)
 const WS := "wss://grloxlkdvvpqnyuwbrwp.supabase.co/realtime/v1/websocket?apikey=%s&vsn=1.0.0"
 const KEY := "sb_publishable_moQJ0oxnzETXytKA-U4bag_YhyQHWgf"
 const LOBBY := "realtime:cb-lobby"
-const VERSION := 1
+const VERSION := 2
 const MAX_PLAYERS := 8
 const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"]}]}
 
@@ -36,7 +36,7 @@ var topic := ""
 var room_code := ""
 var members := {}             # uid -> {n, c, r, j, pid, last}
 var me := {"r": false, "j": 0.0, "pid": 0}
-var cfg := {"mode": "brawl", "stage": "random", "stocks": 3, "items": true, "cpus": 0, "time": 0, "nm": "", "p": false}
+var cfg := {"mode": "brawl", "rules": "percent", "stage": "random", "stocks": 3, "items": true, "cpus": 0, "time": 0, "nm": "", "p": false}
 var host_uid := ""
 var in_match := false
 var chat_log: Array = []
@@ -297,7 +297,7 @@ static func new_code() -> String:
 
 
 func create_room(private := false) -> void:
-	cfg = {"mode": "brawl", "stage": "random", "stocks": 3, "items": true, "cpus": 0, "time": 0, "nm": my_name + "s Raum", "p": private}
+	cfg = {"mode": "brawl", "rules": "percent", "stage": "random", "stocks": 3, "items": true, "cpus": 0, "time": 0, "nm": my_name + "s Raum", "p": private}
 	_enter(new_code())
 
 

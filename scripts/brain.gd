@@ -63,7 +63,7 @@ func think(f, delta: float) -> void:
 			queue_wait = step.wait
 		return
 	if target == null or not is_instance_valid(target):
-		if w.mode == "street":
+		if w.scroller:
 			c.cpu_move = Vector2(1, 0)
 		else:
 			_wander(f, delta)
@@ -106,6 +106,11 @@ func think(f, delta: float) -> void:
 		if dist < 520.0 and randf() < 0.22 * aggression and not mob:
 			if _try_ranged_special(f, dist):
 				return
+	# Party-Ziel (Zone, Münzen, vor der Bombe fliehen)
+	var goal = w.party_goal(f)
+	if goal != null:
+		_go(f, goal, 14.0)
+		return
 	# Bewegen
 	if target.is_down() and dist < 200.0:
 		# Abstand halten, bis der Gegner aufsteht

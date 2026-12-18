@@ -1,0 +1,344 @@
+{
+ "mobs": [
+  {
+   "id": "SPAM",
+   "name": "Spam-Mail",
+   "short": "Spam-Mail",
+   "nickname": "Ungelesen",
+   "role": "Gegner",
+   "shirt": "#f2efe6",
+   "pants": "#5a5f70",
+   "shoes": "#1a1a1a",
+   "skin": "#f2efe6",
+   "accent": "#ff3b3b",
+   "sleeves": "long",
+   "power": 0.8,
+   "speed": 1.05,
+   "weight": 0.85,
+   "look": {
+    "h": 0.9,
+    "w": 0.95,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "fistpump"
+   },
+   "head": "res://assets/heads/MOB_SPAM.png",
+   "bust": "res://assets/busts/MOB_SPAM.png",
+   "head_meta": {
+    "face_w": 0.82,
+    "face_cx": 0.5,
+    "chin": 0.84,
+    "eye": 0.5
+   },
+   "specials": {
+    "n": {
+     "dmg": 10,
+     "type": "projectile",
+     "name": "Kettenbrief"
+    },
+    "f": {
+     "dmg": 12,
+     "type": "rush",
+     "name": "Weiterleitung"
+    },
+    "b": {
+     "dmg": 10,
+     "type": "counter",
+     "name": "Abwesenheitsnotiz"
+    },
+    "a": {
+     "dmg": 10,
+     "type": "dive",
+     "name": "Massenmail"
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Posteingang voll"
+   }
+  },
+  {
+   "id": "BUG",
+   "name": "Bug",
+   "short": "Bug",
+   "nickname": "Nicht reproduzierbar",
+   "role": "Gegner",
+   "shirt": "#3f8f35",
+   "pants": "#2a4a24",
+   "shoes": "#1a1a1a",
+   "skin": "#6cbf55",
+   "accent": "#b6ff4d",
+   "sleeves": "long",
+   "power": 0.75,
+   "speed": 1.2,
+   "weight": 0.75,
+   "look": {
+    "h": 0.85,
+    "w": 0.9,
+    "belly": 0.2,
+    "sh": 0.9,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "bolt",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [],
+    "prop": "",
+    "stance": "dancer",
+    "victory": "dance"
+   },
+   "head": "res://assets/heads/MOB_BUG.png",
+   "bust": "res://assets/busts/MOB_BUG.png",
+   "head_meta": {
+    "face_w": 0.84,
+    "face_cx": 0.5,
+    "chin": 0.87,
+    "eye": 0.5
+   },
+   "specials": {
+    "n": {
+     "dmg": 9,
+     "type": "projectile",
+     "name": "Stacktrace"
+    },
+    "f": {
+     "dmg": 10,
+     "type": "rush",
+     "name": "Endlosschleife"
+    },
+    "b": {
+     "dmg": 9,
+     "type": "teleport",
+     "name": "Heisenbug"
+    },
+    "a": {
+     "dmg": 10,
+     "type": "dive",
+     "name": "Absturz"
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Bugregen"
+   }
+  },
+  {
+   "id": "CLOCK",
+   "name": "Deadline",
+   "short": "Deadline",
+   "nickname": "Tickt",
+   "role": "Gegner",
+   "shirt": "#c8302c",
+   "pants": "#3a3a44",
+   "shoes": "#1a1a1a",
+   "skin": "#e8c9a0",
+   "accent": "#ffd23f",
+   "sleeves": "short",
+   "power": 1.0,
+   "speed": 0.95,
+   "weight": 1.0,
+   "look": {
+    "h": 0.95,
+    "w": 1.05,
+    "belly": 0.1,
+    "sh": 1.0,
+    "top": "tee",
+    "pattern": "",
+    "print": "bolt",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "boot",
+    "acc": [
+     "watch"
+    ],
+    "prop": "",
+    "stance": "boxer",
+    "victory": "flex"
+   },
+   "head": "res://assets/heads/MOB_CLOCK.png",
+   "bust": "res://assets/busts/MOB_CLOCK.png",
+   "head_meta": {
+    "face_w": 0.87,
+    "face_cx": 0.5,
+    "chin": 0.85,
+    "eye": 0.47
+   },
+   "specials": {
+    "n": {
+     "dmg": 12,
+     "type": "slam",
+     "name": "Klingeln"
+    },
+    "f": {
+     "dmg": 12,
+     "type": "rush",
+     "name": "Zeitdruck"
+    },
+    "b": {
+     "dmg": 10,
+     "type": "counter",
+     "name": "Verschoben"
+    },
+    "a": {
+     "dmg": 12,
+     "type": "dive",
+     "name": "Last Minute"
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Abgabe!"
+   }
+  },
+  {
+   "id": "SUIT",
+   "name": "Kundenberater",
+   "short": "Anzug",
+   "nickname": "Hat Rückfragen",
+   "role": "Gegner",
+   "shirt": "#202028",
+   "pants": "#202028",
+   "shoes": "#111111",
+   "skin": "#d6bea8",
+   "accent": "#8fa3ff",
+   "sleeves": "long",
+   "power": 1.05,
+   "speed": 1.0,
+   "weight": 1.1,
+   "look": {
+    "h": 1.08,
+    "w": 1.1,
+    "belly": 0.0,
+    "sh": 1.15,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#f2f2f2",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie"
+    ],
+    "prop": "",
+    "stance": "boss",
+    "victory": "crossarms"
+   },
+   "head": "res://assets/heads/MOB_SUIT.png",
+   "bust": "res://assets/busts/MOB_SUIT.png",
+   "head_meta": {
+    "face_w": 0.68,
+    "face_cx": 0.5,
+    "chin": 0.87,
+    "eye": 0.51
+   },
+   "specials": {
+    "n": {
+     "dmg": 16,
+     "type": "cmdgrab",
+     "name": "Vertragsklausel"
+    },
+    "f": {
+     "dmg": 13,
+     "type": "rush",
+     "name": "Eskalation"
+    },
+    "b": {
+     "dmg": 12,
+     "type": "counter",
+     "name": "Kleingedrucktes"
+    },
+    "a": {
+     "dmg": 12,
+     "type": "dive",
+     "name": "Nachverhandlung"
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Fristlos"
+   }
+  },
+  {
+   "id": "DR",
+   "name": "Dr. Änderung",
+   "short": "Dr. Änderung",
+   "nickname": "Der Kunde",
+   "role": "Oberbösewicht",
+   "shirt": "#4b1c6e",
+   "pants": "#2a1238",
+   "shoes": "#111111",
+   "skin": "#ecd6c8",
+   "accent": "#8cff4f",
+   "sleeves": "long",
+   "power": 1.25,
+   "speed": 0.95,
+   "weight": 1.3,
+   "look": {
+    "h": 1.1,
+    "w": 1.2,
+    "belly": 0.35,
+    "sh": 1.2,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#f4f4f4",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie",
+     "watch",
+     "chain"
+    ],
+    "prop": "",
+    "stance": "boss",
+    "victory": "crossarms"
+   },
+   "head": "res://assets/heads/MOB_DR.png",
+   "bust": "res://assets/busts/MOB_DR.png",
+   "head_meta": {
+    "face_w": 0.73,
+    "face_cx": 0.5,
+    "chin": 0.9,
+    "eye": 0.48
+   },
+   "specials": {
+    "n": {
+     "dmg": 20,
+     "type": "cmdgrab",
+     "name": "Nur noch eine Kleinigkeit"
+    },
+    "f": {
+     "dmg": 18,
+     "type": "slam",
+     "name": "Komplett neu"
+    },
+    "b": {
+     "dmg": 16,
+     "type": "counter",
+     "name": "Haben wir so nicht besprochen"
+    },
+    "a": {
+     "dmg": 16,
+     "type": "dive",
+     "name": "Logo größer"
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Änderungsflut"
+   }
+  }
+ ]
+}

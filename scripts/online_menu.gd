@@ -77,6 +77,7 @@ func _on_go(seats: Array, cfg: Dictionary) -> void:
 	Game.settings.stocks = int(cfg.get("stocks", 3))
 	Game.settings.items = bool(cfg.get("items", true))
 	Game.settings.time = int(cfg.get("time", 0))
+	Game.settings.rules = str(cfg.get("rules", "percent"))
 	var stg: String = str(cfg.get("stage", "random"))
 	if stg == "random":
 		stg = ["studio", "strasse", "dach"][int(Online.room_code.hash()) % 3 if Online.room_code != "" else 0]
@@ -99,7 +100,8 @@ func _lobby_items() -> Array:
 func _host_rows() -> Array:
 	var c: Dictionary = Online.cfg
 	return [
-		["Modus", "Team-Brawl" if c.mode == "team" else "Brawl"],
+		["Modus", Game.MODE_NAMES.get(c.mode, "Brawl")],
+		["Regeln", "Prozent (Smash)" if c.get("rules", "percent") == "percent" else "Lebensbalken"],
 		["Arena", {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)"}.get(c.stage, "Zufall")],
 		["Leben", str(c.stocks)],
 		["Zeitlimit", "aus" if int(c.time) == 0 else "%d s" % int(c.time)],
@@ -112,17 +114,20 @@ func _host_rows() -> Array:
 func _host_change(i: int, d: int) -> void:
 	var c: Dictionary = Online.cfg
 	match i:
-		0: Online.set_cfg("mode", "team" if c.mode == "brawl" else "brawl")
-		1:
+		0:
+			var ms := ["brawl", "team", "koth", "potato", "coins", "boss"]
+			Online.set_cfg("mode", ms[wrapi(ms.find(c.mode) + d, 0, ms.size())])
+		1: Online.set_cfg("rules", "hp" if c.get("rules", "percent") == "percent" else "percent")
+		2:
 			var st := ["random", "studio", "strasse", "dach"]
 			Online.set_cfg("stage", st[wrapi(st.find(c.stage) + d, 0, st.size())])
-		2: Online.set_cfg("stocks", clampi(int(c.stocks) + d, 1, 9))
-		3:
+		3: Online.set_cfg("stocks", clampi(int(c.stocks) + d, 1, 9))
+		4:
 			var opts := [0, 60, 120, 180, 300]
 			Online.set_cfg("time", opts[wrapi(opts.find(int(c.time)) + d, 0, opts.size())])
-		4: Online.set_cfg("items", not c.items)
-		5: Online.set_cfg("cpus", clampi(int(c.cpus) + d, 0, Online.MAX_PLAYERS - 1 - Online.members.size()))
-		6: Online.set_cfg("p", not c.get("p", false))
+		5: Online.set_cfg("items", not c.items)
+		6: Online.set_cfg("cpus", clampi(int(c.cpus) + d, 0, Online.MAX_PLAYERS - 1 - Online.members.size()))
+		7: Online.set_cfg("p", not c.get("p", false))
 	Game.play_sfx("move", -6.0)
 
 

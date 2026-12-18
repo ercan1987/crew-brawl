@@ -37,6 +37,15 @@ var screen_flash := 0.0
 var dim := 0.0           # Hintergrund abdunkeln (Super)
 var cam_punch := 0.0     # kurzer Zoom-Stoß bei harten Treffern
 var dimmer: Node2D
+var pct_mode := false     # Smash-Regeln
+const PARTY_MODES := ["koth", "potato", "coins", "boss"]
+var party = null
+var scroller := false      # Straßen- und Abenteuer-Modus (seitlich scrollend)
+var chapter := {}
+const AdvData := preload("res://scripts/adventure_data.gd")
+const AdvBg := preload("res://scripts/adv_backdrop.gd")
+var hazards = null
+var broke_wall := {}
 var time_left := -1.0
 var phase := "intro"
 var phase_t := 0.0
@@ -64,7 +73,7 @@ var wave_active := false
 var lock_x := -1.0
 var spawn_queue: Array = []
 var spawn_timer := 0.0
-var cam_min := 640.0
+var cam_min := 727.0
 var crates: Array = []
 var mob_pool: Array = []
 var bot := false
@@ -98,19 +107,32 @@ func setup(_args: Dictionary) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mode = Game.match.get("mode", "brawl")
+	scroller = mode in ["street", "adventure"]
+	if mode == "adventure":
+		chapter = AdvData.CHAPTERS[clampi(int(Game.adventure.get("chapter", 0)), 0, AdvData.CHAPTERS.size() - 1)]
+		level_len = float(chapter.len)
 	net_role = Game.match.get("net", "offline")
 	stage_name = Game.match.get("stage", "studio")
 	if stage_name == "random":
 		stage_name = STAGES[randi() % STAGES.size()]
-	if mode == "street":
+	if scroller:
 		stage_name = "street"
 	open_edges = stage_name == "dach"
+	pct_mode = mode in ["brawl", "team", "koth", "potato", "coins", "boss"] and Game.settings.get("rules", "percent") == "percent"
 	_build_bg()
 	dimmer = Node2D.new()
 	dimmer.draw.connect(func():
 		if dim > 0.0:
 			FD.rect(dimmer, Rect2(-6000, -6000, 16000, 14000), Color(0.02, 0.0, 0.08, minf(dim, 1.0) * 0.62)))
 	add_child(dimmer)
+	if mode in PARTY_MODES:
+		party = load("res://scripts/party.gd").new()
+		party.setup(self, mode)
+		add_child(party)
+	if mode in ["brawl", "team"] + PARTY_MODES and stage_name != "street" and (Game.settings.get("events", true) or net_role == "client"):
+		hazards = load("res://scripts/hazards.gd").new()
+		hazards.setup(self)
+		add_child(hazards)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
@@ -148,8 +170,13 @@ func _ready() -> void:
 			time_left = 99.0
 		"training":
 			time_left = -1.0
-		"street":
+		"street", "adventure":
 			_setup_street()
+		"koth", "coins":
+			var tl: int = Game.settings.time
+			time_left = float(tl) if tl > 0 else (180.0 if mode == "koth" else 120.0)
+		"potato", "boss":
+			time_left = -1.0
 		_:
 			var tl: int = Game.settings.time
 			time_left = float(tl) if tl > 0 else -1.0
@@ -157,10 +184,19 @@ func _ready() -> void:
 		phase = "intro"
 	else:
 		_start_intro()
-	Game.play_music("stage" if mode == "street" else ("fight1" if randf() < 0.5 else "fight2"))
+	Game.play_music("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2"))
 
 
 func _build_bg() -> void:
+	if mode == "adventure" and chapter.theme != "street":
+		for l in [["far", 0.8], ["anim", 0.8], ["mid", 0.45], ["ground", 0.0]]:
+			var b = AdvBg.new()
+			b.theme = chapter.theme
+			b.layer = l[0]
+			b.length = level_len
+			add_child(b)
+			bg_layers.append([b, l[1]])
+		return
 	if stage_name == "street":
 		for l in [["far", 0.8], ["mid", 0.45], ["ground", 0.0]]:
 			var b = StreetBg.new()
@@ -184,20 +220,36 @@ func _build_bg() -> void:
 
 
 func _spawn_players() -> void:
-	var plist: Array = Game.match.get("players", [])
+	var plist: Array = Game.match.get("players", []).duplicate()
+	if mode == "boss":
+		# Riesen-Chef als Gegner für alle
+		var bc: int = int(Game.match.get("boss_char", -1))
+		if bc < 0:
+			var ids := ["TH", "UR", "V12", "V02"]
+			var want: String = ids[0] if net_role != "offline" else ids[randi() % ids.size()]
+			bc = 0
+			for k in Game.characters.size():
+				if Game.characters[k].id == want:
+					bc = k
+		plist.append({"char": bc, "cpu": true, "level": 5, "team": 9, "boss": true, "scale": 1.55,
+			"hp": 200.0 + 110.0 * plist.size(), "device": "cpu"})
 	var n := plist.size()
 	var hp := 120.0
 	if mode == "arcade":
 		hp = 150.0
 	elif mode == "training":
 		hp = 150.0
+	elif mode == "adventure":
+		hp = 160.0
 	for i in n:
 		var p: Dictionary = plist[i]
 		var f = FighterScript.new()
 		var team: int = p.get("team", i)
-		if mode == "street":
+		if scroller or (mode == "boss" and not p.get("boss", false)):
 			team = 0
-		f.setup(p.char, {"team": team, "slot": i, "hp": hp, "scale": p.get("scale", 1.0), "boss": p.get("boss", false)})
+		f.setup(p.char, {"team": team, "slot": i, "hp": p.get("hp", hp), "scale": p.get("scale", 1.0), "boss": p.get("boss", false), "pct": pct_mode and not p.get("boss", false)})
+		if p.get("boss", false):
+			boss = f
 		f.world = self
 		var c = ControlsScript.new()
 		c.device = p.get("device", "cpu") if not p.get("cpu", false) else "cpu"
@@ -220,14 +272,18 @@ func _spawn_players() -> void:
 				b.dummy = "stand"
 			f.brain = b
 		var x := aw * 0.5 + (float(i) - (n - 1) * 0.5) * minf(260.0, 1400.0 / maxf(n, 1))
-		if mode == "street":
+		if scroller:
 			x = 260.0 + i * 70.0
+		if p.get("boss", false):
+			x = aw * 0.5 + 520.0
+		elif mode == "boss":
+			x = aw * 0.5 - 520.0 + i * 90.0
 		f.position = Vector2(x, 560.0 + (i % 3 - 1) * 50.0)
 		f.facing = 1 if x < aw * 0.5 else -1
 		f.died.connect(_on_died)
 		world.add_child(f)
 		fighters.append(f)
-		pinfos[f] = {"slot": i, "cpu": p.get("cpu", false), "stocks": Game.settings.stocks if mode in ["brawl", "team"] else 3,
+		pinfos[f] = {"slot": i, "cpu": p.get("cpu", false), "stocks": (1 if p.get("boss", false) else Game.settings.stocks) if mode in ["brawl", "team", "potato", "boss"] else 3,
 			"out": false, "mob": false, "device": c.device}
 
 
@@ -236,11 +292,11 @@ func pinfo(f) -> Dictionary:
 
 
 func layout_1v1() -> bool:
-	return mode in ["arcade", "training"] or (fighters.size() == 2 and mode != "street")
+	return mode in ["arcade", "training"] or (fighters.size() == 2 and not scroller and not pct_mode)
 
 
 func uses_stocks() -> bool:
-	return mode in ["brawl", "team", "street"] and time_left < 0.0
+	return mode in ["brawl", "team", "street", "adventure", "potato", "boss"] and time_left < 0.0
 
 
 func dummy_label() -> String:
@@ -254,10 +310,16 @@ func _start_intro() -> void:
 	phase_t = 0.0
 	if mode == "arcade":
 		hud.message("RUNDE %d" % round_no, str(fighters[0].data.short).to_upper() + "  VS  " + str(fighters[1].data.short).to_upper(), 1.2)
-	elif mode == "street":
+	elif mode == "adventure":
+		hud.message("KAPITEL %d" % (int(Game.adventure.get("chapter", 0)) + 1), str(chapter.title).to_upper(), 1.6)
+	elif scroller:
 		hud.message("LOS GEHT'S!", "Räumt die Straße auf!", 1.4)
 	elif mode == "training":
 		hud.message("TRAINING", "", 1.0)
+	elif mode in PARTY_MODES:
+		var rule: String = {"koth": "Bleib allein in der Zone!", "potato": "Gib die Bombe per Treffer weiter!",
+			"coins": "Treffer lassen Münzen fliegen – sammeln!", "boss": "Alle gegen den Riesen-Chef!"}[mode]
+		hud.message(str(Game.MODE_NAMES[mode]).to_upper(), rule, 1.6)
 	else:
 		hud.message("BEREIT?", "%d KÄMPFER · %s" % [fighters.size(), _stage_label()], 1.2)
 	Game.play_sfx("gong", -4.0)
@@ -323,7 +385,11 @@ func _process(delta: float) -> void:
 						_time_up()
 				_update_items(delta)
 				_update_sequences(delta)
-				if mode == "street":
+				if party:
+					party.update(delta)
+				if hazards and net_role != "client":
+					hazards.update(delta)
+				if scroller:
 					_update_street(delta)
 				if mode == "training":
 					_update_training()
@@ -377,6 +443,10 @@ func result_options() -> Array:
 		return ["Raum verlassen"]
 	if mode == "arcade" and results.get("arcade_next", false):
 		return ["Weiter", "Charakterwahl", "Hauptmenü"]
+	if mode == "adventure":
+		if str(results.get("title", "")).begins_with("KAPITEL"):
+			return ["Weiter", "Nochmal", "Zur Karte"]
+		return ["Nochmal", "Zur Karte"]
 	return ["Nochmal", "Charakterwahl", "Hauptmenü"]
 
 
@@ -451,6 +521,10 @@ func _menu_input() -> void:
 					_net_leave()
 				elif o == "Nochmal":
 					_restart()
+				elif o == "Weiter" and mode == "adventure":
+					Game.goto("adventure", {"phase": "outro"})
+				elif o == "Zur Karte":
+					_leave("adventure")
 				elif o == "Weiter":
 					Game.goto("vs")
 				elif o == "Charakterwahl":
@@ -497,13 +571,15 @@ func _on_died(f) -> void:
 		fx.popup(Vector2(clampf(f.position.x, cam.position.x - 500, cam.position.x + 500), 400), "RING OUT!", Color(1, 0.4, 0.3), 60)
 		Game.play_sfx("ko", -2.0)
 	f.stats.falls += 1
+	if party and party.on_died(f):
+		return
 	match mode:
 		"arcade":
 			_round_ko(f)
 		"training":
 			f.respawn(Vector2(aw * 0.5, 560))
 		_:
-			if time_left >= 0.0 and mode != "street":
+			if time_left >= 0.0 and not scroller:
 				# Zeitmodus: sofort wieder rein
 				f.respawn(_respawn_pos())
 				return
@@ -518,7 +594,7 @@ func _on_died(f) -> void:
 
 
 func _respawn_pos() -> Vector2:
-	if mode == "street":
+	if scroller:
 		return Vector2(cam.position.x - 200.0, 560)
 	return Vector2(clampf(cam.position.x, edge_l + 200.0, edge_r - 200.0) if open_edges else cam.position.x, 560)
 
@@ -534,7 +610,7 @@ func _alive_sides() -> Array:
 
 
 func _check_end() -> void:
-	if mode == "street":
+	if scroller:
 		if _alive_sides().is_empty():
 			_finish("GAME OVER")
 		return
@@ -570,7 +646,7 @@ func _time_up() -> void:
 		round_wins[1 - li] += 1
 		phase = "ko"
 		phase_t = 0.0
-	elif mode != "street":
+	elif not scroller:
 		_finish("ZEIT!")
 
 
@@ -627,12 +703,16 @@ func _finish(title: String, arcade_next := false) -> void:
 		return sa > sb)
 	if mode == "arcade":
 		rank = [fighters[0], fighters[1]] if round_wins[0] >= round_wins[1] else [fighters[1], fighters[0]]
+	if mode in ["koth", "coins"]:
+		rank.sort_custom(func(a, b): return party.score(a) > party.score(b))
 	var winner = rank[0] if rank.size() > 0 else null
 	var t := title
 	if winner and title in ["SIEG!", "ZEIT!"] and mode != "arcade":
 		t = str(winner.data.short).to_upper() + " GEWINNT!"
 		if mode == "team":
 			t = "TEAM %d GEWINNT!" % (winner.team + 1)
+		if mode == "boss":
+			t = "CHEF BESIEGT!" if winner.team != 9 else str(winner.data.short).to_upper() + " GEWINNT!"
 	results = {"title": t, "rank": rank, "arcade_next": arcade_next}
 	if net_role == "host":
 		var slots := []
@@ -642,7 +722,7 @@ func _finish(title: String, arcade_next := false) -> void:
 	for f in fighters:
 		if is_instance_valid(f) and f == winner:
 			f.victory()
-	if mode == "street":
+	if scroller:
 		Game.high_score = maxi(Game.high_score, score)
 	overlay = "results"
 	pause_sel = 0
@@ -657,7 +737,9 @@ func _update_camera(real: float) -> void:
 	var pts := []
 	for f in fighters:
 		if is_instance_valid(f) and f.visible and f.state != S.FALLING and not pinfo(f).get("out", false):
-			pts.append(f.position + Vector2(0, -90.0 - f.z * 0.6))
+			if pct_mode and f.state == S.KNOCKDOWN and (f.z > 600.0 or f.position.x < -60.0 or f.position.x > aw + 60.0):
+				continue
+			pts.append(f.position + Vector2(0, -90.0 - minf(f.z, 500.0) * 0.6))
 	if pts.is_empty():
 		return
 	var r := Rect2(pts[0], Vector2.ZERO)
@@ -665,7 +747,7 @@ func _update_camera(real: float) -> void:
 		r = r.expand(p)
 	var center := r.get_center()
 	var zoom := 1.0
-	if mode == "street":
+	if scroller:
 		var px := 0.0
 		var cnt := 0
 		for f in fighters:
@@ -678,15 +760,16 @@ func _update_camera(real: float) -> void:
 		if lock_x >= 0.0:
 			tx = lock_x
 		elif wave_idx < waves.size():
-			tx = minf(tx, waves[wave_idx].x)
-		tx = clampf(tx, 640.0, level_len - 640.0)
+			tx = minf(tx, minf(waves[wave_idx].x, level_len - 727.0))
+		tx = clampf(tx, 727.0, level_len - 727.0)
 		cam.position.x = lerpf(cam.position.x, tx, 1.0 - exp(-real * 6.0))
-		cam.position.y = 360.0
+		cam.position.y = 405.0
 		cam_min = maxf(cam_min, cam.position.x - 40.0)
-		cam.zoom = Vector2.ONE
-		var left := cam.position.x - 640.0
-		bg_layers[0][0].position.x = left * 0.8
-		bg_layers[1][0].position.x = left * 0.45
+		cam.zoom = Vector2(0.88, 0.88) * (1.0 + cam_punch)
+		cam_punch = maxf(0.0, cam_punch - real * 0.4)
+		var left := cam.position.x - 727.0
+		for l in bg_layers:
+			l[0].position.x = left * l[1]
 	else:
 		var need := r.size + Vector2(560, 420)
 		zoom = clampf(minf(Game.W / need.x, Game.H / need.y), 0.6, 1.15)
@@ -729,13 +812,13 @@ func add_shake(a: float) -> void:
 
 func clamp_position(f, pos: Vector2) -> Vector2:
 	pos.y = clampf(pos.y, Y_MIN, Y_MAX)
-	if mode == "street":
+	if scroller:
 		var cx: float = cam.position.x
-		var lim := 610.0
+		var lim := 690.0
 		if pinfo(f).get("mob", false):
-			if not f.get_meta("entered", false) and absf(pos.x - cx) < 580.0:
+			if not f.get_meta("entered", false) and absf(pos.x - cx) < 660.0:
 				f.set_meta("entered", true)
-			lim = 610.0 if f.get_meta("entered", false) else 800.0
+			lim = 690.0 if f.get_meta("entered", false) else 880.0
 		pos.x = clampf(pos.x, maxf(cx - lim, 40.0), minf(cx + lim, level_len - 40.0))
 		return pos
 	if open_edges:
@@ -747,13 +830,47 @@ func clamp_position(f, pos: Vector2) -> Vector2:
 				f.start_fall()
 			pos.x = clampf(pos.x, edge_l - 260.0, edge_r + 260.0)
 		return pos
+	if pct_mode and f is Fighter and f.state in [S.KNOCKDOWN, S.DEAD, S.FALLING] and (absf(f.vel.x) > 640.0 or pos.x < 40.0 - 30.0 or pos.x > aw - 10.0):
+		if (pos.x < 40.0 or pos.x > aw - 40.0) and not broke_wall.get(f, false):
+			broke_wall[f] = true
+			var wx := 40.0 if pos.x < 40.0 else aw - 40.0
+			fx.debris(Vector2(wx, pos.y - 120.0), Color(0.35, 0.3, 0.45))
+			fx.impact(Vector2(wx, pos.y - 120.0 - f.z), Color(1, 0.6, 0.2), true)
+			fx.popup(Vector2(wx, pos.y - 260.0), "WANDDURCHBRUCH!", Color(1, 0.55, 0.2), 40)
+			add_shake(10.0)
+			Game.play_sfx("explode", -4.0)
+		return pos
 	pos.x = clampf(pos.x, 40.0, aw - 40.0)
 	return pos
 
 
+func check_blast(f) -> void:
+	## Smash-K.O.: seitlich aus dem Bild oder in den Himmel geschleudert
+	var bl := -420.0
+	var br := aw + 420.0
+	var kind := ""
+	if f.position.x < bl or f.position.x > br:
+		kind = "side"
+	elif f.z > 1150.0:
+		kind = "star"
+	if kind == "":
+		return
+	var col: Color = f.col_accent
+	var p: Vector2 = Vector2(clampf(f.position.x, cam.position.x - 560.0, cam.position.x + 560.0), f.position.y - 120.0)
+	if kind == "side":
+		fx.blast(p, -1 if f.position.x < bl else 1, col)
+		add_shake(14.0)
+		Game.play_sfx("explode", -1.0)
+	else:
+		fx.star_ko(Vector2(f.position.x, f.position.y - 700.0), col)
+		Game.play_sfx("zap", -4.0, 1.8)
+	broke_wall.erase(f)
+	f.blast_out()
+
+
 func clamp_item(pos: Vector2) -> Vector2:
 	pos.y = clampf(pos.y, Y_MIN, Y_MAX)
-	if mode == "street":
+	if scroller:
 		pos.x = clampf(pos.x, cam.position.x - 620.0, cam.position.x + 620.0)
 	else:
 		pos.x = clampf(pos.x, edge_l if open_edges else 40.0, edge_r if open_edges else aw - 40.0)
@@ -854,6 +971,15 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 			if res == "counter":
 				fx.popup(tgt.position + Vector2(0, -230), "KONTER!", Color(1, 0.35, 0.3), 40)
 				Game.play_sfx("counter", -4.0)
+			if pct_mode and tgt is Fighter and tgt.state == S.KNOCKDOWN and _will_blast(tgt):
+				_hitlag(att, tgt, 0.22)
+				fx.impact(p, att.col_accent if att is Fighter else Color(1, 0.9, 0.3), true)
+				punch(0.08)
+				set_dim(0.7)
+				if pinfo(tgt).get("stocks", 1) <= 1 and _alive_sides().size() <= 2 and slowmo_t <= 0.0:
+					Engine.time_scale = 0.3
+					slowmo_t = 0.8
+					screen_flash = 0.2
 			if tgt is Fighter and tgt.dying and slowmo_t <= 0.0 and not pinfo(tgt).get("mob", false):
 				if mode == "arcade" or (pinfo(tgt).get("stocks", 1) <= 1 and _alive_sides().size() <= 2 and mode != "training"):
 					Engine.time_scale = 0.3
@@ -862,10 +988,23 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 					screen_flash = 0.25
 			if att is Fighter and tgt is Fighter:
 				hud.add_combo(att, info.get("dmg", 0.0))
-				if mode == "street" and not pinfo(att).get("mob", false):
+				if scroller and not pinfo(att).get("mob", false):
 					score += int(info.get("dmg", 0.0) * 10.0)
 				if att.ctrl:
 					Game.rumble(att.ctrl.device, 0.2, 0.3 if strong else 0.0, 0.08)
+	if party and net_role != "client":
+		party.on_hit(att, tgt, info, res)
+
+
+func _will_blast(f) -> bool:
+	var t_air: float = 2.0 * maxf(f.vz, 0.0) / 2000.0 + 0.3
+	var x: float = f.position.x + f.vel.x * t_air
+	var peak: float = f.z + maxf(f.vz, 0.0) * maxf(f.vz, 0.0) / 4000.0
+	return x < -420.0 or x > aw + 420.0 or peak > 1150.0
+
+
+func party_goal(f):
+	return party.bot_goal(f) if party else null
 
 
 func _hitlag(att, tgt, t: float) -> void:
@@ -1122,6 +1261,9 @@ func _update_training() -> void:
 # ------------------------------------------------------------------ Straßen-Modus
 
 func _setup_street() -> void:
+	if mode == "adventure":
+		_setup_adventure()
+		return
 	waves = [
 		{"x": 1000.0, "count": 3}, {"x": 2200.0, "count": 4}, {"x": 3400.0, "count": 5},
 		{"x": 4600.0, "count": 6}, {"x": 5760.0, "count": 3, "boss": true}]
@@ -1145,7 +1287,54 @@ func _setup_street() -> void:
 		pinfo(f).stocks = 3
 
 
+func _setup_adventure() -> void:
+	waves = []
+	for w in chapter.waves:
+		var e: Dictionary = w.duplicate(true)
+		e["count"] = e.mobs.size()
+		if e.has("boss"):
+			e["boss_id"] = e.boss
+			e["boss"] = true
+		waves.append(e)
+	var drops: Array = chapter.crates
+	for k in drops.size():
+		var c = CrateScript.new()
+		c.world = self
+		c.drop = drops[k]
+		c.position = Vector2(600.0 + k * (level_len - 1200.0) / maxf(drops.size() - 1, 1) + randf_range(-80, 80), 455.0 + (k % 3) * 25.0)
+		world.add_child(c)
+		crates.append(c)
+	for f in fighters:
+		pinfo(f).stocks = 3
+
+
+func _resolve_char(id: String) -> int:
+	for k in Game.mobs.size():
+		if Game.mobs[k].id == id:
+			return Game.MOB_BASE + k
+	return Game.char_index(id)
+
+
+var _phase2 := false
+var _phase3 := false
+
+
 func _update_street(delta: float) -> void:
+	# Finale: Dr. Änderung ruft Verstärkung und wird wütend
+	if mode == "adventure" and boss and is_instance_valid(boss) and chapter.waves[-1].get("final", false):
+		var r: float = boss.hp / boss.max_hp
+		if r < 0.6 and not _phase2:
+			_phase2 = true
+			hud.message("\"KLEINE KORREKTURSCHLEIFE!\"", "Dr. Änderung ruft Verstärkung", 1.6)
+			for k in 2 + fighters.size() / 3:
+				spawn_queue.append({"boss": false, "side": 1 if k % 2 == 0 else -1, "mob": ["SUIT", "CLOCK", "SPAM"][k % 3]})
+		if r < 0.3 and not _phase3:
+			_phase3 = true
+			boss.buff_t = 999.0
+			hud.message("\"ALLES NOCHMAL VON VORN!\"", "Dr. Änderung ist wütend!", 1.6)
+			set_dim(1.0)
+			for k in 3:
+				spawn_queue.append({"boss": false, "side": 1 if k % 2 == 0 else -1, "mob": ["BUG", "SUIT", "SPAM"][k % 3]})
 	crates = crates.filter(func(c): return is_instance_valid(c))
 	show_go = false
 	var mobs := 0
@@ -1163,7 +1352,7 @@ func _update_street(delta: float) -> void:
 			var w: Dictionary = waves[wave_idx]
 			wave_idx += 1
 			if w.get("boss", false):
-				_finish("STAGE CLEAR!")
+				_finish("KAPITEL GESCHAFFT!" if mode == "adventure" else "STAGE CLEAR!")
 				return
 			score += 1000
 			for f in fighters:
@@ -1172,15 +1361,23 @@ func _update_street(delta: float) -> void:
 			hud.message("GESCHAFFT!", "+1000 · +25 HP", 1.2)
 	elif wave_idx < waves.size():
 		var w: Dictionary = waves[wave_idx]
-		if cam.position.x >= w.x - 30.0:
+		var wx: float = minf(w.x, level_len - 727.0)
+		if cam.position.x >= wx - 30.0:
 			wave_active = true
-			lock_x = w.x
+			lock_x = wx
 			spawn_queue.clear()
-			var cnt: int = w.count + maxi(0, fighters.size() - 1)
+			var humans := 0
+			for f in fighters:
+				if not pinfo(f).get("mob", false):
+					humans += 1
+			var cnt: int = w.count + maxi(0, humans - 1)
 			for k in cnt:
-				spawn_queue.append({"boss": false, "side": 1 if k % 2 == 0 else -1})
+				var e := {"boss": false, "side": 1 if k % 2 == 0 else -1}
+				if w.has("mobs"):
+					e["mob"] = w.mobs[k % w.mobs.size()]
+				spawn_queue.append(e)
 			if w.get("boss", false):
-				spawn_queue.push_front({"boss": true, "side": 1})
+				spawn_queue.push_front({"boss": true, "side": 1, "id": w.get("boss_id", ""), "name": w.get("boss_name", ""), "final": w.get("final", false)})
 			spawn_timer = 0.3
 			hud.message("RUNDE %d" % (wave_idx + 1) if not w.get("boss", false) else "BOSS!", "", 1.0)
 		else:
@@ -1193,14 +1390,36 @@ func _spawn_mob(info: Dictionary) -> void:
 			mob_pool.append(i)
 		mob_pool.shuffle()
 	var idx: int = mob_pool.pop_front()
+	if info.has("mob"):
+		idx = _resolve_char(info.mob)
+	if info.get("id", "") != "":
+		idx = _resolve_char(info.id)
 	var f = FighterScript.new()
 	var lvl := clampi(Game.settings.cpu_level - 1 + int(wave_idx / 2), 1, 5)
+	var humans := 0
+	for o in fighters:
+		if not pinfo(o).get("mob", false):
+			humans += 1
 	if info.boss:
-		f.setup(idx, {"team": 9, "slot": 20, "hp": 320.0, "scale": 1.35, "boss": true})
+		var hpb := 320.0
+		var scl := 1.35
+		if mode == "adventure":
+			var chn := int(Game.adventure.get("chapter", 0))
+			hpb = 200.0 + 70.0 * humans + chn * 30.0
+			if info.get("final", false):
+				hpb = 380.0 + 120.0 * humans
+				scl = 1.55
+		f.setup(idx, {"team": 9, "slot": 20, "hp": hpb, "scale": scl, "boss": true})
+		if info.get("name", "") != "":
+			f.data = f.data.duplicate()
+			f.data.name = info.name
+			f.data.short = info.name
+		if mode == "adventure" and idx < Game.MOB_BASE:
+			f.set_meta("hypno", true)
 		boss = f
-		lvl = clampi(Game.settings.cpu_level + 1, 1, 5)
+		lvl = clampi(Game.settings.cpu_level + (1 if mode != "adventure" or info.get("final", false) else 0), 1, 5)
 	else:
-		f.setup(idx, {"team": 9, "slot": 20, "hp": 40.0 + wave_idx * 8.0})
+		f.setup(idx, {"team": 9, "slot": 20, "hp": 40.0 + wave_idx * 8.0 + (int(Game.adventure.get("chapter", 0)) * 6.0 if mode == "adventure" else 0.0)})
 		f.power *= 0.8
 	f.world = self
 	var c = ControlsScript.new()
@@ -1212,7 +1431,7 @@ func _spawn_mob(info: Dictionary) -> void:
 	if not info.boss:
 		b.aggression *= 0.7
 	f.brain = b
-	f.position = Vector2(cam.position.x + info.side * 720.0, randf_range(Y_MIN + 30.0, Y_MAX - 20.0))
+	f.position = Vector2(cam.position.x + info.side * 800.0, randf_range(Y_MIN + 30.0, Y_MAX - 20.0))
 	f.facing = -info.side
 	f.died.connect(_on_died)
 	world.add_child(f)
@@ -1234,9 +1453,11 @@ func _bot_log(delta: float) -> void:
 	var s := "t mode=%s alive=%d " % [mode, _alive_sides().size()]
 	for f in fighters:
 		if is_instance_valid(f) and not pinfo(f).get("mob", false):
-			s += "[%s hp=%d st=%d k=%d m=%d] " % [f.data.short, int(f.hp), pinfo(f).stocks, f.stats.kos, int(f.meter)]
-	if mode == "street":
+			s += "[%s hp=%d pct=%d st=%d k=%d m=%d] " % [f.data.short, int(f.hp), int(f.pct), pinfo(f).stocks, f.stats.kos, int(f.meter)]
+	if scroller:
 		s += "wave=%d mobs=%d cam=%d" % [wave_idx, fighters.size(), int(cam.position.x)]
+		if boss and is_instance_valid(boss):
+			s += " boss=%d/%d" % [int(boss.hp), int(boss.max_hp)]
 	print(s)
 
 
@@ -1369,6 +1590,8 @@ func _net_snapshot() -> PackedByteArray:
 		b.put_u8(int(p.col.b8))
 		b.put_u8(clampi(int(p.life * 40.0), 0, 255))
 		b.put_u8(1 if p.armed <= 0.0 else 0)
+	if party:
+		party.net_write(b)
 	return b.data_array
 
 
@@ -1507,6 +1730,8 @@ func _apply_snapshot(data: PackedByteArray) -> void:
 			if is_instance_valid(net_projs[nid]):
 				net_projs[nid].queue_free()
 			net_projs.erase(nid)
+	if party and b.get_available_bytes() > 0:
+		party.net_read(b)
 
 
 func _replay(e) -> void:
@@ -1521,6 +1746,9 @@ func _replay(e) -> void:
 			shake = maxf(shake, float(e[1]))
 		"punch":
 			cam_punch = maxf(cam_punch, float(e[1]))
+		"hz":
+			if hazards:
+				hazards.start(str(e[1]), e[2])
 		"dim":
 			dim = maxf(dim, float(e[1]))
 		"msg":

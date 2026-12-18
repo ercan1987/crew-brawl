@@ -9,6 +9,7 @@ const SCREENS := {
 	"arena": "res://scripts/arena.gd",
 	"online": "res://scripts/online_menu.gd",
 	"lineup": "res://scripts/lineup.gd",
+	"adventure": "res://scripts/adventure.gd",
 }
 
 var current: Node = null
@@ -30,6 +31,9 @@ func _ready() -> void:
 	if "--perf" in args:
 		_start_perf()
 	# Testmodi: --brawl8, --arcade, --street, --training (nur für automatische Tests)
+	if "--advmap" in args:
+		goto("adventure")
+		return
 	if "--lineup" in args:
 		goto("lineup")
 		return
@@ -37,7 +41,15 @@ func _ready() -> void:
 		goto("online")
 		return
 	for a in args:
-		if a in ["--brawl8", "--arcade", "--street", "--training", "--team"]:
+		if a.begins_with("--adv") and a.length() == 6:
+			Game.adventure = {"chapter": int(a.substr(5)) - 1}
+			Game.match = {"mode": "adventure", "players": [{"char": 17, "cpu": true, "level": 5}, {"char": 5, "cpu": true, "level": 5}], "stage": "street"}
+			if "--story" in args:
+				goto("adventure", {"phase": "intro"})
+			else:
+				goto("arena")
+			return
+		if a in ["--brawl8", "--arcade", "--street", "--training", "--team", "--koth", "--potato", "--coins", "--boss"]:
 			_test_match(a)
 			return
 	goto("title")
@@ -51,6 +63,11 @@ func _test_match(a: String) -> void:
 			for i in 8:
 				players.append({"char": (i * 5) % n, "cpu": true, "level": 3 + i % 3, "team": (i % 2) if a == "--team" else i})
 			Game.match = {"mode": "team" if a == "--team" else "brawl", "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
+		"--koth", "--potato", "--coins", "--boss":
+			var cnt := 4 if a == "--boss" else 6
+			for i in cnt:
+				players.append({"char": (i * 7 + 3) % n, "cpu": true, "level": 3 + i % 3, "team": i})
+			Game.match = {"mode": a.substr(2), "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
 		"--arcade":
 			Game.arcade = {"ladder": [3, 8, 12], "round": 0, "wins": 0, "char": 17, "device": "cpu"}
 			Game.match = {"mode": "arcade", "players": [{"char": 17, "cpu": true, "level": 5}, {"char": 3, "cpu": true, "level": 3}], "stage": "strasse"}

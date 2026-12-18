@@ -25,7 +25,7 @@ func setup(_args: Dictionary) -> void:
 
 func _ready() -> void:
 	mode = Game.match.get("mode", "brawl")
-	max_players = {"brawl": 8, "team": 8, "street": 4, "arcade": 1, "training": 1}.get(mode, 8)
+	max_players = {"brawl": 8, "team": 8, "street": 4, "arcade": 1, "training": 1, "boss": 7, "adventure": 4}.get(mode, 8)
 	Game.play_music("menu")
 	# Frühere Spieler übernehmen (z. B. nach "Charakterwahl" aus dem Match)
 	for p in Game.match.get("players", []):
@@ -170,7 +170,7 @@ func _slot_input(s: Dictionary, delta: float) -> void:
 		elif (c.take("P") or c.take("J") or c.take("pause")) and _can_start():
 			_start()
 			return
-	if mode in ["brawl", "team", "street"]:
+	if mode in ["brawl", "team", "street", "koth", "potato", "coins", "boss", "adventure"]:
 		if c.take("S") and slots.size() < max_players:
 			_add_slot("cpu", true)
 		elif c.take("G"):
@@ -191,7 +191,7 @@ func _can_start() -> bool:
 	for s in hum:
 		if not s.ready:
 			return false
-	if mode in ["brawl", "team"]:
+	if mode in ["brawl", "team", "koth", "potato", "coins"]:
 		if slots.size() < 2:
 			return false
 		if mode == "team":
@@ -214,7 +214,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Rect2(20, 20, 150, 50).has_point(p):
 		Game.goto("menu")
 		return
-	if mode in ["brawl", "team", "street"]:
+	if mode in ["brawl", "team", "street", "koth", "potato", "coins", "boss", "adventure"]:
 		if Rect2(900, 20, 170, 50).has_point(p) and slots.size() < max_players:
 			_add_slot("cpu", true)
 			return
@@ -282,6 +282,8 @@ func _start() -> void:
 			pool.shuffle()
 			Game.arcade = {"ladder": pool.slice(0, 7), "round": 0, "wins": 0, "char": me, "device": players[0].device}
 			Game.goto("vs")
+		"adventure":
+			Game.goto("adventure", {"phase": "intro"})
 		"training":
 			var opp: int = (players[0].char + 1 + randi() % (n - 1)) % n
 			players.append({"device": "cpu", "cpu": true, "char": opp, "team": 1, "level": 3})
@@ -294,11 +296,11 @@ func _start() -> void:
 func _draw() -> void:
 	Game.blue_bg(self, t)
 	var n := _n()
-	var title: String = {"brawl": "BRAWL", "team": "TEAM-BRAWL", "street": "STRASSEN-MODUS", "arcade": "ARCADE", "training": "TRAINING"}.get(mode, "")
+	var title: String = str(Game.MODE_NAMES.get(mode, "")).to_upper()
 	Game.text(self, Vector2(180, 64), "KÄMPFERWAHL · " + title, 46, Color(1, 0.75, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
 	Game.rrect(self, Rect2(20, 20, 150, 50), Color(0.05, 0.05, 0.2, 0.8), 12)
 	Game.text(self, Vector2(20, 56), "< ZURÜCK", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 150, 5)
-	if mode in ["brawl", "team", "street"]:
+	if mode in ["brawl", "team", "street", "koth", "potato", "coins", "boss", "adventure"]:
 		Game.rrect(self, Rect2(900, 20, 170, 50), Color(0.05, 0.05, 0.2, 0.8), 12)
 		Game.text(self, Vector2(900, 56), "+ CPU", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 170, 5)
 	# Raster

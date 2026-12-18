@@ -66,6 +66,19 @@ func impact(pos: Vector2, col := Color(1, 0.9, 0.3), big := false) -> void:
 	items.append({"k": "impact", "p": pos, "t": 0.0, "life": 0.2 if big else 0.14, "c": col, "r": randf() * TAU, "big": big})
 
 
+## Smash-K.O. am Bildrand: Strahlensäule in der Signaturfarbe
+func blast(pos: Vector2, side: int, col: Color) -> void:
+	if hook.is_valid():
+		hook.call("blast", [pos, side, col])
+	items.append({"k": "blast", "p": pos, "t": 0.0, "life": 0.7, "c": col, "side": side})
+
+
+func star_ko(pos: Vector2, col: Color) -> void:
+	if hook.is_valid():
+		hook.call("star_ko", [pos, col])
+	items.append({"k": "star", "p": pos, "t": 0.0, "life": 0.9, "c": col})
+
+
 func speed_ring(pos: Vector2, col: Color) -> void:
 	if hook.is_valid():
 		hook.call("speed_ring", [pos, col])
@@ -147,6 +160,23 @@ func _draw() -> void:
 					var l := r1 * (1.0 if i % 2 == 0 else 0.62)
 					FD.line(self, it.p + dir * r0, it.p + dir * l, Color(1, 1, 1, 0.9 * (1.0 - f)), (9.0 if big else 6.0) * (1.0 - f))
 					FD.line(self, it.p + dir * (r0 + l) * 0.5, it.p + dir * l * 1.08, Color(c.r, c.g, c.b, 0.8 * (1.0 - f)), (4.0 if big else 3.0) * (1.0 - f))
+			"blast":
+				var c: Color = it.c
+				var dir := Vector2(-it.side, 0.0)
+				for i in 9:
+					var a := (i - 4) * 0.16
+					var d := dir.rotated(a)
+					var l := (420.0 + (4 - absi(i - 4)) * 90.0) * (0.4 + f * 1.2)
+					var w := (40.0 - absi(i - 4) * 7.0) * (1.0 - f)
+					FD.line(self, it.p, it.p + d * l, Color(c.r, c.g, c.b, 0.85 * (1.0 - f)), w + 10.0)
+					FD.line(self, it.p, it.p + d * l * 0.9, Color(1, 1, 1, 0.9 * (1.0 - f)), w * 0.5)
+				FD.circle(self, it.p, 90.0 * (1.0 - f * 0.6), Color(1, 1, 1, 0.9 * (1.0 - f)))
+			"star":
+				var c: Color = it.c
+				var s := 30.0 * sin(f * PI)
+				FD.line(self, it.p - Vector2(s * 2.0, 0), it.p + Vector2(s * 2.0, 0), Color(1, 1, 1, 1.0 - f), 5.0)
+				FD.line(self, it.p - Vector2(0, s * 2.0), it.p + Vector2(0, s * 2.0), Color(1, 1, 1, 1.0 - f), 5.0)
+				FD.circle(self, it.p, s * 0.6, Color(c.r, c.g, c.b, 1.0 - f))
 			"sring":
 				var c: Color = it.c
 				FD.xf3(self, it.p, 0.0, Vector2(1.0, 0.32))

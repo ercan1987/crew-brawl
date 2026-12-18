@@ -8,9 +8,17 @@ const Controls := preload("res://scripts/controls.gd")
 var characters: Array = []
 var heads: Array = []
 var busts: Array = []
+## Gegner für den Abenteuer-Modus (nicht auswählbar). Index ab MOB_BASE.
+const MOB_BASE := 1000
+var mobs: Array = []
+var mob_heads: Array = []
+var mob_busts: Array = []
 var font: Font
 var main: Node = null
 var high_score := 0
+
+const MODE_NAMES := {"brawl": "Brawl", "team": "Team-Brawl", "koth": "King of the Hill", "potato": "Heisse Kartoffel",
+	"coins": "Münzjagd", "boss": "Chef-Kampf", "arcade": "Arcade", "street": "Straßen-Modus", "training": "Training", "adventure": "Abenteuer"}
 
 ## Einstellungen (im Menü änderbar)
 var settings := {
@@ -20,6 +28,8 @@ var settings := {
 	"cpu_level": 3,     # 1..5
 	"stage": "random",
 	"rumble": true,
+	"rules": "percent",  # percent (Smash) oder hp (Lebensbalken)
+	"events": true,      # Arena-Ereignisse
 }
 
 ## Aktuelles Match: wird von Auswahl -> VS -> Arena weitergereicht
@@ -29,6 +39,7 @@ var match := {
 	"stage": "studio",
 }
 var arcade := {"ladder": [], "round": 0, "wins": 0}
+var adventure := {"chapter": 0}
 
 var touch_state := {"move": Vector2.ZERO, "P": false, "K": false, "S": false, "J": false, "B": false, "G": false, "pause": false}
 var menu_ctrl
@@ -76,6 +87,38 @@ func _load_characters() -> void:
 	for c in characters:
 		heads.append(load(c["head"]))
 		busts.append(load(c["bust"]))
+	var pm = JSON.parse_string(FileAccess.get_file_as_string("res://data/mobs.json"))
+	if pm != null:
+		mobs = pm["mobs"]
+		for c in mobs:
+			mob_heads.append(load(c["head"]))
+			mob_busts.append(load(c["bust"]))
+
+
+func cdata(i: int) -> Dictionary:
+	return mobs[i - MOB_BASE] if i >= MOB_BASE else characters[i]
+
+
+func chead(i: int) -> Texture2D:
+	return mob_heads[i - MOB_BASE] if i >= MOB_BASE else heads[i]
+
+
+func cbust(i: int) -> Texture2D:
+	return mob_busts[i - MOB_BASE] if i >= MOB_BASE else busts[i]
+
+
+func mob_index(id: String) -> int:
+	for k in mobs.size():
+		if mobs[k].id == id:
+			return MOB_BASE + k
+	return 0
+
+
+func char_index(id: String) -> int:
+	for k in characters.size():
+		if characters[k].id == id:
+			return k
+	return 0
 
 
 ## Liste der Eingabegeräte, die gerade benutzt werden können
@@ -150,6 +193,23 @@ func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, align 
 	if outline > 0:
 		ci.draw_string_outline(font, pos, s, align, width, size, outline, outline_col)
 	ci.draw_string(font, pos, s, align, width, size, col)
+
+
+## Text mit Zeilenumbruch innerhalb einer Breite
+func text_wrapped(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, width: float, line_h := 0.0, outline := 5) -> void:
+	var lh := line_h if line_h > 0.0 else size * 1.2
+	var cur := ""
+	var y := pos.y
+	for w in s.split(" "):
+		var test := w if cur == "" else cur + " " + w
+		if font.get_string_size(test, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width and cur != "":
+			text(ci, Vector2(pos.x, y), cur, size, col, HORIZONTAL_ALIGNMENT_LEFT, -1, outline)
+			y += lh
+			cur = w
+		else:
+			cur = test
+	if cur != "":
+		text(ci, Vector2(pos.x, y), cur, size, col, HORIZONTAL_ALIGNMENT_LEFT, -1, outline)
 
 
 ## Abgerundetes Rechteck

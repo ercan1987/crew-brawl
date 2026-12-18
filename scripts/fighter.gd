@@ -132,6 +132,9 @@ var acc: Array = []
 var prop := ""
 var stance := "casual"
 var victory_pose := "fistpump"
+var pct_mode := false     # Smash-Regeln: Schaden in Prozent, K.O. durch Rausfliegen
+var pct := 0.0
+var blasted := false
 var hitlag := 0.0           # Treffer-Stopp nur für diesen Kämpfer (wie Smash)
 var face_target = null
 
@@ -148,8 +151,8 @@ const AURAS := ["", "spin", "counter", "reflect", "super", "beam"]
 
 func setup(char_index: int, opts := {}) -> void:
 	idx = char_index
-	data = Game.characters[idx]
-	head_tex = Game.heads[idx]
+	data = Game.cdata(idx)
+	head_tex = Game.chead(idx)
 	head_meta = data.get("head_meta", {})
 	preview = opts.get("preview", false)
 	is_boss = opts.get("boss", false)
@@ -187,6 +190,7 @@ func setup(char_index: int, opts := {}) -> void:
 	prop = lk.get("prop", "")
 	stance = lk.get("stance", "casual")
 	victory_pose = lk.get("victory", "fistpump")
+	pct_mode = opts.get("pct", false)
 	max_hp = opts.get("hp", 120.0)
 	hp = max_hp
 	hp_shown = hp
@@ -320,6 +324,8 @@ func _physics(delta: float) -> void:
 				vel = vel.move_toward(Vector2.ZERO, decel * delta)
 	var before := position
 	position = world.clamp_position(self, position)
+	if pct_mode and not blasted:
+		world.check_blast(self)
 	wall_hit = absf(position.x - before.x) > 0.5
 	if wall_hit and state == S.KNOCKDOWN and absf(vel.x) > 280.0 and not dying:
 		_wall_splat()
@@ -342,7 +348,15 @@ func _on_land() -> void:
 					if t == "slam" or t == "dive":
 						_shockwave(170.0 if t == "slam" else 110.0, attack.get("dmg", 12.0))
 		S.KNOCKDOWN:
-			vel *= 0.35
+			if pct_mode and absf(vel.x) > 520.0 and not dying:
+				# Abprallen und weiterrollen
+				vz = absf(vel.x) * 0.22
+				z = 1.0
+				vel *= 0.62
+				world.fx.dust(position, 4)
+				Game.play_sfx("fall", -8.0, 1.3)
+				return
+			vel *= 0.35 if not pct_mode else 0.55
 			juggle = 0
 			Game.play_sfx("fall", -5.0)
 			world.add_shake(4.0)
@@ -746,7 +760,10 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 			add_meter(15.0)
 			Game.play_sfx("parry", -2.0)
 			return "parried"
-		hp -= dmg * 0.08
+		if pct_mode:
+			pct += dmg * 0.1
+		else:
+			hp -= dmg * 0.08
 		_set_state(S.BLOCKSTUN)
 		stun_t = 0.12 + minf(dmg, 20.0) * 0.008
 		vel = Vector2(dir * (120.0 + info.get("knock", 50.0) * 0.35), 0.0)
@@ -762,7 +779,10 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 	combo_taken += 1
 	if giant_t > 0.0:
 		dmg *= 0.7
-	hp -= dmg
+	if pct_mode:
+		pct = minf(pct + dmg, 999.0)
+	else:
+		hp -= dmg
 	last_attacker = attacker
 	if attacker and attacker is Fighter:
 		attacker.stats.dmg += dmg
@@ -795,12 +815,27 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 		vel = Vector2(dir * 60.0, 0)
 		return "hit"
 	var kb: float = info.get("knock", 60.0) / weight
+	if pct_mode:
+		# Smash: Rückstoß wächst mit dem Schaden
+		var ks := 1.0 + pct / 55.0
+		kb = info.get("knock", 60.0) * ks / weight
+		if launch > 0.0:
+			launch = launch * (0.55 + pct / 85.0)
+		elif pct > 70.0 and (dmg >= 7.0 or info.get("heavy", false)):
+			launch = 160.0 + pct * 2.2
+			kb *= 1.6
+		elif info.get("heavy", false):
+			launch = 260.0 + pct * 1.5
+		kb = minf(kb, 2400.0)
+		launch = minf(launch, 2400.0)
 	if launch > 0.0 or was_air:
 		if was_air:
 			juggle += 1
 			launch = maxf(launch, 300.0) * maxf(0.4, 1.0 - juggle * 0.15)
 		_set_state(S.KNOCKDOWN)
 		vz = launch / sqrt(weight)
+		if pct_mode and was_air:
+			vz = maxf(vz, 250.0)
 		z = maxf(z, 2.0)
 		vel = Vector2(dir * kb * (0.6 if is_boss else 1.0), info.get("pull_y", 0.0))
 		Game.play_sfx("hit_heavy", -2.0)
@@ -1105,6 +1140,9 @@ func super_fire() -> void:
 func respawn(pos: Vector2) -> void:
 	dying = false
 	ring_out = false
+	blasted = false
+	pct = 0.0
+	visible = true
 	hp = max_hp
 	hp_shown = hp
 	position = pos
@@ -1120,6 +1158,21 @@ func respawn(pos: Vector2) -> void:
 	if held_item and is_instance_valid(held_item):
 		held_item.queue_free()
 	held_item = null
+
+
+## Aus der Blast-Zone geflogen (Smash-K.O.)
+func blast_out() -> void:
+	if blasted or dying:
+		return
+	blasted = true
+	dying = true
+	visible = false
+	vel = Vector2.ZERO
+	vz = 0.0
+	_set_state(S.DEAD)
+	st = 0.35
+	if last_attacker and is_instance_valid(last_attacker) and last_attacker != self:
+		last_attacker.stats.kos += 1
 
 
 func start_fall() -> void:
@@ -1547,6 +1600,11 @@ func _draw() -> void:
 			var l := 40.0 + fmod(tt * 900.0 + i * 37.0, 70.0)
 			var p0 := Vector2(back.x * 30.0, oy) + Vector2(0, sin(i * 2.1) * 8.0)
 			FD.line(self, p0, p0 + back * l, Color(1, 1, 1, 0.45), 3.0)
+	# Hypnotisierter Boss (Abenteuer)
+	if has_meta("hypno") and not dying:
+		for i in 2:
+			var r := (70.0 + i * 26.0 + sin(tt * 3.0 + i) * 6.0) * size_scale
+			FD.arc(self, Vector2(0, -250.0 * size_scale - z), r * 0.5, tt * (2.0 + i), tt * (2.0 + i) + PI * 1.4, 18, Color(0.75, 0.3, 1.0, 0.7), 5.0)
 	# Auren
 	if raging() and not dying:
 		FD.arc(self, Vector2(0, -110.0 * size_scale - z), 92.0 * size_scale + sin(tt * 12.0) * 4.0, 0, TAU, 28, Color(1, 0.2, 0.15, 0.35), 6.0)
@@ -1921,6 +1979,7 @@ func net_write(b: StreamPeerBuffer) -> void:
 	b.put_u16(clampi(int(maxf(hp, 0.0) * 10.0), 0, 65535))
 	b.put_u16(clampi(int(max_hp * 10.0), 0, 65535))
 	b.put_u8(clampi(int(meter), 0, 100))
+	b.put_u16(clampi(int(pct * 10.0), 0, 65535))
 	for k in POSE_KEYS:
 		b.put_16(clampi(int(float(pose.get(k, 0.0)) * 8.0), -32000, 32000))
 	var hk := 0
@@ -1956,6 +2015,7 @@ func net_read(b: StreamPeerBuffer) -> void:
 	hp = b.get_u16() / 10.0
 	max_hp = maxf(b.get_u16() / 10.0, 1.0)
 	meter = b.get_u8()
+	pct = b.get_u16() / 10.0
 	for k in POSE_KEYS:
 		net_pose[k] = b.get_16() / 8.0
 	countering = aura == 2
