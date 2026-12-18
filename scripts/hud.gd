@@ -10,6 +10,8 @@ var show_go := false
 var enemy_ref = null
 var enemy_time := 0.0
 var t := 0.0
+var combo := 0
+var combo_time := 0.0
 
 
 func _ready() -> void:
@@ -31,8 +33,14 @@ func show_enemy(e) -> void:
 	enemy_time = 2.5
 
 
+func add_combo() -> void:
+	combo = combo + 1 if combo_time > 0.0 else 1
+	combo_time = 1.6
+
+
 func _process(delta: float) -> void:
 	t += delta
+	combo_time -= delta
 	message_time -= delta
 	enemy_time -= delta
 	canvas.queue_redraw()
@@ -57,8 +65,16 @@ func _on_draw() -> void:
 	Game.text(canvas, Vector2(116, 44), str(p.data.name).to_upper(), 30, Color(1, 0.75, 0.2))
 	var hpcol := Color(0.3, 0.9, 0.35) if p.hp > 35 else Color(1, 0.35, 0.25)
 	_bar(Vector2(116, 56), Vector2(330, 20), p.hp / p.max_hp, hpcol)
-	Game.text(canvas, Vector2(116, 106), "LEBEN x%d" % stage.lives, 24, Color.WHITE)
-	Game.text(canvas, Vector2(260, 106), "SPEZIAL: -%d HP" % int(Fighter.SPECIAL_COST), 20, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+	var full := p.meter >= 100.0
+	var mcol := Color(1, 0.85, 0.2) if not full else (Color(1, 1, 0.6) if int(t * 8.0) % 2 == 0 else Color(1, 0.6, 0.1))
+	_bar(Vector2(116, 86), Vector2(220, 10), p.meter / 100.0, mcol)
+	Game.text(canvas, Vector2(344, 98), "SUPER BEREIT! (I)" if full else "SUPER", 20, mcol, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+	# Leben als kleine Köpfe
+	var lv: int = stage.lives
+	for i in mini(lv, 8):
+		canvas.draw_texture_rect(Game.faces[idx], Rect2(116 + i * 26, 106, 22, 29), false)
+	if lv > 8:
+		Game.text(canvas, Vector2(116 + 8 * 26 + 4, 130), "+%d" % (lv - 8), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 	# Punkte
 	Game.text(canvas, Vector2(Game.W - 420, 48), "PUNKTE %07d" % stage.score, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 400)
 	Game.text(canvas, Vector2(Game.W - 420, 82), "REKORD %07d" % max(Game.high_score, stage.score), 22, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT, 400, 5)
@@ -69,9 +85,17 @@ func _on_draw() -> void:
 		_bar(Vector2(340, Game.H - 40), Vector2(600, 22), b.hp / b.max_hp, Color(1, 0.3, 0.25))
 	elif enemy_time > 0.0 and enemy_ref and is_instance_valid(enemy_ref):
 		var e: Fighter = enemy_ref
-		canvas.draw_texture_rect(Game.portraits[e.char_index], Rect2(116, 120, 40, 40), false)
-		Game.text(canvas, Vector2(164, 140), str(e.data.nickname).to_upper(), 22, Color(1, 0.8, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-		_bar(Vector2(164, 148), Vector2(200, 10), e.hp / e.max_hp, Color(1, 0.55, 0.2))
+		canvas.draw_texture_rect(Game.portraits[e.char_index], Rect2(116, 146, 40, 40), false)
+		Game.text(canvas, Vector2(164, 166), str(e.data.nickname).to_upper(), 22, Color(1, 0.8, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		_bar(Vector2(164, 174), Vector2(200, 10), e.hp / e.max_hp, Color(1, 0.55, 0.2))
+	# Combo-Zähler
+	if combo >= 3 and combo_time > 0.0:
+		var cs := 1.0 + maxf(0.0, combo_time - 1.4) * 2.0
+		Game.text(canvas, Vector2(Game.W - 300, 200), "%d HITS" % combo, int(56 * cs), Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_RIGHT, 280, 9)
+		var label := "GUT!" if combo < 6 else ("STARK!" if combo < 10 else "WAHNSINN!")
+		Game.text(canvas, Vector2(Game.W - 300, 236), label, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 280, 6)
+	if stage.screen_flash > 0.0:
+		canvas.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(1, 1, 0.9, stage.screen_flash * 1.6))
 	# GO-Pfeil
 	if show_go and int(t * 3.0) % 2 == 0:
 		Game.text(canvas, Vector2(Game.W - 250, 330), "GO!", 72, Color(1, 0.8, 0.2))
@@ -103,10 +127,10 @@ func _on_draw() -> void:
 			Game.text(canvas, Vector2(0, 360), "Punkte: %d   ·   Zeit: %d s" % [stage.score, int(stage.stage_time)], 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7)
 			if stage.mode_time > 1.5:
 				Game.text(canvas, Vector2(0, 440), "ENTER / Tippen: weiter zur Charakterwahl", 30, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 6)
-	if stage.stage_time < 6.0 and stage.mode == "play" and not DisplayServer.is_touchscreen_available():
+	if stage.stage_time < 8.0 and stage.mode == "play" and not DisplayServer.is_touchscreen_available():
 		_controls_help(Game.H - 90)
 
 
 func _controls_help(y: float) -> void:
-	Game.text(canvas, Vector2(0, y), "Laufen: Pfeiltasten/WASD   Schlag: J   Tritt: K   Sprung: L/Leertaste   Spezial: U   Pause: Esc/P", 24, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
-	Game.text(canvas, Vector2(0, y + 30), "Gamepad: X Schlag · B Tritt · A Sprung · Y Spezial · 3x Schlag = Combo", 22, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+	Game.text(canvas, Vector2(0, y), "Laufen: Pfeile/WASD (2x tippen = Rennen)   J Schlag   K Tritt   L/Leertaste Sprung   U Spezial   I Super   Esc Pause", 22, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+	Game.text(canvas, Vector2(0, y + 28), "JJJJ Combo · JJ+K Drehkick · Rennen+J Rempler · Rennen+K Rutschtritt · Richtung+U Energiewelle · Sprung+unten+K Sturztritt", 20, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)

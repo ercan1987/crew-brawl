@@ -5,6 +5,7 @@ const KINDS := {
 	"doener": {"heal": 40.0, "label": "DÖNER +40"},
 	"pizza": {"heal": 25.0, "label": "PIZZA +25"},
 	"cola": {"heal": 15.0, "label": "COLA +15"},
+	"1up": {"heal": 0.0, "label": "1UP! EXTRALEBEN"},
 }
 
 var kind := "doener"
@@ -43,6 +44,12 @@ func _draw() -> void:
 			draw_rect(Rect2(-22, -16, 44, 6), Color(0.8, 0.5, 0.2))
 			draw_circle(Vector2(-6, -4), 4, Color(0.8, 0.15, 0.1))
 			draw_circle(Vector2(6, -6), 4, Color(0.8, 0.15, 0.1))
+		"1up":
+			var r := 24.0 + sin(t * 6.0) * 2.0
+			draw_circle(Vector2(0, -4), r + 4.0, o)
+			draw_circle(Vector2(0, -4), r, Color(0.3, 0.85, 0.35))
+			draw_circle(Vector2(0, -4), r * 0.75, Color(0.45, 1, 0.5))
+			draw_string(Game.font, Vector2(-r, 6), "1UP", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 26, Color.WHITE)
 		_:
 			draw_rect(Rect2(-12, -22, 24, 32).grow(3), o)
 			draw_rect(Rect2(-12, -22, 24, 32), Color(0.8, 0.1, 0.12))

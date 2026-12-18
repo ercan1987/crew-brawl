@@ -4,8 +4,11 @@ Beat 'em up mit der Crew – gebaut mit **Godot 4.8** (GDScript, Compatibility-R
 
 ## Spielen
 - Fertiger Web-Build liegt in `docs/` (GitHub Pages: *Settings → Pages → Deploy from branch → main /docs*).
-- Steuerung: Pfeiltasten/WASD laufen · J Schlag (3x = Combo) · K Tritt · L/Leertaste Sprung (+ J/K = Sprungtritt) · U Spezial (kostet 8 HP) · Esc/P Pause
-- Gamepad: X Schlag · B Tritt · A Sprung · Y Spezial
+- Steuerung: Pfeiltasten/WASD laufen (2x tippen oder halten = rennen) · J Schlag · K Tritt · L/Leertaste Sprung · U Spezial · I Super · Esc/P Pause
+- Moves: JJJJ 4er-Combo · JJ+K Drehkick · Rennen+J Rempler · Rennen+K Rutschtritt · Sprung+J/K Luftangriff · Sprung+unten+K Sturztritt · U Wirbelsturm · Richtung+U Energiewelle · I Super-Move (Leiste voll)
+- Super-Leiste füllt sich durch Treffer; Spezialmoves nutzen die Leiste, sonst kosten sie etwas HP
+- 5 Leben, 150 HP, Extraleben alle 20.000 Punkte und in Mülltonnen
+- Gamepad: X Schlag · B Tritt · A Sprung · Y Spezial · LB/RB Super
 - Handy/Tablet: Joystick links, Knöpfe rechts (erscheinen automatisch)
 
 ## Anpassen

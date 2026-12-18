@@ -5,12 +5,14 @@ const BUTTONS := [
 	{"action": "punch", "label": "SCHLAG", "pos": Vector2(1050, 600), "r": 62.0, "col": Color(1, 0.55, 0.15)},
 	{"action": "kick", "label": "TRITT", "pos": Vector2(1185, 515), "r": 56.0, "col": Color(0.3, 0.75, 1)},
 	{"action": "jump", "label": "SPRUNG", "pos": Vector2(1185, 655), "r": 50.0, "col": Color(0.45, 0.9, 0.4)},
-	{"action": "special", "label": "SPEZIAL", "pos": Vector2(915, 650), "r": 46.0, "col": Color(1, 0.85, 0.2)},
+	{"action": "special", "label": "SPEZIAL", "pos": Vector2(915, 650), "r": 48.0, "col": Color(1, 0.85, 0.2)},
+	{"action": "super", "label": "SUPER", "pos": Vector2(930, 525), "r": 44.0, "col": Color(1, 0.4, 0.9)},
 	{"action": "pause", "label": "II", "pos": Vector2(640, 40), "r": 30.0, "col": Color(1, 1, 1)},
 ]
 const STICK_R := 90.0
 
 var canvas: Node2D
+var stage = null
 var stick_finger := -1
 var stick_origin := Vector2(190, 560)
 var stick_pos := Vector2(190, 560)
@@ -36,7 +38,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			for b in BUTTONS:
-				if pos.distance_to(b.pos) < b.r * 1.25:
+				if pos.distance_to(b.pos) < b.r * 1.35:
 					button_fingers[idx] = b.action
 					Input.action_press(b.action)
 					get_viewport().set_input_as_handled()
@@ -66,8 +68,13 @@ func _input(event: InputEvent) -> void:
 		canvas.queue_redraw()
 
 
+func _process(_delta: float) -> void:
+	if visible:
+		canvas.queue_redraw()
+
+
 func _apply_stick(v: Vector2) -> void:
-	var dead := 0.25
+	var dead := 0.22
 	_axis("move_right", v.x, dead)
 	_axis("move_left", -v.x, dead)
 	_axis("move_down", v.y, dead)
@@ -82,7 +89,7 @@ func _axis(action: String, val: float, dead: float) -> void:
 
 
 func release_all() -> void:
-	for a in ["move_left", "move_right", "move_up", "move_down", "punch", "kick", "jump", "special", "pause"]:
+	for a in ["move_left", "move_right", "move_up", "move_down", "punch", "kick", "jump", "special", "super", "pause"]:
 		Input.action_release(a)
 	button_fingers.clear()
 	stick_finger = -1
@@ -96,6 +103,9 @@ func _on_draw() -> void:
 		var pressed: bool = b.action in button_fingers.values()
 		var c: Color = b.col
 		c.a = 0.75 if pressed else 0.38
+		if b.action == "super":
+			var ready: bool = stage != null and stage.player != null and stage.player.meter >= 100.0
+			c.a = (0.85 if int(Time.get_ticks_msec() / 150) % 2 == 0 else 0.55) if ready else 0.15
 		canvas.draw_circle(b.pos, b.r, c)
 		canvas.draw_arc(b.pos, b.r, 0, TAU, 36, Color(1, 1, 1, 0.6), 3)
 		var fs := 22 if b.label.length() > 2 else 30
