@@ -272,8 +272,8 @@
   },
   {
    "id": "PH",
-   "name": "PH",
-   "short": "PH",
+   "name": "Phillip",
+   "short": "Phillip",
    "nickname": "Der Debugger",
    "role": "Anwendungsentwickler",
    "head": "res://assets/heads/PH.png",
@@ -708,8 +708,8 @@
   },
   {
    "id": "NB",
-   "name": "NB",
-   "short": "NB",
+   "name": "Niklas",
+   "short": "Niklas",
    "nickname": "Die Kappe",
    "role": "Systemintegrator",
    "head": "res://assets/heads/NB.png",
@@ -812,8 +812,8 @@
   },
   {
    "id": "EB",
-   "name": "EB",
-   "short": "EB",
+   "name": "Ercan",
+   "short": "Ercan",
    "nickname": "Showtime",
    "role": "Livestreaming",
    "head": "res://assets/heads/EB.png",
@@ -864,8 +864,8 @@
   },
   {
    "id": "NI",
-   "name": "NI",
-   "short": "NI",
+   "name": "Nils",
+   "short": "Nils",
    "nickname": "Der Stern",
    "role": "Systemintegrator",
    "head": "res://assets/heads/NI.png",
@@ -1126,8 +1126,8 @@
   },
   {
    "id": "TD",
-   "name": "TD",
-   "short": "TD",
+   "name": "Tom",
+   "short": "Tom",
    "nickname": "Der Bär",
    "role": "Anwendungsentwickler",
    "head": "res://assets/heads/TD.png",
@@ -1178,8 +1178,8 @@
   },
   {
    "id": "SM",
-   "name": "SM",
-   "short": "SM",
+   "name": "Sven",
+   "short": "Sven",
    "nickname": "Die Mähne",
    "role": "Mediengestalter",
    "head": "res://assets/heads/SM.png",
@@ -1340,61 +1340,6 @@
    }
   },
   {
-   "id": "V03",
-   "name": "Lockenkopf",
-   "short": "Lockenkopf",
-   "nickname": "Video-Crew",
-   "role": "Werkstudent",
-   "head": "res://assets/heads/V03.png",
-   "bust": "res://assets/busts/V03.png",
-   "head_meta": {
-    "face_w": 0.8,
-    "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
-   },
-   "shirt": "#c0502e",
-   "pants": "#2f3b55",
-   "shoes": "#e8e8e8",
-   "skin": "#cda08f",
-   "hair": null,
-   "sleeves": "short",
-   "power": 0.95,
-   "speed": 1.15,
-   "weight": 0.9,
-   "accent": "#ff9f1c",
-   "specials": {
-    "n": {
-     "dmg": 10,
-     "arc": true,
-     "speed": 560,
-     "col": "#ffffff",
-     "shape": "book",
-     "type": "projectile",
-     "name": "Klausur-Wurf"
-    },
-    "f": {
-     "dmg": 5,
-     "hits": 4,
-     "type": "rush",
-     "name": "Deadline-Sprint"
-    },
-    "b": {
-     "type": "buff",
-     "name": "Energy-Drink"
-    },
-    "a": {
-     "dmg": 13,
-     "type": "dive",
-     "name": "Prüfungsangst"
-    }
-   },
-   "super": {
-    "type": "giant",
-    "name": "Locken-Tornado"
-   }
-  },
-  {
    "id": "V04",
    "name": "Der Bär",
    "short": "Bär",
@@ -1444,61 +1389,6 @@
    "super": {
     "type": "screen",
     "name": "Bärenumarmung"
-   }
-  },
-  {
-   "id": "V06",
-   "name": "Der Schnauzer",
-   "short": "Schnauzer",
-   "nickname": "Video-Crew",
-   "role": "Mediengestalter",
-   "head": "res://assets/heads/V06.png",
-   "bust": "res://assets/busts/V06.png",
-   "head_meta": {
-    "face_w": 0.8,
-    "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
-   },
-   "shirt": "#1e1e1e",
-   "pants": "#556b2f",
-   "shoes": "#3a2a1a",
-   "skin": "#a78273",
-   "hair": null,
-   "sleeves": "short",
-   "power": 1.0,
-   "speed": 1.05,
-   "weight": 1.0,
-   "accent": "#36c5ff",
-   "specials": {
-    "n": {
-     "dmg": 9,
-     "boomerang": true,
-     "speed": 720,
-     "col": "#c8ccd6",
-     "shape": "mic",
-     "type": "projectile",
-     "name": "Mikro-Bumerang"
-    },
-    "f": {
-     "dmg": 15,
-     "type": "rising",
-     "name": "Zoom-Uppercut"
-    },
-    "b": {
-     "dmg": 6,
-     "type": "pull",
-     "name": "Kabel-Lasso"
-    },
-    "a": {
-     "dmg": 13,
-     "type": "dive",
-     "name": "Kranfahrt"
-    }
-   },
-   "super": {
-    "type": "rain",
-    "name": "Schnauzer-Schleuder"
    }
   },
   {
@@ -1712,62 +1602,6 @@
    "super": {
     "type": "rain",
     "name": "Kappen-Kreisel"
-   }
-  },
-  {
-   "id": "V11",
-   "name": "Der Sonnyboy",
-   "short": "Sonnyboy",
-   "nickname": "Video-Crew",
-   "role": "Projektleiter",
-   "head": "res://assets/heads/V11.png",
-   "bust": "res://assets/busts/V11.png",
-   "head_meta": {
-    "face_w": 0.8,
-    "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
-   },
-   "shirt": "#2d4a3a",
-   "pants": "#3a3a50",
-   "shoes": "#5a4030",
-   "skin": "#cfa395",
-   "hair": null,
-   "sleeves": "short",
-   "power": 0.95,
-   "speed": 1.1,
-   "weight": 1.05,
-   "accent": "#ff9f1c",
-   "specials": {
-    "n": {
-     "dmg": 9,
-     "boomerang": true,
-     "speed": 700,
-     "col": "#ffd04a",
-     "shape": "paper",
-     "type": "projectile",
-     "name": "Zeitplan"
-    },
-    "f": {
-     "dmg": 5,
-     "hits": 4,
-     "type": "rush",
-     "name": "Meilenstein"
-    },
-    "b": {
-     "dmg": 17,
-     "type": "counter",
-     "name": "Change Request"
-    },
-    "a": {
-     "dmg": 14,
-     "type": "dive",
-     "name": "Go-Live"
-    }
-   },
-   "super": {
-    "type": "giant",
-    "name": "Sonnenwirbel"
    }
   },
   {
