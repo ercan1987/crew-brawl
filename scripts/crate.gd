@@ -1,12 +1,13 @@
 extends Node2D
-## Zerstörbare Mülltonne – lässt beim Zerbrechen Essen fallen.
+## Zerstörbare Mülltonne – lässt beim Zerbrechen ein Item fallen.
 
-var stage = null
+var world = null
 var z := 0.0
 var hp := 2
 var shake := 0.0
 var drop := "doener"
 var broken := false
+var reflecting := false
 
 
 func get_size_scale() -> float:
@@ -21,19 +22,29 @@ func is_down() -> bool:
 	return broken
 
 
-func take_hit(_dmg: float, dir: int, _a: Dictionary, _attacker) -> void:
+func alive() -> bool:
+	return not broken
+
+
+func take_hit(_info: Dictionary, dir: int, _attacker) -> String:
 	hp -= 1
 	shake = 0.25
 	Game.play_sfx("hit", -6.0, 0.7)
 	if hp <= 0 and not broken:
 		broken = true
-		stage.spawn_pickup(position + Vector2(dir * 30.0, 4.0), drop)
-		stage.add_debris(position + Vector2(0, -50), Color(0.35, 0.45, 0.42))
+		world.spawn_item(drop, position + Vector2(dir * 30.0, 4.0), false)
+		world.fx.debris(position + Vector2(0, -50), Color(0.35, 0.45, 0.42))
 		queue_free()
+	return "hit"
 
 
 func _process(delta: float) -> void:
 	shake = maxf(0.0, shake - delta)
+	if shake > 0.0:
+		queue_redraw()
+
+
+func _ready() -> void:
 	queue_redraw()
 
 
@@ -41,7 +52,6 @@ func _draw() -> void:
 	var off := Vector2(sin(shake * 80.0) * 6.0 * shake * 4.0, 0.0)
 	draw_set_transform(off)
 	var o := Color(0.07, 0.05, 0.1)
-	# Schatten
 	var pts := PackedVector2Array()
 	for i in 20:
 		var a := TAU * i / 20.0
@@ -50,6 +60,7 @@ func _draw() -> void:
 	var body := Rect2(-28, -86, 56, 84)
 	draw_rect(body.grow(3), o)
 	draw_rect(body, Color(0.32, 0.42, 0.4))
+	draw_rect(Rect2(-28, -86, 18, 84), Color(0.26, 0.35, 0.33))
 	for i in 4:
 		draw_line(Vector2(-18 + i * 12, -80), Vector2(-18 + i * 12, -6), Color(0.25, 0.33, 0.31), 3)
 	draw_rect(Rect2(-33, -96, 66, 14).grow(3), o)

@@ -1,35 +1,47 @@
 # Crew Brawl
 
-Beat 'em up mit der Crew – gebaut mit **Godot 4.8** (GDScript, Compatibility-Renderer), spielbar als HTML5 im Browser.
+Tekken trifft Smash: 2.5D-Prügelspiel im Comic-Look mit der Crew von Hektor + Rydzewski – gebaut mit **Godot 4.8**, spielbar im Browser (HTML5).
 
-## Spielen
-- Fertiger Web-Build liegt in `docs/` (GitHub Pages: *Settings → Pages → Deploy from branch → main /docs*).
-- Steuerung: Pfeiltasten/WASD laufen (2x tippen oder halten = rennen) · J Schlag · K Tritt · L/Leertaste Sprung · U Spezial · I Super · Esc/P Pause
-- Moves: JJJJ 4er-Combo · JJ+K Drehkick · Rennen+J Rempler · Rennen+K Rutschtritt · Sprung+J/K Luftangriff · Sprung+unten+K Sturztritt · U Wirbelsturm · Richtung+U Energiewelle · I Super-Move (Leiste voll)
-- Super-Leiste füllt sich durch Treffer; Spezialmoves nutzen die Leiste, sonst kosten sie etwas HP
-- 5 Leben, 150 HP, Extraleben alle 20.000 Punkte und in Mülltonnen
-- Gamepad: X Schlag · B Tritt · A Sprung · Y Spezial · LB/RB Super
-- Handy/Tablet: Joystick links, Knöpfe rechts (erscheinen automatisch)
+**Spielen:** https://ercan1987.github.io/crew-brawl/
+
+## Modi
+- **Brawl** – jeder gegen jeden, bis zu 8 Spieler (Menschen + CPUs), Leben oder Zeitlimit
+- **Team-Brawl** – bis zu 4 Teams
+- **Arcade** – 1 gegen 1 im Tekken-Stil, Runden (Best of 3), Leiter mit 7 Gegnern bis zum Endboss
+- **Straßen-Modus** – Koop für bis zu 4 Spieler, Gegnerwellen, Mülltonnen mit Items, Endboss
+- **Training** – Eingabeanzeige, Combo-Schaden, Dummy (stehen / blocken / CPU)
+
+Arenen: **H+R Studio** (Wände → Wandtreffer), **Straße**, **Dach** (offene Kanten → Ring-out).
+
+## Steuerung
+| | Tastatur (1 Spieler) | Tastatur links / rechts | Gamepad |
+|---|---|---|---|
+| Laufen | WASD / Pfeile | WASD / Pfeile | Stick / Steuerkreuz |
+| Schlag (P) | J | F / J | X |
+| Tritt (K) | K | G / K | B |
+| Sprung (J) | L / Leertaste | Leertaste / L | A |
+| Spezial (S) | U | H / U | Y |
+| Block (B) | I / Shift | R / I | RB / RT |
+| Griff (G) | O (oder P+K) | T / O | LB |
+| Super | P (oder B+S) | V / P | LT (oder RB+Y) |
+| Pause | Esc | Esc / Enter | Start |
+
+Am Handy/Tablet erscheinen Joystick und Knöpfe automatisch.
+
+**Moves:** P P P P Combo · P P K Drehkick · K K · vor+P Vorstoß · zurück+P Konter-Ellbogen · vor+K Sprungknie (Launcher) · zurück+K Feger · 2× vor tippen = Rennen → Rennen+P Rempler / Rennen+K Rutschtritt · Sprung+P/K · Sprung+unten+K Sturztritt · B halten = Block, B kurz vor dem Treffer = Parieren · B halten + Richtung = Ausweichen/Seitschritt · Griff (zurück halten = Rückwurf), Griff lösen mit P/G · Items mit P aufheben, mit G werfen.
+
+**Jeder Charakter** hat 4 eigene Spezialmoves (S, vor+S, zurück+S, in der Luft S) und einen Super-Move (Leiste voll, B+S). Die Befehlsliste gibt es im Pause-Menü.
 
 ## Anpassen
-- **Namen, Spitznamen, Kleidungsfarben, Kraft/Tempo:** `data/characters.json`
-- **Gesichter:** `assets/faces/head_XX.png` (ovaler Kopf-Ausschnitt), **Porträts:** `assets/portraits/portrait_XX.png`
-- **Gegnerwellen:** `waves` oben in `scripts/stage.gd`
-- **Angriffe/Schaden:** `ATTACKS` in `scripts/fighter.gd`
+- **Kader, Namen, Spitznamen, Farben, Werte, Moves:** `data/characters.json`
+  (Move-Typen: projectile, rush, rising, slam, spin, counter, teleport, beam, trap, buff, cmdgrab, flurry, flash, pull, reflect, wave, dive · Super-Typen: screen, barrage, rain, giant)
+- **Köpfe:** `assets/heads/<ID>.png` (Comic-Stil, freigestellt), **Büsten:** `assets/busts/<ID>.png`
+- **Angriffe:** `N` in `scripts/fighter.gd` · **CPU-Verhalten:** `scripts/brain.gd` · **Items:** `scripts/item.gd`
 
 ## Neu exportieren
-Am einfachsten: `GODOT=/pfad/zu/godot ./build_web.sh` (exportiert nach `docs/` und setzt eine Versionsnummer, damit Browser keine alte Version aus dem Cache laden).
-Alternativ: Godot 4.8 öffnen → Projekt → Exportieren → Preset „Web“ → nach `docs/index.html`.
-Threads sind aus, damit es ohne Spezial-Header auf GitHub Pages läuft.
+`GODOT=/pfad/zu/godot ./build_web.sh` → exportiert nach `docs/` (GitHub Pages) mit Versionsnummer gegen alte Browser-Caches.
 
 ## Aufbau
-| Datei | Inhalt |
-|---|---|
-| `scripts/game.gd` | Autoload: Charakterdaten, Tastenbelegung, Sound |
-| `scripts/title_screen.gd` | Titel |
-| `scripts/select_screen.gd` | Charakterauswahl (12 Kämpfer) |
-| `scripts/stage.gd` | Level, Wellen, Boss, Kamera |
-| `scripts/fighter.gd` | Kämpfer: Steuerung, KI, Treffer, Puppen-Animation |
-| `scripts/hud.gd`, `touch_controls.gd` | Anzeige und Touch-Steuerung |
+`game.gd` (Autoload) · `controls.gd` (Eingabe pro Spieler, Puffer, Kombinationen) · `fighter.gd` (Kampfsystem + Zeichnen) · `brain.gd` (CPU) · `arena.gd` (Match, Modi, Kamera, Items) · `arena_bg.gd` / `backdrop.gd` (Hintergründe) · `hud.gd` · `char_select.gd` · `vs_screen.gd` · `menu.gd` · `projectile.gd` · `item.gd` · `effects.gd` · `touch_controls.gd`
 
-Schrift: Bangers (SIL Open Font License, siehe `assets/fonts/OFL.txt`).
+Schrift: Bangers (SIL Open Font License, `assets/fonts/OFL.txt`).

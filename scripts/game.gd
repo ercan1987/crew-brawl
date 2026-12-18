@@ -1,21 +1,45 @@
 extends Node
-## Globaler Spielzustand (Autoload "Game"): Charakterdaten, Steuerung, Sound, Szenenwechsel.
+## Globaler Zustand (Autoload "Game"): Kader, Einstellungen, Eingabegeräte, Sound, Szenenwechsel.
 
 const W := 1280.0
 const H := 720.0
+const Controls := preload("res://scripts/controls.gd")
 
 var characters: Array = []
-var faces: Array = []
-var portraits: Array = []
-var selected := 4
+var heads: Array = []
+var busts: Array = []
 var font: Font
 var main: Node = null
 var high_score := 0
+
+## Einstellungen (im Menü änderbar)
+var settings := {
+	"stocks": 3,
+	"time": 0,          # 0 = unbegrenzt, sonst Sekunden
+	"items": true,
+	"cpu_level": 3,     # 1..5
+	"stage": "random",
+	"rumble": true,
+}
+
+## Aktuelles Match: wird von Auswahl -> VS -> Arena weitergereicht
+var match := {
+	"mode": "brawl",    # brawl, team, arcade, street, training
+	"players": [],      # [{device, char, team, cpu, level}]
+	"stage": "studio",
+}
+var arcade := {"ladder": [], "round": 0, "wins": 0}
+
+var touch_state := {"move": Vector2.ZERO, "P": false, "K": false, "S": false, "J": false, "B": false, "G": false, "pause": false}
+var menu_ctrl
 
 var _sfx := {}
 var _players: Array = []
 var _music: AudioStreamPlayer
 var _music_name := ""
+
+const SFX_NAMES := ["whoosh", "hit", "hit_heavy", "fall", "jump", "pickup", "select", "confirm", "special",
+	"block", "parry", "grab", "throw", "explode", "ko", "gong", "zap", "beam", "counter", "move", "item", "flash"]
 
 
 func _ready() -> void:
@@ -24,66 +48,61 @@ func _ready() -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
 	_load_characters()
-	_setup_input()
-	for n in ["whoosh", "hit", "hit_heavy", "fall", "jump", "pickup", "select", "confirm", "special"]:
+	for n in SFX_NAMES:
 		_sfx[n] = load("res://assets/sfx/%s.wav" % n)
-	for i in 10:
+	for i in 14:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -9.0
+	_music.volume_db = -10.0
 	add_child(_music)
 	_music.finished.connect(func(): _music.play())
+	menu_ctrl = Controls.new()
+	menu_ctrl.device = "menu"
+
+
+func _process(delta: float) -> void:
+	menu_ctrl.poll(delta)
 
 
 func _load_characters() -> void:
-	var txt := FileAccess.get_file_as_string("res://data/characters.json")
-	var parsed = JSON.parse_string(txt)
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json"))
 	if parsed == null:
 		push_error("characters.json konnte nicht gelesen werden")
 		return
 	characters = parsed["characters"]
 	for c in characters:
-		faces.append(load(c["face"]))
-		portraits.append(load(c["portrait"]))
+		heads.append(load(c["head"]))
+		busts.append(load(c["bust"]))
 
 
-func _add_action(action: String, keys: Array, buttons: Array = [], axis := -1, axis_value := 0.0) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action, 0.3)
-	for k in keys:
-		var ev := InputEventKey.new()
-		ev.physical_keycode = k
-		InputMap.action_add_event(action, ev)
-	for b in buttons:
-		var jb := InputEventJoypadButton.new()
-		jb.button_index = b
-		InputMap.action_add_event(action, jb)
-	if axis >= 0:
-		var ja := InputEventJoypadMotion.new()
-		ja.axis = axis
-		ja.axis_value = axis_value
-		InputMap.action_add_event(action, ja)
+## Liste der Eingabegeräte, die gerade benutzt werden können
+func available_devices() -> Array:
+	var d := ["kb1", "kb2"]
+	for j in Input.get_connected_joypads():
+		d.append("pad:%d" % j)
+	if DisplayServer.is_touchscreen_available():
+		d.append("touch")
+	return d
 
 
-func _setup_input() -> void:
-	_add_action("move_left", [KEY_LEFT, KEY_A], [JOY_BUTTON_DPAD_LEFT], JOY_AXIS_LEFT_X, -1.0)
-	_add_action("move_right", [KEY_RIGHT, KEY_D], [JOY_BUTTON_DPAD_RIGHT], JOY_AXIS_LEFT_X, 1.0)
-	_add_action("move_up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], JOY_AXIS_LEFT_Y, -1.0)
-	_add_action("move_down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], JOY_AXIS_LEFT_Y, 1.0)
-	_add_action("punch", [KEY_J], [JOY_BUTTON_X])
-	_add_action("kick", [KEY_K], [JOY_BUTTON_B])
-	_add_action("jump", [KEY_L, KEY_SPACE], [JOY_BUTTON_A])
-	_add_action("special", [KEY_U], [JOY_BUTTON_Y])
-	_add_action("super", [KEY_I, KEY_O], [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER])
-	_add_action("confirm", [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J], [JOY_BUTTON_A, JOY_BUTTON_START])
-	_add_action("back", [KEY_ESCAPE, KEY_BACKSPACE], [JOY_BUTTON_B, JOY_BUTTON_BACK])
-	_add_action("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
+func device_label(dev: String) -> String:
+	if dev == "kb_solo":
+		return "Tastatur"
+	if dev == "kb1":
+		return "Tastatur links"
+	if dev == "kb2":
+		return "Tastatur rechts"
+	if dev == "touch":
+		return "Touch"
+	if dev.begins_with("pad:"):
+		return "Gamepad %d" % (int(dev.substr(4)) + 1)
+	return "CPU"
 
 
 func play_sfx(sfx_name: String, volume_db := 0.0, pitch := 1.0) -> void:
-	if not _sfx.has(sfx_name):
+	if not _sfx.has(sfx_name) or _sfx[sfx_name] == null:
 		return
 	var player: AudioStreamPlayer = null
 	for p in _players:
@@ -94,7 +113,7 @@ func play_sfx(sfx_name: String, volume_db := 0.0, pitch := 1.0) -> void:
 		player = _players[randi() % _players.size()]
 	player.stream = _sfx[sfx_name]
 	player.volume_db = volume_db
-	player.pitch_scale = pitch * randf_range(0.94, 1.06)
+	player.pitch_scale = pitch * randf_range(0.95, 1.05)
 	player.play()
 
 
@@ -106,17 +125,45 @@ func play_music(music_name: String) -> void:
 	_music.play()
 
 
+func rumble(dev: String, weak: float, strong: float, dur: float) -> void:
+	if settings.rumble and dev.begins_with("pad:"):
+		Input.start_joy_vibration(int(dev.substr(4)), weak, strong, dur)
+
+
 func goto(screen: String, args := {}) -> void:
 	if main:
 		main.goto(screen, args)
 
 
-func color(c: Dictionary, key: String) -> Color:
-	return Color.html(str(c.get(key, "#888888")))
+func color(c: Dictionary, key: String, fallback := "#888888") -> Color:
+	var v = c.get(key, fallback)
+	if v == null:
+		v = fallback
+	return Color.html(str(v))
 
 
-## Hilfsfunktion: Text mit dicker Kontur zeichnen (Comic-Look)
+## Text mit dicker Kontur (Comic-Look)
 func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, outline := 8, outline_col := Color(0.05, 0.04, 0.12)) -> void:
 	if outline > 0:
 		ci.draw_string_outline(font, pos, s, align, width, size, outline, outline_col)
 	ci.draw_string(font, pos, s, align, width, size, col)
+
+
+## Abgerundetes Rechteck
+func rrect(ci: CanvasItem, r: Rect2, col: Color, radius := 12.0) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(radius))
+	sb.anti_aliasing = true
+	ci.draw_style_box(sb, r)
+
+
+func blue_bg(ci: CanvasItem, time: float) -> void:
+	var pts := PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, H), Vector2(0, H)])
+	ci.draw_polygon(pts, PackedColorArray([Color(0.05, 0.06, 0.25), Color(0.2, 0.35, 0.9), Color(0.1, 0.2, 0.7), Color(0.02, 0.03, 0.15)]))
+	for i in 7:
+		var r := 120.0 + i * 110.0 + fmod(time * 40.0, 110.0)
+		ci.draw_arc(Vector2(W * 0.72, H * 0.5), r, 0, TAU, 64, Color(0.6, 0.8, 1, 0.07), 3.0)
+	for i in 18:
+		var y := fmod(i * 97.0 + time * 60.0 * (1 + i % 3), H + 40.0) - 20.0
+		ci.draw_line(Vector2(0, y), Vector2(W, y - 120), Color(1, 1, 1, 0.025), 14.0)

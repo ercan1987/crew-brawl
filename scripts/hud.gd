@@ -1,17 +1,21 @@
 extends CanvasLayer
-## Anzeige: Lebensbalken, Punkte, Gegner-/Boss-Balken, Meldungen, Pause, Game Over.
+## Anzeige im Kampf: Tekken-Balken (1 gegen 1) oder Smash-Panels (3-8 Spieler), Meldungen, Super-Einblendung,
+## Spieler-Markierungen, Pause-Menü mit Befehlsliste, Ergebnisse, Trainingsanzeige.
 
-var stage = null
+const PCOL := [Color(1, 0.3, 0.25), Color(0.25, 0.6, 1), Color(0.3, 0.9, 0.35), Color(1, 0.85, 0.2),
+	Color(1, 0.55, 0.15), Color(0.2, 0.95, 0.95), Color(1, 0.45, 0.85), Color(0.65, 0.45, 1)]
+
+var arena = null
 var canvas: Node2D
-var message := ""
-var message_sub := ""
-var message_time := 0.0
-var show_go := false
-var enemy_ref = null
-var enemy_time := 0.0
 var t := 0.0
-var combo := 0
-var combo_time := 0.0
+var msg := ""
+var msg_sub := ""
+var msg_t := 0.0
+var msg_dur := 1.0
+var cutin_t := 0.0
+var cutin_f = null
+var cutin_name := ""
+var combos := {}   # fighter -> {n, t, dmg}
 
 
 func _ready() -> void:
@@ -22,115 +26,368 @@ func _ready() -> void:
 	canvas.draw.connect(_on_draw)
 
 
-func flash_message(m: String, sub := "", dur := 1.6) -> void:
-	message = m
-	message_sub = sub
-	message_time = dur
+func message(m: String, sub := "", dur := 1.4) -> void:
+	msg = m
+	msg_sub = sub
+	msg_t = dur
+	msg_dur = dur
 
 
-func show_enemy(e) -> void:
-	enemy_ref = e
-	enemy_time = 2.5
+func cutin(f, n: String) -> void:
+	cutin_f = f
+	cutin_name = n
+	cutin_t = 1.0
 
 
-func add_combo() -> void:
-	combo = combo + 1 if combo_time > 0.0 else 1
-	combo_time = 1.6
+func add_combo(f, dmg: float) -> void:
+	var c: Dictionary = combos.get(f, {"n": 0, "t": 0.0, "dmg": 0.0})
+	if c.t <= 0.0:
+		c.n = 0
+		c.dmg = 0.0
+	c.n += 1
+	c.dmg += dmg
+	c.t = 1.4
+	combos[f] = c
 
 
 func _process(delta: float) -> void:
-	t += delta
-	combo_time -= delta
-	message_time -= delta
-	enemy_time -= delta
+	var d := delta / maxf(Engine.time_scale, 0.05)
+	t += d
+	msg_t -= d
+	cutin_t -= d
+	for k in combos.keys():
+		combos[k].t -= d
+		if not is_instance_valid(k):
+			combos.erase(k)
 	canvas.queue_redraw()
 
 
-func _bar(pos: Vector2, size: Vector2, frac: float, col: Color) -> void:
-	canvas.draw_rect(Rect2(pos - Vector2(4, 4), size + Vector2(8, 8)), Color(0.05, 0.04, 0.12))
-	canvas.draw_rect(Rect2(pos, size), Color(0.3, 0.05, 0.08))
-	canvas.draw_rect(Rect2(pos, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y)), col)
-	canvas.draw_rect(Rect2(pos, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y * 0.35)), Color(1, 1, 1, 0.25))
+func _bar(pos: Vector2, size: Vector2, frac: float, shown: float, col: Color, right_anchor := false) -> void:
+	var c := canvas
+	Game.rrect(c, Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.05, 0.04, 0.12, 0.9), 8)
+	c.draw_rect(Rect2(pos, size), Color(0.25, 0.05, 0.08))
+	var fs := clampf(shown, 0.0, 1.0)
+	var f := clampf(frac, 0.0, 1.0)
+	if right_anchor:
+		c.draw_rect(Rect2(pos + Vector2(size.x * (1.0 - fs), 0), Vector2(size.x * fs, size.y)), Color(1, 0.25, 0.2))
+		c.draw_rect(Rect2(pos + Vector2(size.x * (1.0 - f), 0), Vector2(size.x * f, size.y)), col)
+		c.draw_rect(Rect2(pos + Vector2(size.x * (1.0 - f), 0), Vector2(size.x * f, size.y * 0.35)), Color(1, 1, 1, 0.3))
+	else:
+		c.draw_rect(Rect2(pos, Vector2(size.x * fs, size.y)), Color(1, 0.25, 0.2))
+		c.draw_rect(Rect2(pos, Vector2(size.x * f, size.y)), col)
+		c.draw_rect(Rect2(pos, Vector2(size.x * f, size.y * 0.35)), Color(1, 1, 1, 0.3))
+
+
+func _hp_col(f) -> Color:
+	var r: float = f.hp / f.max_hp
+	if r < 0.25:
+		return Color(1, 0.35, 0.2) if int(t * 6.0) % 2 == 0 else Color(1, 0.6, 0.2)
+	return Color(1, 0.85, 0.2).lerp(Color(0.3, 0.95, 0.4), clampf((r - 0.25) / 0.5, 0.0, 1.0))
 
 
 func _on_draw() -> void:
-	if stage == null or stage.player == null:
+	if arena == null:
 		return
-	var p: Fighter = stage.player
-	var idx: int = Game.selected
-	# Spieler
-	var por: Texture2D = Game.portraits[idx]
-	canvas.draw_rect(Rect2(18, 14, 84, 84), Color(1, 0.6, 0.15))
-	canvas.draw_texture_rect(por, Rect2(22, 18, 76, 76), false)
-	Game.text(canvas, Vector2(116, 44), str(p.data.name).to_upper(), 30, Color(1, 0.75, 0.2))
-	var hpcol := Color(0.3, 0.9, 0.35) if p.hp > 35 else Color(1, 0.35, 0.25)
-	_bar(Vector2(116, 56), Vector2(330, 20), p.hp / p.max_hp, hpcol)
-	var full := p.meter >= 100.0
-	var mcol := Color(1, 0.85, 0.2) if not full else (Color(1, 1, 0.6) if int(t * 8.0) % 2 == 0 else Color(1, 0.6, 0.1))
-	_bar(Vector2(116, 86), Vector2(220, 10), p.meter / 100.0, mcol)
-	Game.text(canvas, Vector2(344, 98), "SUPER BEREIT! (I)" if full else "SUPER", 20, mcol, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-	# Leben als kleine Köpfe
-	var lv: int = stage.lives
-	for i in mini(lv, 8):
-		canvas.draw_texture_rect(Game.faces[idx], Rect2(116 + i * 26, 106, 22, 29), false)
-	if lv > 8:
-		Game.text(canvas, Vector2(116 + 8 * 26 + 4, 130), "+%d" % (lv - 8), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-	# Punkte
-	Game.text(canvas, Vector2(Game.W - 420, 48), "PUNKTE %07d" % stage.score, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 400)
-	Game.text(canvas, Vector2(Game.W - 420, 82), "REKORD %07d" % max(Game.high_score, stage.score), 22, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_RIGHT, 400, 5)
-	# Gegner-Balken
-	if stage.boss and is_instance_valid(stage.boss):
-		var b: Fighter = stage.boss
-		Game.text(canvas, Vector2(340, Game.H - 52), "BOSS: " + str(b.data.name).to_upper() + "  \"" + str(b.data.nickname).to_upper() + "\"", 30, Color(1, 0.4, 0.3))
-		_bar(Vector2(340, Game.H - 40), Vector2(600, 22), b.hp / b.max_hp, Color(1, 0.3, 0.25))
-	elif enemy_time > 0.0 and enemy_ref and is_instance_valid(enemy_ref):
-		var e: Fighter = enemy_ref
-		canvas.draw_texture_rect(Game.portraits[e.char_index], Rect2(116, 146, 40, 40), false)
-		Game.text(canvas, Vector2(164, 166), str(e.data.nickname).to_upper(), 22, Color(1, 0.8, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-		_bar(Vector2(164, 174), Vector2(200, 10), e.hp / e.max_hp, Color(1, 0.55, 0.2))
-	# Combo-Zähler
-	if combo >= 3 and combo_time > 0.0:
-		var cs := 1.0 + maxf(0.0, combo_time - 1.4) * 2.0
-		Game.text(canvas, Vector2(Game.W - 300, 200), "%d HITS" % combo, int(56 * cs), Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_RIGHT, 280, 9)
-		var label := "GUT!" if combo < 6 else ("STARK!" if combo < 10 else "WAHNSINN!")
-		Game.text(canvas, Vector2(Game.W - 300, 236), label, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 280, 6)
-	if stage.screen_flash > 0.0:
-		canvas.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(1, 1, 0.9, stage.screen_flash * 1.6))
-	# GO-Pfeil
-	if show_go and int(t * 3.0) % 2 == 0:
-		Game.text(canvas, Vector2(Game.W - 250, 330), "GO!", 72, Color(1, 0.8, 0.2))
-		var ax := Game.W - 120.0
-		var pts := PackedVector2Array([Vector2(ax - 40, 280), Vector2(ax + 30, 310), Vector2(ax - 40, 340)])
-		canvas.draw_colored_polygon(pts, Color(1, 0.8, 0.2))
-	# Meldungen
-	if message_time > 0.0:
-		var s := 1.0 + maxf(0.0, (message_time - 1.3)) * 2.0
-		Game.text(canvas, Vector2(0, 330), message, int(84 * s), Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
-		if message_sub != "":
-			Game.text(canvas, Vector2(0, 390), message_sub, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7)
-	# Overlays
-	match stage.mode:
-		"paused":
-			canvas.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.1, 0.6))
-			Game.text(canvas, Vector2(0, 300), "PAUSE", 96, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
-			Game.text(canvas, Vector2(0, 380), "ENTER / II: weiter   ·   Q / Tippen: zur Charakterwahl", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 6)
-			_controls_help(450)
-		"over":
-			canvas.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0.15, 0, 0, 0.55))
-			Game.text(canvas, Vector2(0, 300), "GAME OVER", 110, Color(1, 0.3, 0.25), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 14)
-			Game.text(canvas, Vector2(0, 370), "Punkte: %d" % stage.score, 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7)
-			if stage.mode_time > 1.0:
-				Game.text(canvas, Vector2(0, 440), "ENTER / Tippen: nochmal   ·   ESC: Charakterwahl", 30, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 6)
-		"clear":
-			canvas.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.15, 0.45))
-			Game.text(canvas, Vector2(0, 290), "STAGE CLEAR!", 110, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 14)
-			Game.text(canvas, Vector2(0, 360), "Punkte: %d   ·   Zeit: %d s" % [stage.score, int(stage.stage_time)], 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7)
-			if stage.mode_time > 1.5:
-				Game.text(canvas, Vector2(0, 440), "ENTER / Tippen: weiter zur Charakterwahl", 30, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 6)
-	if stage.stage_time < 8.0 and stage.mode == "play" and not DisplayServer.is_touchscreen_available():
-		_controls_help(Game.H - 90)
+	var c := canvas
+	_draw_tags()
+	if arena.layout_1v1():
+		_draw_1v1()
+	else:
+		_draw_panels()
+	# Timer
+	if arena.time_left >= 0.0 and arena.mode != "training":
+		var tl := int(ceil(arena.time_left))
+		var y := 70.0 if arena.layout_1v1() else 52.0
+		Game.text(c, Vector2(Game.W * 0.5 - 60, y), str(tl) if tl < 999 else "∞", 56, Color(1, 1, 1) if tl > 10 else Color(1, 0.3, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 120, 9)
+	# Combos
+	_draw_combos()
+	# Training
+	if arena.mode == "training":
+		_draw_training()
+	# Super-Einblendung
+	if cutin_t > 0.0 and cutin_f and is_instance_valid(cutin_f):
+		_draw_cutin()
+	# Meldung
+	if msg_t > 0.0:
+		var age := msg_dur - msg_t
+		var s := 1.0 + maxf(0.0, 0.25 - age) * 3.0
+		var a := clampf(msg_t * 4.0, 0.0, 1.0)
+		c.draw_rect(Rect2(0, 300 - 70 * s, Game.W, 150 * s), Color(0, 0, 0, 0.35 * a))
+		Game.text(c, Vector2(0, 345), msg, int(96 * s), Color(1, 0.78, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 14, Color(0.05, 0.03, 0.1, a))
+		if msg_sub != "":
+			Game.text(c, Vector2(0, 400), msg_sub, 36, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7, Color(0.05, 0.03, 0.1, a))
+	if arena.screen_flash > 0.0:
+		c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(1, 1, 0.92, minf(arena.screen_flash * 1.8, 0.85)))
+	match arena.overlay:
+		"pause":
+			_draw_pause()
+		"moves":
+			_draw_moves()
+		"results":
+			_draw_results()
 
 
-func _controls_help(y: float) -> void:
-	Game.text(canvas, Vector2(0, y), "Laufen: Pfeile/WASD (2x tippen = Rennen)   J Schlag   K Tritt   L/Leertaste Sprung   U Spezial   I Super   Esc Pause", 22, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
-	Game.text(canvas, Vector2(0, y + 28), "JJJJ Combo · JJ+K Drehkick · Rennen+J Rempler · Rennen+K Rutschtritt · Richtung+U Energiewelle · Sprung+unten+K Sturztritt", 20, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+# ------------------------------------------------------------------ Markierungen über Köpfen
+
+func _draw_tags() -> void:
+	if arena.fighters.size() <= 2 and arena.mode != "street":
+		return
+	for f in arena.fighters:
+		if not is_instance_valid(f) or f.dying or f.vanished:
+			continue
+		var info: Dictionary = arena.pinfo(f)
+		if info.is_empty() or info.get("mob", false):
+			continue
+		var p: Vector2 = arena.world_to_screen(f.position + Vector2(0, -(235.0 * f.size_scale) - f.z))
+		var col: Color = PCOL[info.slot % PCOL.size()] if not info.cpu else Color(0.75, 0.75, 0.8)
+		if arena.mode == "team":
+			col = PCOL[f.team % PCOL.size()]
+		var label: String = ("P%d" % (info.slot + 1)) if not info.cpu else "CPU"
+		canvas.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 0), p + Vector2(9, 0), p + Vector2(0, 12)]), col)
+		Game.text(canvas, p + Vector2(-40, -4), label, 24, col, HORIZONTAL_ALIGNMENT_CENTER, 80, 5)
+
+
+# ------------------------------------------------------------------ 1 gegen 1 (Tekken-Stil)
+
+func _draw_1v1() -> void:
+	var c := canvas
+	var fs: Array = arena.fighters
+	if fs.size() < 2:
+		return
+	for side in 2:
+		var f = fs[side]
+		if not is_instance_valid(f):
+			continue
+		var right := side == 1
+		var bx := 130.0 if not right else Game.W - 130.0 - 470.0
+		_bar(Vector2(bx, 26), Vector2(470, 26), f.hp / f.max_hp, f.hp_shown / f.max_hp, _hp_col(f), right)
+		# Porträt
+		var px := 20.0 if not right else Game.W - 120.0
+		Game.rrect(c, Rect2(px - 4, 10, 108, 108), Color(0.05, 0.04, 0.12), 14)
+		c.draw_texture_rect(Game.busts[f.idx], Rect2(px, 14, 100, 100), false)
+		var nm := str(f.data.get("short", f.data.name)).to_upper()
+		Game.text(c, Vector2(bx, 88), nm, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, 470, 6)
+		# Rundensiege
+		var wins: int = arena.round_wins[side] if arena.round_wins.size() > side else 0
+		for i in arena.rounds_to_win:
+			var cx: float = bx + (470 - 20 - i * 28 if not right else 20 + i * 28)
+			c.draw_circle(Vector2(cx, 100), 10, Color(0.05, 0.04, 0.12))
+			c.draw_circle(Vector2(cx, 100), 7, Color(1, 0.8, 0.2) if i < wins else Color(0.3, 0.3, 0.4))
+		# Super-Leiste unten
+		var mx := 30.0 if not right else Game.W - 30.0 - 300.0
+		_meter(Vector2(mx, Game.H - 40 if not arena.touch.active else 150.0), 300.0, f.meter, right)
+		if f.raging():
+			Game.text(c, Vector2(bx, 128), "RAGE", 26, Color(1, 0.3, 0.2), HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, 470, 6)
+
+
+func _meter(pos: Vector2, w: float, m: float, right := false) -> void:
+	var c := canvas
+	var full := m >= 100.0
+	var col := Color(1, 0.85, 0.2) if not full else (Color(1, 1, 0.6) if int(t * 8.0) % 2 == 0 else Color(1, 0.55, 0.1))
+	_bar(pos, Vector2(w, 12), m / 100.0, m / 100.0, col, right)
+	Game.text(c, pos + Vector2(0, -6), "SUPER BEREIT!" if full else "SUPER", 20, col, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, w, 5)
+
+
+# ------------------------------------------------------------------ Panels (3-8 Spieler)
+
+func _draw_panels() -> void:
+	var c := canvas
+	var list: Array = []
+	for f in arena.fighters:
+		if is_instance_valid(f) and not arena.pinfo(f).get("mob", false):
+			list.append(f)
+	var n := list.size()
+	if n == 0:
+		return
+	var pw := minf(230.0, (Game.W - 20.0) / n - 8.0)
+	var total := n * (pw + 8.0) - 8.0
+	var x0 := (Game.W - total) * 0.5
+	# Mit Touch-Steuerung wandern die Panels nach oben
+	var oy := 0.0 if not arena.touch.active else -(Game.H - 104.0)
+	c.draw_set_transform(Vector2(0, oy))
+	for i in n:
+		var f = list[i]
+		var info: Dictionary = arena.pinfo(f)
+		var x := x0 + i * (pw + 8.0)
+		var r := Rect2(x, Game.H - 96, pw, 88)
+		var col: Color = PCOL[info.slot % PCOL.size()] if not info.cpu else Color(0.6, 0.6, 0.66)
+		if arena.mode == "team":
+			col = PCOL[f.team % PCOL.size()]
+		var out: bool = info.get("out", false)
+		Game.rrect(c, r, Color(0.04, 0.03, 0.1, 0.85), 12)
+		Game.rrect(c, Rect2(r.position, Vector2(pw, 6)), col, 3)
+		var bs := 62.0 if pw > 150 else 46.0
+		c.draw_texture_rect(Game.busts[f.idx], Rect2(x + 6, Game.H - 86, bs, bs), false, Color(1, 1, 1, 0.35 if out else 1.0))
+		var tx := x + bs + 12
+		var tw := pw - bs - 18
+		var label := ("P%d " % (info.slot + 1)) if not info.cpu else "CPU "
+		Game.text(c, Vector2(tx, Game.H - 70), label + str(f.data.get("short", "")).to_upper(), 20 if pw > 150 else 16, col, HORIZONTAL_ALIGNMENT_LEFT, tw, 5)
+		if out:
+			Game.text(c, Vector2(tx, Game.H - 36), "RAUS", 30, Color(1, 0.3, 0.3), HORIZONTAL_ALIGNMENT_LEFT, tw, 6)
+			continue
+		_bar(Vector2(tx, Game.H - 60), Vector2(tw, 12), f.hp / f.max_hp, f.hp_shown / f.max_hp, _hp_col(f))
+		# Leben
+		var stocks: int = info.get("stocks", 0)
+		if stocks > 0 and arena.uses_stocks():
+			for k in mini(stocks, 6):
+				c.draw_circle(Vector2(tx + 7 + k * 16, Game.H - 33), 6.5, col)
+			if stocks > 6:
+				Game.text(c, Vector2(tx + 100, Game.H - 26), "+%d" % (stocks - 6), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		elif not arena.uses_stocks():
+			Game.text(c, Vector2(tx, Game.H - 24), "K.O.s: %d" % f.stats.kos, 18, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		var mfull: bool = f.meter >= 100.0
+		var mc := Color(1, 0.85, 0.2) if not mfull else (Color(1, 1, 0.6) if int(t * 8.0) % 2 == 0 else Color(1, 0.55, 0.1))
+		c.draw_rect(Rect2(tx, Game.H - 20, tw, 6), Color(0.2, 0.2, 0.3))
+		c.draw_rect(Rect2(tx, Game.H - 20, tw * f.meter / 100.0, 6), mc)
+	c.draw_set_transform(Vector2.ZERO)
+	if arena.mode == "street":
+		Game.text(c, Vector2(Game.W - 420, 46), "PUNKTE %07d" % arena.score, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 400, 7)
+		if arena.boss and is_instance_valid(arena.boss):
+			var b = arena.boss
+			Game.text(c, Vector2(340, 40), "BOSS: " + str(b.data.name).to_upper(), 28, Color(1, 0.4, 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+			_bar(Vector2(340, 52), Vector2(600, 18), b.hp / b.max_hp, b.hp_shown / b.max_hp, Color(1, 0.3, 0.25))
+		if arena.show_go and int(t * 3.0) % 2 == 0:
+			Game.text(c, Vector2(Game.W - 250, 330), "GO!", 72, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 10)
+			var ax := Game.W - 120.0
+			c.draw_colored_polygon(PackedVector2Array([Vector2(ax - 40, 280), Vector2(ax + 30, 310), Vector2(ax - 40, 340)]), Color(1, 0.8, 0.2))
+
+
+func _draw_combos() -> void:
+	var y := 170.0
+	for f in combos.keys():
+		var cb: Dictionary = combos[f]
+		if cb.t <= 0.0 or cb.n < 2 or not is_instance_valid(f):
+			continue
+		var info: Dictionary = arena.pinfo(f)
+		if info.is_empty() or info.cpu:
+			continue
+		var left := true
+		if arena.layout_1v1():
+			left = arena.fighters.find(f) == 0
+		var x := 30.0 if left else Game.W - 330.0
+		var s := 1.0 + maxf(0.0, cb.t - 1.25) * 3.0
+		var al := HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT
+		Game.text(canvas, Vector2(x, y), "%d HITS" % cb.n, int(54 * s), Color(1, 0.8, 0.2), al, 300, 9)
+		Game.text(canvas, Vector2(x, y + 34), "%d SCHADEN" % int(cb.dmg), 24, Color.WHITE, al, 300, 5)
+		y += 90.0
+
+
+# ------------------------------------------------------------------ Super-Einblendung
+
+func _draw_cutin() -> void:
+	var c := canvas
+	var f = cutin_f
+	var k := clampf((1.0 - cutin_t) * 5.0, 0.0, 1.0)
+	var out := clampf(cutin_t * 5.0, 0.0, 1.0)
+	var a := minf(k, out)
+	var y := 210.0
+	var col: Color = f.col_accent
+	c.draw_colored_polygon(PackedVector2Array([Vector2(0, y + 20), Vector2(Game.W, y - 30), Vector2(Game.W, y + 190), Vector2(0, y + 240)]), Color(0.03, 0.02, 0.08, 0.85 * a))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(0, y + 26), Vector2(Game.W, y - 24), Vector2(Game.W, y - 14), Vector2(0, y + 36)]), Color(col, a))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(0, y + 224), Vector2(Game.W, y + 174), Vector2(Game.W, y + 184), Vector2(0, y + 234)]), Color(col, a))
+	for i in 10:
+		var ly := y + 40 + i * 18.0
+		var lx := fmod(t * 2200.0 + i * 377.0, Game.W + 400.0) - 200.0
+		c.draw_line(Vector2(lx, ly), Vector2(lx + 260, ly - 10), Color(1, 1, 1, 0.25 * a), 3.0)
+	var bust: Texture2D = Game.busts[f.idx]
+	var bh := 260.0
+	var bw := bh * bust.get_width() / bust.get_height()
+	var bx := lerpf(-bw, 120.0, k)
+	c.draw_texture_rect(bust, Rect2(bx, y - 40, bw, bh), false, Color(1, 1, 1, a))
+	var tx := lerpf(Game.W, 480.0, k)
+	Game.text(c, Vector2(tx, y + 120), cutin_name.to_upper() + "!", 76, Color(1, 0.85, 0.25, a), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.05, 0.03, 0.1, a))
+	Game.text(c, Vector2(tx + 6, y + 166), str(f.data.name).to_upper(), 32, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color(0.05, 0.03, 0.1, a))
+
+
+# ------------------------------------------------------------------ Training
+
+func _draw_training() -> void:
+	var c := canvas
+	var p = arena.fighters[0] if arena.fighters.size() > 0 else null
+	if p == null or not is_instance_valid(p) or p.ctrl == null:
+		return
+	Game.rrect(c, Rect2(20, 150, 260, 200), Color(0.03, 0.02, 0.08, 0.7), 12)
+	Game.text(c, Vector2(34, 182), "TRAINING", 30, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+	Game.text(c, Vector2(34, 214), "Dummy: " + arena.dummy_label(), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	Game.text(c, Vector2(34, 240), "Pause: Dummy umstellen", 16, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	# Eingabeanzeige
+	var m: Vector2 = p.ctrl.move
+	var cc := Vector2(70, 300)
+	c.draw_circle(cc, 30, Color(1, 1, 1, 0.15))
+	c.draw_circle(cc + m * 22.0, 11, Color(1, 0.8, 0.2))
+	var bx := 120.0
+	for b in ["P", "K", "S", "J", "B", "G"]:
+		var on: bool = p.ctrl.is_held(b)
+		c.draw_circle(Vector2(bx, 300), 14, Color(1, 0.6, 0.2) if on else Color(1, 1, 1, 0.15))
+		Game.text(c, Vector2(bx - 14, 307), b, 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 28, 3)
+		bx += 30.0
+
+
+# ------------------------------------------------------------------ Pause / Befehlsliste / Ergebnisse
+
+func _draw_pause() -> void:
+	var c := canvas
+	c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.65))
+	Game.text(c, Vector2(0, 170), "PAUSE", 96, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
+	var opts: Array = arena.pause_options()
+	for i in opts.size():
+		var sel: bool = i == arena.pause_sel
+		var r := Rect2(Game.W * 0.5 - 220, 220 + i * 62, 440, 52)
+		Game.rrect(c, r, Color(1, 0.6, 0.2, 0.95) if sel else Color(0.1, 0.1, 0.25, 0.9), 12)
+		Game.text(c, Vector2(r.position.x, r.position.y + 38), opts[i], 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+
+
+func _draw_moves() -> void:
+	var c := canvas
+	c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.85))
+	var f = arena.moves_fighter()
+	if f == null:
+		return
+	var d: Dictionary = f.data
+	Game.text(c, Vector2(60, 70), "BEFEHLSLISTE: " + str(d.name).to_upper(), 46, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+	var sp: Dictionary = d.get("specials", {})
+	var rows := [
+		["Schlag-Combo", "P P P P"], ["Combo + Drehkick", "P P K  /  K K"], ["Vorstoß / Konter-Ellbogen", "vor+P  /  zurück+P"],
+		["Sprungknie (Launcher) / Feger", "vor+K  /  zurück+K"], ["Rennen", "2x vor tippen oder halten"], ["Rempler / Rutschtritt", "Rennen + P  /  Rennen + K"],
+		["Griff / Wurf", "G  oder  P+K  (zurück = Rückwurf)"], ["Block / Parieren", "B halten  /  B kurz vor dem Treffer"],
+		["Ausweichen / Seitschritt", "B halten + Richtung tippen"], ["Luftangriffe / Sturztritt", "Sprung + P/K  /  Sprung + unten + K"],
+		["Item aufheben / werfen", "P am Item  /  G"],
+		["Spezial: " + str(sp.get("n", {}).get("name", "-")), "S"],
+		["Spezial: " + str(sp.get("f", {}).get("name", "-")), "vor + S"],
+		["Spezial: " + str(sp.get("b", {}).get("name", "-")), "zurück + S"],
+		["Luft-Spezial: " + str(sp.get("a", {}).get("name", "-")), "in der Luft S"],
+		["SUPER: " + str(d.get("super", {}).get("name", "-")), "B + S  (Leiste voll)"],
+	]
+	for i in rows.size():
+		var y := 130.0 + i * 33.0
+		Game.text(c, Vector2(80, y), rows[i][0], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		Game.text(c, Vector2(640, y), rows[i][1], 26, Color(1, 0.8, 0.3), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+	Game.text(c, Vector2(0, Game.H - 30), "P Schlag · K Tritt · S Spezial · J Sprung · B Block · G Griff     –     Zurück mit Esc / B", 22, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+
+
+func _draw_results() -> void:
+	var c := canvas
+	c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0.02, 0.02, 0.1, 0.8))
+	var res: Dictionary = arena.results
+	Game.text(c, Vector2(0, 120), res.get("title", "ERGEBNIS"), 92, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
+	var rank: Array = res.get("rank", [])
+	var n := rank.size()
+	var w := minf(200.0, (Game.W - 80.0) / maxf(n, 1))
+	var x0 := (Game.W - n * w) * 0.5
+	for i in n:
+		var f = rank[i]
+		if not is_instance_valid(f):
+			continue
+		var x := x0 + i * w
+		var hgt := 220.0 if i == 0 else 160.0
+		var bust: Texture2D = Game.busts[f.idx]
+		c.draw_texture_rect(bust, Rect2(x + (w - hgt * 0.85) * 0.5, 380 - hgt, hgt * 0.85, hgt), false)
+		Game.text(c, Vector2(x, 420), "#%d" % (i + 1), 40 if i == 0 else 30, Color(1, 0.8, 0.2) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6)
+		Game.text(c, Vector2(x, 452), str(f.data.get("short", "")).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 5)
+		Game.text(c, Vector2(x, 482), "K.O.s %d · Schaden %d" % [f.stats.kos, int(f.stats.dmg)], 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w, 4)
+	var opts: Array = arena.result_options()
+	for i in opts.size():
+		var sel: bool = i == arena.pause_sel
+		var r := Rect2(Game.W * 0.5 - 600 + i * 410, 560, 380, 56)
+		Game.rrect(c, r, Color(1, 0.6, 0.2, 0.95) if sel else Color(0.1, 0.1, 0.25, 0.9), 12)
+		Game.text(c, Vector2(r.position.x, r.position.y + 40), opts[i], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
