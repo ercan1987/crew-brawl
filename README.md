@@ -18,7 +18,8 @@ Beat 'em up mit der Crew – gebaut mit **Godot 4.8** (GDScript, Compatibility-R
 - **Angriffe/Schaden:** `ATTACKS` in `scripts/fighter.gd`
 
 ## Neu exportieren
-Godot 4.8 öffnen → Projekt → Exportieren → Preset „Web“ → nach `docs/index.html`.
+Am einfachsten: `GODOT=/pfad/zu/godot ./build_web.sh` (exportiert nach `docs/` und setzt eine Versionsnummer, damit Browser keine alte Version aus dem Cache laden).
+Alternativ: Godot 4.8 öffnen → Projekt → Exportieren → Preset „Web“ → nach `docs/index.html`.
 Threads sind aus, damit es ohne Spezial-Header auf GitHub Pages läuft.
 
 ## Aufbau
