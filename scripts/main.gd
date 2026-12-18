@@ -26,6 +26,8 @@ func _ready() -> void:
 				elif part != "":
 					args.append("--" + part)
 	_args = args
+	if "--perf" in args:
+		_start_perf()
 	# Testmodi: --brawl8, --arcade, --street, --training (nur für automatische Tests)
 	if "--online" in args:
 		goto("online")
@@ -66,3 +68,31 @@ func goto(screen: String, args := {}) -> void:
 	if current.has_method("setup"):
 		current.setup(args)
 	add_child(current)
+
+
+# ------------------------------------------------------------------ Messung (nur Tests)
+
+var _perf_t := 0.0
+var _perf_frames := 0
+var _perf_proc := 0.0
+var _perf_worst := 0.0
+var _perf_on := false
+
+
+func _start_perf() -> void:
+	_perf_on = true
+
+
+func _process(delta: float) -> void:
+	if not _perf_on:
+		return
+	_perf_t += delta
+	_perf_frames += 1
+	_perf_proc += Performance.get_monitor(Performance.TIME_PROCESS)
+	_perf_worst = maxf(_perf_worst, delta)
+	if _perf_t >= 1.0:
+		print("PERF fps=%d proc=%.2fms worst=%.1fms draws=%d objs=%d nodes=%d" % [_perf_frames, _perf_proc / _perf_frames * 1000.0, _perf_worst * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		_perf_t = 0.0
+		_perf_frames = 0
+		_perf_proc = 0.0
+		_perf_worst = 0.0

@@ -90,36 +90,36 @@ func _draw() -> void:
 					pts.append(it.p + Vector2(cos(a), sin(a)) * rr)
 				var c: Color = it.c
 				draw_colored_polygon(pts, Color(c.r, c.g, c.b, 1.0 - f))
-				draw_circle(it.p, r1 * 0.35, Color(1, 1, 1, 1.0 - f))
+				FD.circle(self, it.p, r1 * 0.35, Color(1, 1, 1, 1.0 - f))
 				if it.heavy:
 					for i in 8:
 						var a: float = it.r + TAU * i / 8.0
-						draw_line(it.p + Vector2(cos(a), sin(a)) * r1 * 0.9, it.p + Vector2(cos(a), sin(a)) * r1 * 1.8, Color(1, 1, 1, 0.8 * (1.0 - f)), 3.0)
+						FD.line(self, it.p + Vector2(cos(a), sin(a)) * r1 * 0.9, it.p + Vector2(cos(a), sin(a)) * r1 * 1.8, Color(1, 1, 1, 0.8 * (1.0 - f)), 3.0)
 			"word":
 				var s := 1.0 + (1.0 - minf(f * 6.0, 1.0)) * 0.6
-				draw_set_transform(it.p, it.rot, Vector2(s, s))
+				FD.xf3(self, it.p, it.rot, Vector2(s, s))
 				var col: Color = it.c
 				col.a = 1.0 - maxf(0.0, f - 0.6) * 2.5
 				Game.text(self, Vector2(-120, 0), it.s, 48, col, HORIZONTAL_ALIGNMENT_CENTER, 240.0, 10, Color(0.05, 0.03, 0.08, col.a))
-				draw_set_transform(Vector2.ZERO)
+				FD.xf3(self, Vector2.ZERO)
 			"block":
-				draw_arc(it.p, 26.0 + f * 20.0, -1.2, 1.2, 12, Color(0.6, 0.85, 1, 1.0 - f), 6.0)
-				draw_arc(it.p, 26.0 + f * 20.0, PI - 1.2, PI + 1.2, 12, Color(0.6, 0.85, 1, 1.0 - f), 6.0)
+				FD.arc(self, it.p, 26.0 + f * 20.0, -1.2, 1.2, 12, Color(0.6, 0.85, 1, 1.0 - f), 6.0)
+				FD.arc(self, it.p, 26.0 + f * 20.0, PI - 1.2, PI + 1.2, 12, Color(0.6, 0.85, 1, 1.0 - f), 6.0)
 			"dust":
-				draw_circle(it.p, 10.0 + f * 16.0, Color(0.85, 0.82, 0.78, 0.5 * (1.0 - f)))
+				FD.circle(self, it.p, 10.0 + f * 16.0, Color(0.85, 0.82, 0.78, 0.5 * (1.0 - f)))
 			"bit":
-				draw_rect(Rect2(it.p - Vector2(6, 6), Vector2(12, 12)), it.c)
+				FD.rect(self, Rect2(it.p - Vector2(6, 6), Vector2(12, 12)), it.c)
 			"ring":
 				var c: Color = it.c
-				draw_arc(it.p, it.r * (0.3 + f), 0, TAU, 40, Color(c.r, c.g, c.b, 0.8 * (1.0 - f)), 10.0 * (1.0 - f) + 2.0)
-				draw_set_transform(it.p, 0.0, Vector2(1.0, 0.3))
-				draw_arc(Vector2.ZERO, it.r * (0.3 + f) * 1.2, 0, TAU, 40, Color(c.r, c.g, c.b, 0.6 * (1.0 - f)), 8.0)
-				draw_set_transform(Vector2.ZERO)
+				FD.arc(self, it.p, it.r * (0.3 + f), 0, TAU, 40, Color(c.r, c.g, c.b, 0.8 * (1.0 - f)), 10.0 * (1.0 - f) + 2.0)
+				FD.xf3(self, it.p, 0.0, Vector2(1.0, 0.3))
+				FD.arc(self, Vector2.ZERO, it.r * (0.3 + f) * 1.2, 0, TAU, 40, Color(c.r, c.g, c.b, 0.6 * (1.0 - f)), 8.0)
+				FD.xf3(self, Vector2.ZERO)
 			"flash":
-				draw_circle(it.p, 40.0 + f * 220.0 * it.s, Color(1, 1, 0.95, 0.75 * (1.0 - f)))
+				FD.circle(self, it.p, 40.0 + f * 220.0 * it.s, Color(1, 1, 0.95, 0.75 * (1.0 - f)))
 			"boom":
-				draw_circle(it.p + Vector2(0, -40), 30.0 + f * 120.0, Color(1, 0.6, 0.1, 0.8 * (1.0 - f)))
-				draw_circle(it.p + Vector2(0, -40), 20.0 + f * 80.0, Color(1, 0.95, 0.5, 0.9 * (1.0 - f)))
+				FD.circle(self, it.p + Vector2(0, -40), 30.0 + f * 120.0, Color(1, 0.6, 0.1, 0.8 * (1.0 - f)))
+				FD.circle(self, it.p + Vector2(0, -40), 20.0 + f * 80.0, Color(1, 0.95, 0.5, 0.9 * (1.0 - f)))
 			"text":
 				var p: Vector2 = it.p + Vector2(0, -60.0 * f)
 				var c: Color = it.c

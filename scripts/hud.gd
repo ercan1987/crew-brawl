@@ -71,17 +71,17 @@ func _process(delta: float) -> void:
 func _bar(pos: Vector2, size: Vector2, frac: float, shown: float, col: Color, right_anchor := false) -> void:
 	var c := canvas
 	Game.rrect(c, Rect2(pos - Vector2(5, 5), size + Vector2(10, 10)), Color(0.05, 0.04, 0.12, 0.9), 8)
-	c.draw_rect(Rect2(pos, size), Color(0.25, 0.05, 0.08))
+	FD.rect(c, Rect2(pos, size), Color(0.25, 0.05, 0.08))
 	var fs := clampf(shown, 0.0, 1.0)
 	var f := clampf(frac, 0.0, 1.0)
 	if right_anchor:
-		c.draw_rect(Rect2(pos + Vector2(size.x * (1.0 - fs), 0), Vector2(size.x * fs, size.y)), Color(1, 0.25, 0.2))
-		c.draw_rect(Rect2(pos + Vector2(size.x * (1.0 - f), 0), Vector2(size.x * f, size.y)), col)
-		c.draw_rect(Rect2(pos + Vector2(size.x * (1.0 - f), 0), Vector2(size.x * f, size.y * 0.35)), Color(1, 1, 1, 0.3))
+		FD.rect(c, Rect2(pos + Vector2(size.x * (1.0 - fs), 0), Vector2(size.x * fs, size.y)), Color(1, 0.25, 0.2))
+		FD.rect(c, Rect2(pos + Vector2(size.x * (1.0 - f), 0), Vector2(size.x * f, size.y)), col)
+		FD.rect(c, Rect2(pos + Vector2(size.x * (1.0 - f), 0), Vector2(size.x * f, size.y * 0.35)), Color(1, 1, 1, 0.3))
 	else:
-		c.draw_rect(Rect2(pos, Vector2(size.x * fs, size.y)), Color(1, 0.25, 0.2))
-		c.draw_rect(Rect2(pos, Vector2(size.x * f, size.y)), col)
-		c.draw_rect(Rect2(pos, Vector2(size.x * f, size.y * 0.35)), Color(1, 1, 1, 0.3))
+		FD.rect(c, Rect2(pos, Vector2(size.x * fs, size.y)), Color(1, 0.25, 0.2))
+		FD.rect(c, Rect2(pos, Vector2(size.x * f, size.y)), col)
+		FD.rect(c, Rect2(pos, Vector2(size.x * f, size.y * 0.35)), Color(1, 1, 1, 0.3))
 
 
 func _hp_col(f) -> Color:
@@ -118,12 +118,12 @@ func _on_draw() -> void:
 		var age := msg_dur - msg_t
 		var s := 1.0 + maxf(0.0, 0.25 - age) * 3.0
 		var a := clampf(msg_t * 4.0, 0.0, 1.0)
-		c.draw_rect(Rect2(0, 300 - 70 * s, Game.W, 150 * s), Color(0, 0, 0, 0.35 * a))
+		FD.rect(c, Rect2(0, 300 - 70 * s, Game.W, 150 * s), Color(0, 0, 0, 0.35 * a))
 		Game.text(c, Vector2(0, 345), msg, int(96 * s), Color(1, 0.78, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 14, Color(0.05, 0.03, 0.1, a))
 		if msg_sub != "":
 			Game.text(c, Vector2(0, 400), msg_sub, 36, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7, Color(0.05, 0.03, 0.1, a))
 	if arena.screen_flash > 0.0:
-		c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(1, 1, 0.92, minf(arena.screen_flash * 1.8, 0.85)))
+		FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(1, 1, 0.92, minf(arena.screen_flash * 1.8, 0.85)))
 	match arena.overlay:
 		"pause":
 			_draw_pause()
@@ -177,8 +177,8 @@ func _draw_1v1() -> void:
 		var wins: int = arena.round_wins[side] if arena.round_wins.size() > side else 0
 		for i in arena.rounds_to_win:
 			var cx: float = bx + (470 - 20 - i * 28 if not right else 20 + i * 28)
-			c.draw_circle(Vector2(cx, 100), 10, Color(0.05, 0.04, 0.12))
-			c.draw_circle(Vector2(cx, 100), 7, Color(1, 0.8, 0.2) if i < wins else Color(0.3, 0.3, 0.4))
+			FD.circle(c, Vector2(cx, 100), 10, Color(0.05, 0.04, 0.12))
+			FD.circle(c, Vector2(cx, 100), 7, Color(1, 0.8, 0.2) if i < wins else Color(0.3, 0.3, 0.4))
 		# Super-Leiste unten
 		var mx := 30.0 if not right else Game.W - 30.0 - 300.0
 		_meter(Vector2(mx, Game.H - 40 if not arena.touch.active else 150.0), 300.0, f.meter, right)
@@ -210,7 +210,7 @@ func _draw_panels() -> void:
 	var x0 := (Game.W - total) * 0.5
 	# Mit Touch-Steuerung wandern die Panels nach oben
 	var oy := 0.0 if not arena.touch.active else -(Game.H - 104.0)
-	c.draw_set_transform(Vector2(0, oy))
+	FD.xf3(c, Vector2(0, oy))
 	for i in n:
 		var f = list[i]
 		var info: Dictionary = arena.pinfo(f)
@@ -236,16 +236,16 @@ func _draw_panels() -> void:
 		var stocks: int = info.get("stocks", 0)
 		if stocks > 0 and arena.uses_stocks():
 			for k in mini(stocks, 6):
-				c.draw_circle(Vector2(tx + 7 + k * 16, Game.H - 33), 6.5, col)
+				FD.circle(c, Vector2(tx + 7 + k * 16, Game.H - 33), 6.5, col)
 			if stocks > 6:
 				Game.text(c, Vector2(tx + 100, Game.H - 26), "+%d" % (stocks - 6), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 		elif not arena.uses_stocks():
 			Game.text(c, Vector2(tx, Game.H - 24), "K.O.s: %d" % f.stats.kos, 18, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 		var mfull: bool = f.meter >= 100.0
 		var mc := Color(1, 0.85, 0.2) if not mfull else (Color(1, 1, 0.6) if int(t * 8.0) % 2 == 0 else Color(1, 0.55, 0.1))
-		c.draw_rect(Rect2(tx, Game.H - 20, tw, 6), Color(0.2, 0.2, 0.3))
-		c.draw_rect(Rect2(tx, Game.H - 20, tw * f.meter / 100.0, 6), mc)
-	c.draw_set_transform(Vector2.ZERO)
+		FD.rect(c, Rect2(tx, Game.H - 20, tw, 6), Color(0.2, 0.2, 0.3))
+		FD.rect(c, Rect2(tx, Game.H - 20, tw * f.meter / 100.0, 6), mc)
+	FD.xf3(c, Vector2.ZERO)
 	if arena.mode == "street":
 		Game.text(c, Vector2(Game.W - 420, 46), "PUNKTE %07d" % arena.score, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 400, 7)
 		if arena.boss and is_instance_valid(arena.boss):
@@ -294,7 +294,7 @@ func _draw_cutin() -> void:
 	for i in 10:
 		var ly := y + 40 + i * 18.0
 		var lx := fmod(t * 2200.0 + i * 377.0, Game.W + 400.0) - 200.0
-		c.draw_line(Vector2(lx, ly), Vector2(lx + 260, ly - 10), Color(1, 1, 1, 0.25 * a), 3.0)
+		FD.line(c, Vector2(lx, ly), Vector2(lx + 260, ly - 10), Color(1, 1, 1, 0.25 * a), 3.0)
 	var bust: Texture2D = Game.busts[f.idx]
 	var bh := 260.0
 	var bw := bh * bust.get_width() / bust.get_height()
@@ -319,12 +319,12 @@ func _draw_training() -> void:
 	# Eingabeanzeige
 	var m: Vector2 = p.ctrl.move
 	var cc := Vector2(70, 300)
-	c.draw_circle(cc, 30, Color(1, 1, 1, 0.15))
-	c.draw_circle(cc + m * 22.0, 11, Color(1, 0.8, 0.2))
+	FD.circle(c, cc, 30, Color(1, 1, 1, 0.15))
+	FD.circle(c, cc + m * 22.0, 11, Color(1, 0.8, 0.2))
 	var bx := 120.0
 	for b in ["P", "K", "S", "J", "B", "G"]:
 		var on: bool = p.ctrl.is_held(b)
-		c.draw_circle(Vector2(bx, 300), 14, Color(1, 0.6, 0.2) if on else Color(1, 1, 1, 0.15))
+		FD.circle(c, Vector2(bx, 300), 14, Color(1, 0.6, 0.2) if on else Color(1, 1, 1, 0.15))
 		Game.text(c, Vector2(bx - 14, 307), b, 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 28, 3)
 		bx += 30.0
 
@@ -333,7 +333,7 @@ func _draw_training() -> void:
 
 func _draw_pause() -> void:
 	var c := canvas
-	c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.65))
+	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.65))
 	Game.text(c, Vector2(0, 170), "PAUSE", 96, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
 	var opts: Array = arena.pause_options()
 	for i in opts.size():
@@ -345,7 +345,7 @@ func _draw_pause() -> void:
 
 func _draw_moves() -> void:
 	var c := canvas
-	c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.85))
+	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.85))
 	var f = arena.moves_fighter()
 	if f == null:
 		return
@@ -373,7 +373,7 @@ func _draw_moves() -> void:
 
 func _draw_results() -> void:
 	var c := canvas
-	c.draw_rect(Rect2(0, 0, Game.W, Game.H), Color(0.02, 0.02, 0.1, 0.8))
+	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0.02, 0.02, 0.1, 0.8))
 	var res: Dictionary = arena.results
 	Game.text(c, Vector2(0, 120), res.get("title", "ERGEBNIS"), 92, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
 	var rank: Array = res.get("rank", [])

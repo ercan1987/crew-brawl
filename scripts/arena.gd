@@ -691,7 +691,8 @@ func _update_camera(real: float) -> void:
 		for l in bg_layers:
 			l[0].position = Vector2((cam.position.x - aw * 0.5) * l[1], (cam.position.y - 470.0) * l[1] * 0.6)
 	shake = maxf(0.0, shake - real * 30.0)
-	cam.offset = Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
+	var tt := Time.get_ticks_msec() / 1000.0
+	cam.offset = Vector2(sin(tt * 47.0), sin(tt * 59.0 + 1.3)) * shake
 
 
 func world_to_screen(p: Vector2) -> Vector2:
@@ -699,6 +700,8 @@ func world_to_screen(p: Vector2) -> Vector2:
 
 
 func add_shake(a: float) -> void:
+	if fighters.size() > 2:
+		a *= 0.6
 	shake = maxf(shake, a)
 	if net_role == "host":
 		net_events.append(["shake", a])
@@ -812,15 +815,15 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 	var p: Vector2 = tgt.position + Vector2(-att.facing * 12.0, -110.0 * tgt.get_size_scale() - tgt.z)
 	match res:
 		"blocked":
-			hitstop = maxf(hitstop, 0.04)
+			_hitlag(att, tgt, 0.05)
 			fx.block_spark(p)
 		"parried":
-			hitstop = maxf(hitstop, 0.12)
+			_hitlag(att, tgt, 0.14)
 			fx.ring(p, Color(0.5, 0.9, 1.0), 90.0)
 			fx.popup(tgt.position + Vector2(0, -220), "PARIERT!", Color(0.5, 0.9, 1.0))
 		_:
 			var strong := heavy or res == "counter"
-			hitstop = maxf(hitstop, 0.075 if strong else 0.04)
+			_hitlag(att, tgt, (0.09 if strong else 0.045) + minf(float(info.get("dmg", 0.0)), 30.0) * 0.0015)
 			if strong:
 				add_shake(6.0)
 			fx.spark(p, strong, att.col_accent.lightened(0.4) if att is Fighter else Color(1, 0.95, 0.4))
@@ -838,6 +841,14 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 					score += int(info.get("dmg", 0.0) * 10.0)
 				if att.ctrl:
 					Game.rumble(att.ctrl.device, 0.2, 0.3 if strong else 0.0, 0.08)
+
+
+func _hitlag(att, tgt, t: float) -> void:
+	## Nur Angreifer und Getroffener frieren kurz ein – alle anderen laufen weiter (wie Smash).
+	if att is Fighter:
+		att.hitlag = maxf(att.hitlag, t)
+	if tgt is Fighter:
+		tgt.hitlag = maxf(tgt.hitlag, t)
 
 
 func spawn_projectile(f, a: Dictionary) -> void:
@@ -887,7 +898,6 @@ func explosion(pos: Vector2, owner, dmg: float) -> void:
 	fx.explosion(pos)
 	Game.play_sfx("explode", -2.0)
 	add_shake(10.0)
-	hitstop = maxf(hitstop, 0.08)
 	for o in fighters:
 		if not is_instance_valid(o) or not o.can_be_hit():
 			continue
@@ -897,6 +907,7 @@ func explosion(pos: Vector2, owner, dmg: float) -> void:
 			var d := 1 if o.position.x >= pos.x else -1
 			var info := {"dmg": dmg, "knock": 360.0, "launch": 640.0, "heavy": true, "unblockable": true}
 			o.take_hit(info, d, owner if owner and is_instance_valid(owner) else o)
+			o.hitlag = maxf(o.hitlag, 0.08)
 
 
 func super_start(f, name: String) -> void:

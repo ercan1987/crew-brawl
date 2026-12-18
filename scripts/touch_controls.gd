@@ -108,9 +108,9 @@ func _process(_d: float) -> void:
 func _on_draw() -> void:
 	if arena and arena.overlay != "":
 		return
-	canvas.draw_circle(stick_origin, STICK_R, Color(1, 1, 1, 0.1))
-	canvas.draw_arc(stick_origin, STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.35), 3)
-	canvas.draw_circle(stick_pos, 38, Color(1, 1, 1, 0.4))
+	FD.circle(canvas, stick_origin, STICK_R, Color(1, 1, 1, 0.1))
+	FD.arc(canvas, stick_origin, STICK_R, 0, TAU, 40, Color(1, 1, 1, 0.35), 3)
+	FD.circle(canvas, stick_pos, 38, Color(1, 1, 1, 0.4))
 	var p1 = null
 	if arena:
 		for f in arena.fighters:
@@ -123,7 +123,7 @@ func _on_draw() -> void:
 		if b.b == "X":
 			var ready: bool = p1 != null and p1.meter >= 100.0
 			c.a = (0.9 if int(Time.get_ticks_msec() / 150) % 2 == 0 else 0.6) if ready else 0.12
-		canvas.draw_circle(b.pos, b.r, c)
-		canvas.draw_arc(b.pos, b.r, 0, TAU, 32, Color(1, 1, 1, 0.6), 3)
+		FD.circle(canvas, b.pos, b.r, c)
+		FD.arc(canvas, b.pos, b.r, 0, TAU, 32, Color(1, 1, 1, 0.6), 3)
 		var fs := 20 if b.label.length() > 2 else 30
 		canvas.draw_string(Game.font, b.pos + Vector2(-b.r, fs * 0.35), b.label, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, fs, Color(1, 1, 1, 0.95))

@@ -111,6 +111,8 @@ var air_used := false
 var stats := {"dmg": 0.0, "kos": 0, "falls": 0}
 var hp_shown := 120.0
 var pending_super := false
+var hitlag := 0.0           # Treffer-Stopp nur für diesen Kämpfer (wie Smash)
+var face_target = null
 
 # Online: auf dem Client ist der Kämpfer eine "Puppe", die nur Zustände vom Host anzeigt
 var puppet := false
@@ -208,11 +210,15 @@ func _process(delta: float) -> void:
 	if puppet:
 		_puppet_update(delta)
 		return
-	if brain and world and world.hitstop <= 0.0 and world.accepts_input(self):
+	if brain and world and world.hitstop <= 0.0 and hitlag <= 0.0 and world.accepts_input(self):
 		brain.think(self, delta)
 	if ctrl and not preview:
 		ctrl.poll(delta)
 	if world and world.hitstop > 0.0:
+		return
+	if hitlag > 0.0:
+		hitlag -= delta
+		queue_redraw()
 		return
 	st += delta
 	invuln = maxf(0.0, invuln - delta)
@@ -236,7 +242,7 @@ func _process(delta: float) -> void:
 		_timers()
 		_physics(delta)
 	if state == S.WALK:
-		walk_phase += delta * (17.0 if running else 12.0) * eff_speed()
+		walk_phase += delta * (17.0 if running else 12.0) * eff_speed() * clampf(vel.length() / (330.0 * eff_speed() * (RUN_MULT if running else 1.0)), 0.35, 1.1)
 	_update_ghosts(delta)
 	_update_pose(delta)
 	_update_modulate()
@@ -384,8 +390,15 @@ func _control(delta: float) -> void:
 		S.IDLE, S.WALK:
 			_auto_face(inp)
 			var spd := 330.0 * eff_speed() * (RUN_MULT if running else 1.0)
-			vel = Vector2(inp.x * spd, inp.y * 240.0 * eff_speed())
-			_set_state(S.WALK if inp.length() > 0.15 else S.IDLE, true)
+			var tv := Vector2(inp.x * spd, inp.y * 240.0 * eff_speed())
+			if c.double_x != 0 and running:
+				# Antritt wie der Dash in Smash: sofort fast volle Geschwindigkeit
+				vel.x = signf(inp.x) * spd * 0.9
+			var acc := 3600.0 if tv.length() > 1.0 else 4200.0
+			if signf(tv.x) != signf(vel.x) and absf(vel.x) > 150.0:
+				acc *= 1.5
+			vel = vel.move_toward(tv, acc * eff_speed() * delta)
+			_set_state(S.WALK if inp.length() > 0.15 or vel.length() > 70.0 else S.IDLE, true)
 			if c.is_held("B") and not running:
 				_set_state(S.BLOCK)
 				block_t = c.t
@@ -435,13 +448,29 @@ func _control(delta: float) -> void:
 
 
 func _auto_face(inp: Vector2) -> void:
-	## Wie in Tekken: zum nächsten Gegner schauen. Beim Rennen in Laufrichtung.
+	## 1 gegen 1 wie Tekken: immer zum Gegner schauen.
+	## Im Getümmel wie Smash: Richtungstaste bestimmt den Blick, im Stand zum gemerkten Gegner –
+	## so dreht sich niemand ständig hin und her, wenn mehrere Gegner nah sind.
 	if running and absf(inp.x) > 0.3:
 		facing = 1 if inp.x > 0.0 else -1
 		return
-	var o = world.nearest_opponent(self, 520.0)
+	var o = null
+	if brain and brain.target != null and is_instance_valid(brain.target) and brain.target.alive():
+		o = brain.target
+	elif world.count_opponents_near(self, 100000.0) <= 1:
+		o = world.nearest_opponent(self, 520.0)
+	else:
+		if absf(inp.x) > 0.3:
+			facing = 1 if inp.x > 0.0 else -1
+			face_target = null
+			return
+		if face_target == null or not is_instance_valid(face_target) or not face_target.alive() or face_target.position.distance_to(position) > 420.0:
+			face_target = world.nearest_opponent(self, 360.0)
+		o = face_target
 	if o:
-		facing = 1 if o.position.x >= position.x else -1
+		var dx: float = o.position.x - position.x
+		if absf(dx) > 18.0 * size_scale:
+			facing = 1 if dx > 0.0 else -1
 	elif absf(inp.x) > 0.2:
 		facing = 1 if inp.x > 0.0 else -1
 
@@ -1282,26 +1311,22 @@ func _c(c: Color) -> Color:
 
 func _seg(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	var o := _c(INK)
-	draw_line(a, b, o, w + 5.0)
-	draw_circle(a, (w + 5.0) * 0.5, o)
-	draw_circle(b, (w + 5.0) * 0.5, o)
+	FD.line(self, a, b, o, w + 5.0)
+	FD.circle(self, a, (w + 5.0) * 0.5, o)
+	FD.circle(self, b, (w + 5.0) * 0.5, o)
 	var cc := _c(col)
-	draw_line(a, b, cc, w)
-	draw_circle(a, w * 0.5, cc)
-	draw_circle(b, w * 0.5, cc)
+	FD.line(self, a, b, cc, w)
+	FD.circle(self, a, w * 0.5, cc)
+	FD.circle(self, b, w * 0.5, cc)
 	# Cel-Schatten auf einer Seite
 	var d := (b - a)
 	if d.length() > 1.0:
 		var n := Vector2(-d.y, d.x).normalized() * (w * 0.22)
-		draw_line(a + n, b + n, _c(col.darkened(0.28)), w * 0.4)
+		FD.line(self, a + n, b + n, _c(col.darkened(0.28)), w * 0.4)
 
 
-func _ellipse(c: Vector2, r: Vector2, col: Color, rot := 0.0, seg := 18) -> void:
-	var pts := PackedVector2Array()
-	for i in seg:
-		var a := TAU * i / seg
-		pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y).rotated(rot))
-	draw_colored_polygon(pts, _c(col))
+func _ellipse(c: Vector2, r: Vector2, col: Color, rot := 0.0, _seg := 18) -> void:
+	FD.ellipse(self, c, r, _c(col), rot)
 
 
 func _leg(hip: Vector2, h: float, k: float, col: Color, shoe_col: Color) -> void:
@@ -1327,10 +1352,10 @@ func _arm(sh: Vector2, s: float, e: float, near: bool) -> Vector2:
 	_seg(sh, elbow, 18.0, shirt)
 	_seg(elbow, hand, 15.0, shirt if long_sleeves else skin)
 	if long_sleeves:
-		draw_circle(hand - (hand - elbow).normalized() * 4.0, 8.0, _c(shirt.darkened(0.25)))
-	draw_circle(hand, 13.0, _c(INK))
-	draw_circle(hand, 10.5, _c(skin))
-	draw_circle(hand + Vector2(-3, -3), 4.0, _c(skin.lightened(0.25)))
+		FD.circle(self, hand - (hand - elbow).normalized() * 4.0, 8.0, _c(shirt.darkened(0.25)))
+	FD.circle(self, hand, 13.0, _c(INK))
+	FD.circle(self, hand, 10.5, _c(skin))
+	FD.circle(self, hand + Vector2(-3, -3), 4.0, _c(skin.lightened(0.25)))
 	return hand
 
 
@@ -1349,37 +1374,44 @@ func _draw() -> void:
 	var tt := Time.get_ticks_msec() / 1000.0
 	# Auren
 	if raging() and not dying:
-		draw_arc(Vector2(0, -100.0 * size_scale - z), 84.0 * size_scale + sin(tt * 12.0) * 4.0, 0, TAU, 28, Color(1, 0.2, 0.15, 0.35), 6.0)
+		FD.arc(self, Vector2(0, -100.0 * size_scale - z), 84.0 * size_scale + sin(tt * 12.0) * 4.0, 0, TAU, 28, Color(1, 0.2, 0.15, 0.35), 6.0)
 	if buff_t > 0.0:
-		draw_arc(Vector2(0, -100.0 * size_scale - z), 92.0 * size_scale + sin(tt * 9.0) * 5.0, 0, TAU, 28, Color(col_accent, 0.5), 5.0)
+		FD.arc(self, Vector2(0, -100.0 * size_scale - z), 92.0 * size_scale + sin(tt * 9.0) * 5.0, 0, TAU, 28, Color(col_accent, 0.5), 5.0)
 	if meter >= 100.0 and not preview:
-		draw_arc(Vector2(0, -100.0 * size_scale - z), 76.0 * size_scale + sin(tt * 8.0) * 5.0, 0, TAU, 28, Color(1, 0.85, 0.2, 0.45), 4.0)
+		FD.arc(self, Vector2(0, -100.0 * size_scale - z), 76.0 * size_scale + sin(tt * 8.0) * 5.0, 0, TAU, 28, Color(1, 0.85, 0.2, 0.45), 4.0)
 	if state == S.ATTACK and attack.get("type", "") == "spin" and st > attack.a0:
 		for i in 3:
 			var r := (72.0 + i * 22.0 + sin(tt * 30.0 + i) * 8.0) * size_scale
-			draw_arc(Vector2(0, -95.0 * size_scale - z), r, 0, TAU, 28, Color(col_accent, 0.55 - i * 0.15), 6.0)
+			FD.arc(self, Vector2(0, -95.0 * size_scale - z), r, 0, TAU, 28, Color(col_accent, 0.55 - i * 0.15), 6.0)
 	if state == S.ATTACK and attack.get("type", "") in ["counter", "reflect"] and (countering or reflecting):
 		var rc := Color(0.5, 0.9, 1.0, 0.6) if reflecting else Color(1, 1, 1, 0.5)
-		draw_arc(Vector2(facing * 30.0, -100.0 * size_scale - z), 70.0 * size_scale, -PI * 0.5, PI * 0.5, 16, rc, 8.0)
+		FD.arc(self, Vector2(facing * 30.0, -100.0 * size_scale - z), 70.0 * size_scale, -PI * 0.5, PI * 0.5, 16, rc, 8.0)
 	if state == S.ATTACK and attack.get("type", "") == "super" and st < attack.a0:
 		for i in 4:
 			var r := (60.0 + i * 30.0 + fmod(tt * 300.0, 30.0)) * size_scale
-			draw_arc(Vector2(0, -95.0 * size_scale - z), r, 0, TAU, 28, Color(1, 0.95, 0.5, 0.7 - i * 0.15), 8.0)
+			FD.arc(self, Vector2(0, -95.0 * size_scale - z), r, 0, TAU, 28, Color(1, 0.95, 0.5, 0.7 - i * 0.15), 8.0)
 	if state == S.ATTACK and attack.get("type", "") == "beam" and st >= attack.a0 and st <= attack.a1:
 		var y0 := -118.0 * size_scale - z
 		var x0 := facing * 70.0 * size_scale
 		var w := 26.0 + sin(tt * 60.0) * 6.0
-		draw_line(Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent, 0.5), w + 18.0)
-		draw_line(Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent.lightened(0.5), 0.9), w)
-		draw_line(Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(1, 1, 1), w * 0.35)
+		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent, 0.5), w + 18.0)
+		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent.lightened(0.5), 0.9), w)
+		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(1, 1, 1), w * 0.35)
 	# Nachbilder
 	for g in ghosts:
 		_tint = Color(col_accent.r, col_accent.g, col_accent.b, g.a * 0.6)
 		_draw_body(g.pose, g.p - position, g.z, g.f)
 	_tint = Color.WHITE
-	_draw_body(pose, Vector2.ZERO, z, facing)
+	_draw_body(pose, _lag_offset(), z, facing)
 	# Waffe in der Hand
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	FD.xf(self, Transform2D.IDENTITY)
+
+
+func _lag_offset() -> Vector2:
+	if hitlag <= 0.0 or not (state in [S.HURT, S.KNOCKDOWN, S.BLOCKSTUN, S.STUN, S.WALLSPLAT]):
+		return Vector2.ZERO
+	var tt := Time.get_ticks_msec() / 1000.0
+	return Vector2(sin(tt * 95.0) * 4.0, cos(tt * 77.0) * 1.5) * minf(1.0, hitlag / 0.04)
 
 
 func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
@@ -1395,7 +1427,7 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 	var base := Transform2D(0.0, off + Vector2(0.0, -zz)) \
 		* Transform2D(0.0, Vector2(flip * size_scale, size_scale), 0.0, Vector2.ZERO) \
 		* Transform2D(deg_to_rad(p.rot), Vector2(0.0, -lift))
-	draw_set_transform_matrix(base)
+	FD.xf(self, base)
 
 	var hip := Vector2(0.0, -hip_h + p.bob)
 	var lean := deg_to_rad(p.lean)
@@ -1418,18 +1450,21 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 		hip - side * 20.0 + up * 34.0])
 	var ol := torso.duplicate()
 	ol.append(torso[0])
-	draw_colored_polygon(torso, _c(col_shirt))
 	# Schattenhälfte
 	var shade := PackedVector2Array([hip - side * 18.0, hip + up * 0.0, neck + up * 6.0, neck - side * 14.0 + up * 6.0, neck - side * 25.0 + up * 1.0, hip - side * 20.0 + up * 34.0])
-	draw_colored_polygon(shade, _c(Color(col_shirt.darkened(0.22), 1.0)))
+	var belt := PackedVector2Array([hip - side * 19.0 - up * 2.0, hip + side * 19.0 - up * 2.0, hip + side * 19.0 + up * 10.0, hip - side * 19.0 + up * 10.0])
+	if not stripes:
+		FD.polys(self, [[torso, _c(col_shirt)], [shade, _c(Color(col_shirt.darkened(0.22), 1.0))], [belt, _c(col_pants.darkened(0.05))]])
+	else:
+		FD.polys(self, [[torso, _c(col_shirt)], [shade, _c(Color(col_shirt.darkened(0.22), 1.0))]])
 	if stripes:
 		for i in 5:
 			var y := 10.0 + i * 11.0
-			draw_line(hip - side * 19.0 + up * y, hip + side * 19.0 + up * y, _c(Color(0.12, 0.16, 0.35)), 4.0)
+			FD.line(self, hip - side * 19.0 + up * y, hip + side * 19.0 + up * y, _c(Color(0.12, 0.16, 0.35)), 4.0)
 	# Saum / Gürtel
-	var belt := PackedVector2Array([hip - side * 19.0 - up * 2.0, hip + side * 19.0 - up * 2.0, hip + side * 19.0 + up * 10.0, hip - side * 19.0 + up * 10.0])
-	draw_colored_polygon(belt, _c(col_pants.darkened(0.05)))
-	draw_polyline(ol, _c(INK), 4.5, true)
+	if stripes:
+		FD.polys(self, [[belt, _c(col_pants.darkened(0.05))]])
+	FD.polyline(self, ol, _c(INK), 4.5, true)
 	# Hals
 	_seg(neck - up * 2.0, neck + up * 14.0, 16.0, col_skin)
 
@@ -1443,18 +1478,18 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 		var sc := 60.0 / maxf(fw, 1.0)
 		var cx: float = float(head_meta.get("face_cx", 0.5)) * tw * sc
 		var cy: float = float(head_meta.get("chin", 0.85)) * th * sc
-		draw_set_transform_matrix(base * Transform2D(head_ang, chin))
+		FD.xf(self, base * Transform2D(head_ang, chin))
 		draw_texture_rect(head_tex, Rect2(-cx, -cy, tw * sc, th * sc), false, _tint)
-		draw_set_transform_matrix(base)
+		FD.xf(self, base)
 
 	var hand := _arm(sh_front, p.fs, p.fe, true)
 	# gehaltene Waffe
 	if held_item and is_instance_valid(held_item) and _tint == Color.WHITE:
 		var ang := PI - deg_to_rad(p.fs + p.fe)
-		draw_set_transform_matrix(base * Transform2D(ang, hand))
+		FD.xf(self, base * Transform2D(ang, hand))
 		held_item.draw_held(self)
-		draw_set_transform_matrix(base)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+		FD.xf(self, base)
+	FD.xf(self, Transform2D.IDENTITY)
 
 
 

@@ -140,10 +140,10 @@ func _draw() -> void:
 		bob = absf(sin(t * 3.0)) * 6.0
 		var info: Dictionary = KINDS[kind]
 		if info.type in ["food", "power"]:
-			draw_arc(Vector2(0, -30 - bob), 30.0 + sin(t * 6.0) * 3.0, 0, TAU, 24, Color(1, 1, 0.6, 0.35), 4.0)
-	draw_set_transform(Vector2(0, -z - 22.0 - bob), spin if mode == "flying" else 0.0)
+			FD.arc(self, Vector2(0, -30 - bob), 30.0 + sin(t * 6.0) * 3.0, 0, TAU, 24, Color(1, 1, 0.6, 0.35), 4.0)
+	FD.xf3(self, Vector2(0, -z - 22.0 - bob), spin if mode == "flying" else 0.0)
 	_draw_shape(self, o)
-	draw_set_transform(Vector2.ZERO)
+	FD.xf3(self, Vector2.ZERO)
 
 
 func draw_held(ci) -> void:
@@ -151,73 +151,73 @@ func draw_held(ci) -> void:
 	var o := Color(0.07, 0.05, 0.1)
 	match kind:
 		"bat":
-			ci.draw_line(Vector2(0, 0), Vector2(0, -78), o, 16.0)
-			ci.draw_line(Vector2(0, 4), Vector2(0, -74), Color(0.78, 0.55, 0.3), 11.0)
-			ci.draw_line(Vector2(0, -40), Vector2(0, -74), Color(0.85, 0.62, 0.35), 14.0)
+			FD.line(ci, Vector2(0, 0), Vector2(0, -78), o, 16.0)
+			FD.line(ci, Vector2(0, 4), Vector2(0, -74), Color(0.78, 0.55, 0.3), 11.0)
+			FD.line(ci, Vector2(0, -40), Vector2(0, -74), Color(0.85, 0.62, 0.35), 14.0)
 		"tripod":
-			ci.draw_line(Vector2(0, 10), Vector2(0, -110), o, 11.0)
-			ci.draw_line(Vector2(0, 10), Vector2(0, -110), Color(0.25, 0.25, 0.28), 7.0)
-			ci.draw_rect(Rect2(-14, -128, 28, 22), o)
-			ci.draw_rect(Rect2(-11, -125, 22, 16), Color(0.15, 0.15, 0.18))
-			ci.draw_circle(Vector2(0, -117), 5.0, Color(0.4, 0.7, 1.0))
+			FD.line(ci, Vector2(0, 10), Vector2(0, -110), o, 11.0)
+			FD.line(ci, Vector2(0, 10), Vector2(0, -110), Color(0.25, 0.25, 0.28), 7.0)
+			FD.rect(ci, Rect2(-14, -128, 28, 22), o)
+			FD.rect(ci, Rect2(-11, -125, 22, 16), Color(0.15, 0.15, 0.18))
+			FD.circle(ci, Vector2(0, -117), 5.0, Color(0.4, 0.7, 1.0))
 		"clapper":
-			ci.draw_rect(Rect2(-22, -48, 44, 34), o)
-			ci.draw_rect(Rect2(-19, -45, 38, 28), Color(0.12, 0.12, 0.14))
+			FD.rect(ci, Rect2(-22, -48, 44, 34), o)
+			FD.rect(ci, Rect2(-19, -45, 38, 28), Color(0.12, 0.12, 0.14))
 			for i in 4:
-				ci.draw_line(Vector2(-19 + i * 12, -45), Vector2(-13 + i * 12, -38), Color.WHITE, 4.0)
+				FD.line(ci, Vector2(-19 + i * 12, -45), Vector2(-13 + i * 12, -38), Color.WHITE, 4.0)
 
 
 func _draw_shape(ci, o: Color) -> void:
 	match kind:
 		"bat":
-			ci.draw_line(Vector2(-34, 6), Vector2(34, -6), o, 16.0)
-			ci.draw_line(Vector2(-32, 6), Vector2(32, -6), Color(0.8, 0.56, 0.3), 10.0)
+			FD.line(ci, Vector2(-34, 6), Vector2(34, -6), o, 16.0)
+			FD.line(ci, Vector2(-32, 6), Vector2(32, -6), Color(0.8, 0.56, 0.3), 10.0)
 		"tripod":
-			ci.draw_line(Vector2(-20, 14), Vector2(0, -26), o, 8.0)
-			ci.draw_line(Vector2(20, 14), Vector2(0, -26), o, 8.0)
-			ci.draw_line(Vector2(0, 14), Vector2(0, -26), o, 8.0)
-			ci.draw_rect(Rect2(-14, -40, 28, 18), Color(0.15, 0.15, 0.18))
+			FD.line(ci, Vector2(-20, 14), Vector2(0, -26), o, 8.0)
+			FD.line(ci, Vector2(20, 14), Vector2(0, -26), o, 8.0)
+			FD.line(ci, Vector2(0, 14), Vector2(0, -26), o, 8.0)
+			FD.rect(ci, Rect2(-14, -40, 28, 18), Color(0.15, 0.15, 0.18))
 		"clapper":
-			ci.draw_rect(Rect2(-22, -16, 44, 32), o)
-			ci.draw_rect(Rect2(-19, -13, 38, 26), Color(0.12, 0.12, 0.14))
+			FD.rect(ci, Rect2(-22, -16, 44, 32), o)
+			FD.rect(ci, Rect2(-19, -13, 38, 26), Color(0.12, 0.12, 0.14))
 			for i in 4:
-				ci.draw_line(Vector2(-19 + i * 12, -13), Vector2(-13 + i * 12, -6), Color.WHITE, 4.0)
+				FD.line(ci, Vector2(-19 + i * 12, -13), Vector2(-13 + i * 12, -6), Color.WHITE, 4.0)
 		"bomb":
-			ci.draw_rect(Rect2(-16, -20, 32, 40), o)
-			ci.draw_rect(Rect2(-13, -17, 26, 34), Color(0.2, 0.75, 0.3))
-			ci.draw_rect(Rect2(-6, -26, 12, 8), o)
-			ci.draw_rect(Rect2(-9, 4, 18, 8), Color(1, 0.9, 0.2))
+			FD.rect(ci, Rect2(-16, -20, 32, 40), o)
+			FD.rect(ci, Rect2(-13, -17, 26, 34), Color(0.2, 0.75, 0.3))
+			FD.rect(ci, Rect2(-6, -26, 12, 8), o)
+			FD.rect(ci, Rect2(-9, 4, 18, 8), Color(1, 0.9, 0.2))
 			if int(t * 10.0) % 2 == 0:
-				ci.draw_circle(Vector2(0, -30), 5.0, Color(1, 0.3, 0.2))
+				FD.circle(ci, Vector2(0, -30), 5.0, Color(1, 0.3, 0.2))
 		"coffee":
-			ci.draw_rect(Rect2(-13, -16, 26, 32), o)
-			ci.draw_rect(Rect2(-10, -13, 20, 26), Color(0.95, 0.95, 0.92))
-			ci.draw_rect(Rect2(-10, -4, 20, 9), Color(0.55, 0.35, 0.2))
+			FD.rect(ci, Rect2(-13, -16, 26, 32), o)
+			FD.rect(ci, Rect2(-10, -13, 20, 26), Color(0.95, 0.95, 0.92))
+			FD.rect(ci, Rect2(-10, -4, 20, 9), Color(0.55, 0.35, 0.2))
 		"mic":
-			ci.draw_line(Vector2(0, 18), Vector2(0, -8), o, 12.0)
-			ci.draw_line(Vector2(0, 16), Vector2(0, -6), Color(0.2, 0.2, 0.22), 8.0)
-			ci.draw_circle(Vector2(0, -16), 13.0, o)
-			ci.draw_circle(Vector2(0, -16), 10.0, Color(0.7, 0.72, 0.78))
+			FD.line(ci, Vector2(0, 18), Vector2(0, -8), o, 12.0)
+			FD.line(ci, Vector2(0, 16), Vector2(0, -6), Color(0.2, 0.2, 0.22), 8.0)
+			FD.circle(ci, Vector2(0, -16), 13.0, o)
+			FD.circle(ci, Vector2(0, -16), 10.0, Color(0.7, 0.72, 0.78))
 		"doener":
 			var b := PackedVector2Array([Vector2(-26, 8), Vector2(26, 8), Vector2(20, -14), Vector2(-20, -14)])
 			ci.draw_colored_polygon(b, o)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, 5), Vector2(22, 5), Vector2(17, -11), Vector2(-17, -11)]), Color(0.86, 0.66, 0.36))
-			ci.draw_circle(Vector2(-8, -14), 7, Color(0.3, 0.7, 0.25))
-			ci.draw_circle(Vector2(4, -15), 6, Color(0.85, 0.2, 0.15))
-			ci.draw_circle(Vector2(12, -13), 6, Color(0.6, 0.38, 0.2))
+			FD.circle(ci, Vector2(-8, -14), 7, Color(0.3, 0.7, 0.25))
+			FD.circle(ci, Vector2(4, -15), 6, Color(0.85, 0.2, 0.15))
+			FD.circle(ci, Vector2(12, -13), 6, Color(0.6, 0.38, 0.2))
 		"pizza":
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-22, -14), Vector2(22, -14), Vector2(0, 14)]), o)
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(-18, -11), Vector2(18, -11), Vector2(0, 10)]), Color(0.98, 0.78, 0.3))
-			ci.draw_rect(Rect2(-22, -16, 44, 6), Color(0.8, 0.5, 0.2))
-			ci.draw_circle(Vector2(-6, -4), 4, Color(0.8, 0.15, 0.1))
-			ci.draw_circle(Vector2(6, -6), 4, Color(0.8, 0.15, 0.1))
+			FD.rect(ci, Rect2(-22, -16, 44, 6), Color(0.8, 0.5, 0.2))
+			FD.circle(ci, Vector2(-6, -4), 4, Color(0.8, 0.15, 0.1))
+			FD.circle(ci, Vector2(6, -6), 4, Color(0.8, 0.15, 0.1))
 		"cola":
-			ci.draw_rect(Rect2(-12, -20, 24, 34), o)
-			ci.draw_rect(Rect2(-9, -17, 18, 28), Color(0.8, 0.1, 0.12))
-			ci.draw_rect(Rect2(-9, -6, 18, 7), Color(0.95, 0.95, 0.95))
+			FD.rect(ci, Rect2(-12, -20, 24, 34), o)
+			FD.rect(ci, Rect2(-9, -17, 18, 28), Color(0.8, 0.1, 0.12))
+			FD.rect(ci, Rect2(-9, -6, 18, 7), Color(0.95, 0.95, 0.95))
 		"energy":
-			ci.draw_rect(Rect2(-12, -22, 24, 38), o)
-			ci.draw_rect(Rect2(-9, -19, 18, 32), Color(0.1, 0.1, 0.12))
+			FD.rect(ci, Rect2(-12, -22, 24, 38), o)
+			FD.rect(ci, Rect2(-9, -19, 18, 32), Color(0.1, 0.1, 0.12))
 			ci.draw_colored_polygon(PackedVector2Array([Vector2(2, -16), Vector2(-6, 0), Vector2(1, 0), Vector2(-3, 10), Vector2(7, -4), Vector2(0, -4)]), Color(1, 0.85, 0.1))
 		"star":
 			var s := PackedVector2Array()
@@ -227,6 +227,6 @@ func _draw_shape(ci, o: Color) -> void:
 				s.append(Vector2(cos(a) * r, sin(a) * r))
 			ci.draw_colored_polygon(s, Color.from_hsv(fmod(t, 1.0), 0.7, 1.0))
 		"oneup":
-			ci.draw_circle(Vector2.ZERO, 24.0, o)
-			ci.draw_circle(Vector2.ZERO, 20.0, Color(0.35, 0.9, 0.4))
+			FD.circle(ci, Vector2.ZERO, 24.0, o)
+			FD.circle(ci, Vector2.ZERO, 20.0, Color(0.35, 0.9, 0.4))
 			ci.draw_string(Game.font, Vector2(-20, 9), "1UP", HORIZONTAL_ALIGNMENT_CENTER, 40, 22, Color.WHITE)

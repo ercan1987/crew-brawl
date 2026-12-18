@@ -167,51 +167,51 @@ func _draw() -> void:
 			return
 		"trap":
 			var blink := int(t * (6.0 if armed <= 0.0 else 2.0)) % 2 == 0
-			draw_rect(Rect2(-18, -14, 36, 14), o)
-			draw_rect(Rect2(-15, -11, 30, 9), Color(0.3, 0.3, 0.35))
-			draw_circle(Vector2(0, -16), 5.0, Color(1, 0.2, 0.2) if blink else Color(0.4, 0.1, 0.1))
+			FD.rect(self, Rect2(-18, -14, 36, 14), o)
+			FD.rect(self, Rect2(-15, -11, 30, 9), Color(0.3, 0.3, 0.35))
+			FD.circle(self, Vector2(0, -16), 5.0, Color(1, 0.2, 0.2) if blink else Color(0.4, 0.1, 0.1))
 			return
 		"pull":
 			if shooter and is_instance_valid(shooter):
 				var from: Vector2 = shooter.position + Vector2(shooter.facing * 40.0, -110.0 * shooter.size_scale) - position
-				draw_line(from, Vector2(0, -z), Color(0.1, 0.1, 0.1, fade), 5.0)
+				FD.line(self, from, Vector2(0, -z), Color(0.1, 0.1, 0.1, fade), 5.0)
 	var c := Vector2(0, -z)
 	for i in 4:
 		var tail := c - Vector2(dir * (16.0 + i * 14.0), 0)
-		draw_circle(tail, 16.0 - i * 3.0, Color(col.r, col.g, col.b, (0.3 - i * 0.06) * fade))
-	draw_set_transform(c, t * 14.0 if shape in ["paper", "book", "mic", "clapper", "cup"] or boomerang else 0.0)
+		FD.circle(self, tail, 16.0 - i * 3.0, Color(col.r, col.g, col.b, (0.3 - i * 0.06) * fade))
+	FD.xf3(self, c, t * 14.0 if shape in ["paper", "book", "mic", "clapper", "cup"] or boomerang else 0.0)
 	match shape:
 		"paper", "book":
-			draw_rect(Rect2(-16, -12, 32, 24), o)
-			draw_rect(Rect2(-13, -9, 26, 18), Color(col, fade))
+			FD.rect(self, Rect2(-16, -12, 32, 24), o)
+			FD.rect(self, Rect2(-13, -9, 26, 18), Color(col, fade))
 			for k in 3:
-				draw_line(Vector2(-9, -4 + k * 5), Vector2(9, -4 + k * 5), Color(0.5, 0.5, 0.6, fade), 2.0)
+				FD.line(self, Vector2(-9, -4 + k * 5), Vector2(9, -4 + k * 5), Color(0.5, 0.5, 0.6, fade), 2.0)
 		"staple":
-			draw_rect(Rect2(-10, -3, 20, 6), o)
-			draw_rect(Rect2(-8, -2, 16, 4), Color(col, fade))
+			FD.rect(self, Rect2(-10, -3, 20, 6), o)
+			FD.rect(self, Rect2(-8, -2, 16, 4), Color(col, fade))
 		"bug":
-			draw_circle(Vector2.ZERO, 11.0, o)
-			draw_circle(Vector2.ZERO, 8.0, Color(col, fade))
+			FD.circle(self, Vector2.ZERO, 11.0, o)
+			FD.circle(self, Vector2.ZERO, 8.0, Color(col, fade))
 			for k in 3:
-				draw_line(Vector2(-12, -6 + k * 6), Vector2(12, -6 + k * 6), o, 2.0)
+				FD.line(self, Vector2(-12, -6 + k * 6), Vector2(12, -6 + k * 6), o, 2.0)
 		"mic":
-			draw_line(Vector2(0, 16), Vector2(0, -4), o, 10.0)
-			draw_circle(Vector2(0, -12), 11.0, o)
-			draw_circle(Vector2(0, -12), 8.0, Color(col, fade))
+			FD.line(self, Vector2(0, 16), Vector2(0, -4), o, 10.0)
+			FD.circle(self, Vector2(0, -12), 11.0, o)
+			FD.circle(self, Vector2(0, -12), 8.0, Color(col, fade))
 		"clapper":
-			draw_rect(Rect2(-20, -14, 40, 28), o)
-			draw_rect(Rect2(-17, -11, 34, 22), Color(0.12, 0.12, 0.14, fade))
+			FD.rect(self, Rect2(-20, -14, 40, 28), o)
+			FD.rect(self, Rect2(-17, -11, 34, 22), Color(0.12, 0.12, 0.14, fade))
 			for k in 4:
-				draw_line(Vector2(-17 + k * 10, -11), Vector2(-12 + k * 10, -5), Color(1, 1, 1, fade), 3.0)
+				FD.line(self, Vector2(-17 + k * 10, -11), Vector2(-12 + k * 10, -5), Color(1, 1, 1, fade), 3.0)
 		"cup":
-			draw_rect(Rect2(-11, -14, 22, 28), o)
-			draw_rect(Rect2(-8, -11, 16, 22), Color(0.95, 0.95, 0.92, fade))
-			draw_rect(Rect2(-8, -3, 16, 7), Color(col, fade))
+			FD.rect(self, Rect2(-11, -14, 22, 28), o)
+			FD.rect(self, Rect2(-8, -11, 16, 22), Color(0.95, 0.95, 0.92, fade))
+			FD.rect(self, Rect2(-8, -3, 16, 7), Color(col, fade))
 		"hook":
-			draw_circle(Vector2.ZERO, 9.0, o)
-			draw_circle(Vector2.ZERO, 6.0, Color(0.9, 0.9, 0.2, fade))
+			FD.circle(self, Vector2.ZERO, 9.0, o)
+			FD.circle(self, Vector2.ZERO, 6.0, Color(0.9, 0.9, 0.2, fade))
 		_:
-			draw_circle(Vector2.ZERO, 24.0 + sin(t * 40.0) * 3.0, Color(col.r, col.g, col.b, 0.45 * fade))
-			draw_circle(Vector2.ZERO, 16.0, Color(1, 1, 0.85, fade))
-			draw_circle(Vector2.ZERO, 8.0, Color(1, 1, 1, fade))
-	draw_set_transform(Vector2.ZERO)
+			FD.circle(self, Vector2.ZERO, 24.0 + sin(t * 40.0) * 3.0, Color(col.r, col.g, col.b, 0.45 * fade))
+			FD.circle(self, Vector2.ZERO, 16.0, Color(1, 1, 0.85, fade))
+			FD.circle(self, Vector2.ZERO, 8.0, Color(1, 1, 1, fade))
+	FD.xf3(self, Vector2.ZERO)
