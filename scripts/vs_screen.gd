@@ -29,7 +29,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	t += delta
 	var m = Game.menu_ctrl
-	if not leaving and (t > 2.6 or (t > 0.6 and m.accept)):
+	var can_skip: bool = Game.match.get("net", "offline") == "offline"
+	if not leaving and (t > 2.6 or (t > 0.6 and m.accept and can_skip)):
 		leaving = true
 		Game.goto("arena")
 	queue_redraw()

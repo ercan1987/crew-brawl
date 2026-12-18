@@ -112,6 +112,16 @@ var stats := {"dmg": 0.0, "kos": 0, "falls": 0}
 var hp_shown := 120.0
 var pending_super := false
 
+# Online: auf dem Client ist der Kämpfer eine "Puppe", die nur Zustände vom Host anzeigt
+var puppet := false
+var net_pos := Vector2.ZERO
+var net_z := 0.0
+var net_pose := {}
+var net_ghost := false
+var _held_dummies := {}
+const POSE_KEYS := ["lean", "fs", "fe", "bs", "be", "fh", "fk", "bh", "bk", "bob", "head", "rot"]
+const AURAS := ["", "spin", "counter", "reflect", "super", "beam"]
+
 
 func setup(char_index: int, opts := {}) -> void:
 	idx = char_index
@@ -195,6 +205,9 @@ func _set_state(s: int, keep := false) -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 1.0 / 30.0)
+	if puppet:
+		_puppet_update(delta)
+		return
 	if brain and world and world.hitstop <= 0.0 and world.accepts_input(self):
 		brain.think(self, delta)
 	if ctrl and not preview:
@@ -1442,3 +1455,124 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 		held_item.draw_held(self)
 		draw_set_transform_matrix(base)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+
+# ------------------------------------------------------------------ Online (Host schreibt, Client liest)
+
+func net_write(b: StreamPeerBuffer) -> void:
+	b.put_u8(slot)
+	b.put_16(clampi(int(position.x * 2.0), -32000, 32000))
+	b.put_16(clampi(int(position.y * 2.0), -32000, 32000))
+	b.put_16(clampi(int(z * 2.0), -32000, 32000))
+	var fl := 0
+	if facing > 0: fl |= 1
+	if vanished: fl |= 2
+	if invuln > 0.0: fl |= 4
+	if flash_t > 0.0: fl |= 8
+	if buff_t > 0.0: fl |= 16
+	if ghost_t > 0.0: fl |= 32
+	if dying: fl |= 64
+	if visible: fl |= 128
+	b.put_u8(fl)
+	b.put_u8(state)
+	var aura := 0
+	if state == S.ATTACK:
+		var tp: String = attack.get("type", "")
+		if tp == "spin" and st > attack.get("a0", 0.0) and st < attack.get("a1", 0.0): aura = 1
+		elif tp == "counter" and countering: aura = 2
+		elif tp == "reflect" and reflecting: aura = 3
+		elif tp == "super" and st < attack.get("a0", 0.0): aura = 4
+		elif tp == "beam" and st >= attack.get("a0", 0.0) and st <= attack.get("a1", 0.0): aura = 5
+	b.put_u8(aura)
+	b.put_u16(clampi(int(st * 1000.0), 0, 65535))
+	b.put_u8(clampi(int(size_scale * 50.0), 0, 255))
+	b.put_u16(clampi(int(maxf(hp, 0.0) * 10.0), 0, 65535))
+	b.put_u16(clampi(int(max_hp * 10.0), 0, 65535))
+	b.put_u8(clampi(int(meter), 0, 100))
+	for k in POSE_KEYS:
+		b.put_16(clampi(int(float(pose.get(k, 0.0)) * 8.0), -32000, 32000))
+	var hk := 0
+	if held_item and is_instance_valid(held_item):
+		hk = 1 + held_item.KINDS.keys().find(held_item.kind)
+	b.put_u8(hk)
+	b.put_u8(clampi(stats.kos, 0, 255))
+	b.put_u8(clampi(stats.falls, 0, 255))
+	b.put_u16(clampi(int(stats.dmg), 0, 65535))
+
+
+func net_read(b: StreamPeerBuffer) -> void:
+	var nx := b.get_16() / 2.0
+	var ny := b.get_16() / 2.0
+	net_z = b.get_16() / 2.0
+	net_pos = Vector2(nx, ny)
+	var fl := b.get_u8()
+	facing = 1 if fl & 1 else -1
+	vanished = (fl & 2) != 0
+	invuln = 0.2 if fl & 4 else 0.0
+	if fl & 8: flash_t = 0.1
+	buff_t = 0.2 if fl & 16 else 0.0
+	net_ghost = (fl & 32) != 0
+	dying = (fl & 64) != 0
+	visible = (fl & 128) != 0
+	var ns := b.get_u8()
+	var aura := b.get_u8()
+	var nst := b.get_u16() / 1000.0
+	if ns != state or absf(nst - st) > 0.15:
+		state = ns
+		st = nst
+	size_scale = b.get_u8() / 50.0
+	hp = b.get_u16() / 10.0
+	max_hp = maxf(b.get_u16() / 10.0, 1.0)
+	meter = b.get_u8()
+	for k in POSE_KEYS:
+		net_pose[k] = b.get_16() / 8.0
+	countering = aura == 2
+	reflecting = aura == 3
+	match aura:
+		1: attack = {"type": "spin", "a0": -1.0, "a1": 999.0}
+		2: attack = {"type": "counter", "a0": -1.0, "a1": 999.0}
+		3: attack = {"type": "reflect", "a0": -1.0, "a1": 999.0}
+		4: attack = {"type": "super", "a0": 999.0, "a1": 999.0}
+		5: attack = {"type": "beam", "a0": -1.0, "a1": 999.0}
+		_: attack = {}
+	var hk := b.get_u8()
+	if hk == 0:
+		held_item = null
+	else:
+		var kind: String = load("res://scripts/item.gd").KINDS.keys()[hk - 1]
+		if not _held_dummies.has(kind):
+			var it = load("res://scripts/item.gd").new()
+			it.setup(kind)
+			_held_dummies[kind] = it
+		held_item = _held_dummies[kind]
+	stats.kos = b.get_u8()
+	stats.falls = b.get_u8()
+	stats.dmg = b.get_u16()
+	if pose.is_empty():
+		pose = net_pose.duplicate()
+
+
+func _puppet_update(delta: float) -> void:
+	if net_pos.distance_to(position) > 260.0:
+		position = net_pos
+	else:
+		position = position.lerp(net_pos, 1.0 - exp(-delta * 24.0))
+	z = lerpf(z, net_z, 1.0 - exp(-delta * 24.0)) if absf(net_z - z) < 260.0 else net_z
+	var k := 1.0 - exp(-delta * 30.0)
+	for key in net_pose:
+		pose[key] = lerpf(pose.get(key, net_pose[key]), net_pose[key], k)
+	st += delta
+	flash_t = maxf(0.0, flash_t - delta)
+	hp_shown = move_toward(hp_shown, hp, delta * 60.0)
+	if net_ghost:
+		ghost_t = 0.1
+	_update_ghosts(delta)
+	_update_modulate()
+	queue_redraw()
+
+
+func _exit_tree() -> void:
+	for k in _held_dummies:
+		_held_dummies[k].free()
+	_held_dummies.clear()

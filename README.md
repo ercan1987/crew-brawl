@@ -10,6 +10,7 @@ Tekken trifft Smash: 2.5D-Prügelspiel im Comic-Look mit der Crew von Hektor + R
 - **Arcade** – 1 gegen 1 im Tekken-Stil, Runden (Best of 3), Leiter mit 7 Gegnern bis zum Endboss
 - **Straßen-Modus** – Koop für bis zu 4 Spieler, Gegnerwellen, Mülltonnen mit Items, Endboss
 - **Training** – Eingabeanzeige, Combo-Schaden, Dummy (stehen / blocken / CPU)
+- **Online** – Brawl oder Team-Brawl mit bis zu 8 Spielern über das Internet (ein Spieler pro Browser, freie Plätze mit CPUs auffüllbar). Öffentliche Räume erscheinen in der Liste, private Räume per 5-stelligem Code. Lobby läuft über Supabase Realtime, das Spiel selbst per WebRTC direkt zwischen den Browsern (der Raum-Ersteller ist Host). Nur STUN, kein TURN – in sehr strengen Firmen-/Mobilfunknetzen kann die Verbindung scheitern.
 
 Arenen: **H+R Studio** (Wände → Wandtreffer), **Straße**, **Dach** (offene Kanten → Ring-out).
 

@@ -18,6 +18,7 @@ var returning := false
 var hits: Array = []
 var max_hits := 1
 var t := 0.0
+var puppet := false   # Online-Client: nur anzeigen
 var vy := 0.0
 var reflected := false
 var armed := 0.4
@@ -44,6 +45,10 @@ func setup_from(f, a: Dictionary, off_y := 0.0) -> void:
 
 
 func _process(delta: float) -> void:
+	if puppet:
+		t += delta
+		queue_redraw()
+		return
 	if world and world.hitstop > 0.0:
 		return
 	t += delta

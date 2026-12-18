@@ -66,6 +66,27 @@ var crates: Array = []
 var mob_pool: Array = []
 var bot := false
 
+# Online
+const PHASES := ["intro", "fight", "ko", "roundend", "results"]
+const PKINDS := ["shot", "pull", "wave", "rain", "trap"]
+const PSHAPES := ["orb", "paper", "book", "staple", "bug", "mic", "clapper", "cup", "hook"]
+const IMODES := ["falling", "ground", "held", "flying"]
+var net_role := "offline"     # offline, host, client
+var net_events: Array = []
+var pid_fighter := {}
+var last_counts := {}
+var lost_t := {}
+var snap_t := 0.0
+var snap_seq := 0
+var last_seq := -1
+var next_nid := 1
+var client_ctrl = null
+var local_fighter = null
+var net_items := {}
+var net_projs := {}
+var host_lost := 0.0
+var _in_seq := 0
+
 
 func setup(_args: Dictionary) -> void:
 	bot = "--bot" in OS.get_cmdline_user_args()
@@ -74,6 +95,7 @@ func setup(_args: Dictionary) -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mode = Game.match.get("mode", "brawl")
+	net_role = Game.match.get("net", "offline")
 	stage_name = Game.match.get("stage", "studio")
 	if stage_name == "random":
 		stage_name = STAGES[randi() % STAGES.size()]
@@ -105,6 +127,14 @@ func _ready() -> void:
 	touch.arena = self
 	add_child(touch)
 	_spawn_players()
+	if net_role == "host":
+		fx.hook = func(n, args): net_events.append(["fx", n, args])
+		Game.sfx_hook = func(n, v, p): net_events.append(["sfx", n, v, p])
+	elif net_role == "client":
+		client_ctrl = ControlsScript.new()
+		client_ctrl.device = "local"
+	if net_role != "offline":
+		Online.back_to_room.connect(_on_back_to_room)
 	match mode:
 		"arcade":
 			time_left = 99.0
@@ -115,7 +145,10 @@ func _ready() -> void:
 		_:
 			var tl: int = Game.settings.time
 			time_left = float(tl) if tl > 0 else -1.0
-	_start_intro()
+	if net_role == "client":
+		phase = "intro"
+	else:
+		_start_intro()
 	Game.play_music("stage" if mode == "street" else ("fight1" if randf() < 0.5 else "fight2"))
 
 
@@ -156,7 +189,18 @@ func _spawn_players() -> void:
 		var c = ControlsScript.new()
 		c.device = p.get("device", "cpu") if not p.get("cpu", false) else "cpu"
 		f.ctrl = c
-		if p.get("cpu", false):
+		if net_role == "client":
+			f.puppet = true
+			f.ctrl = null
+			f.net_pos = f.position
+			if p.get("me", false):
+				local_fighter = f
+		elif net_role == "host":
+			if p.get("me", false):
+				local_fighter = f
+			if c.device == "net":
+				pid_fighter[int(p.get("pid", 0))] = f
+		if p.get("cpu", false) and net_role != "client":
 			var b = BrainScript.new()
 			b.setup(p.get("level", Game.settings.cpu_level))
 			if mode == "training" and i == 1:
@@ -210,12 +254,24 @@ func _stage_label() -> String:
 	return {"studio": "H+R STUDIO", "strasse": "STRASSE", "dach": "DACH (RING-OUT!)", "street": "STRASSE"}.get(stage_name, "")
 
 
-func accepts_input(_f) -> bool:
+func accepts_input(f) -> bool:
+	if net_role != "offline":
+		return phase == "fight" and not (overlay in ["pause", "moves"] and f == local_fighter)
 	return phase == "fight" and overlay == ""
 
 
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.05)
+	if net_role == "client":
+		_net_client(real)
+		if overlay != "":
+			_menu_input()
+		elif client_ctrl and client_ctrl.take("pause"):
+			_open_pause()
+		_update_camera(real)
+		return
+	if net_role == "host":
+		_net_host(real)
 	screen_flash = maxf(0.0, screen_flash - real)
 	if slowmo_t > 0.0:
 		slowmo_t -= real
@@ -272,6 +328,8 @@ func _process(delta: float) -> void:
 func _open_pause() -> void:
 	overlay = "pause"
 	pause_sel = 0
+	if net_role != "offline":
+		return
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	fx.process_mode = Node.PROCESS_MODE_DISABLED
 	touch.release_all()
@@ -280,6 +338,8 @@ func _open_pause() -> void:
 
 func _close_overlay() -> void:
 	overlay = ""
+	if net_role != "offline":
+		return
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	fx.process_mode = Node.PROCESS_MODE_INHERIT
 	for f in fighters:
@@ -288,6 +348,8 @@ func _close_overlay() -> void:
 
 
 func pause_options() -> Array:
+	if net_role != "offline":
+		return ["Weiter", "Befehlsliste", "Match verlassen"]
 	var o := ["Weiter", "Befehlsliste"]
 	if mode == "training":
 		o.append("Dummy: " + dummy_label())
@@ -296,12 +358,18 @@ func pause_options() -> Array:
 
 
 func result_options() -> Array:
+	if net_role == "host":
+		return ["Zurück in den Raum", "Hauptmenü"]
+	if net_role == "client":
+		return ["Raum verlassen"]
 	if mode == "arcade" and results.get("arcade_next", false):
 		return ["Weiter", "Charakterwahl", "Hauptmenü"]
 	return ["Nochmal", "Charakterwahl", "Hauptmenü"]
 
 
 func moves_fighter():
+	if local_fighter and is_instance_valid(local_fighter):
+		return local_fighter
 	for f in fighters:
 		if is_instance_valid(f) and not pinfo(f).get("cpu", true):
 			return f
@@ -340,6 +408,8 @@ func _menu_input() -> void:
 					_apply_dummy()
 				elif o == "Neustart":
 					_restart()
+				elif o == "Match verlassen":
+					_net_leave()
 				elif o == "Charakterwahl":
 					_leave("select")
 				elif o == "Hauptmenü":
@@ -362,7 +432,11 @@ func _menu_input() -> void:
 			if pick >= 0:
 				Game.play_sfx("confirm", -4.0)
 				var o: String = opts[pick]
-				if o == "Nochmal":
+				if o == "Zurück in den Raum":
+					Online.host_back()
+				elif o == "Raum verlassen":
+					_net_leave()
+				elif o == "Nochmal":
 					_restart()
 				elif o == "Weiter":
 					Game.goto("vs")
@@ -547,6 +621,11 @@ func _finish(title: String, arcade_next := false) -> void:
 		if mode == "team":
 			t = "TEAM %d GEWINNT!" % (winner.team + 1)
 	results = {"title": t, "rank": rank, "arcade_next": arcade_next}
+	if net_role == "host":
+		var slots := []
+		for f in rank:
+			slots.append(f.slot)
+		net_events.append(["results", t, slots])
 	for f in fighters:
 		if is_instance_valid(f) and f == winner:
 			f.victory()
@@ -621,6 +700,8 @@ func world_to_screen(p: Vector2) -> Vector2:
 
 func add_shake(a: float) -> void:
 	shake = maxf(shake, a)
+	if net_role == "host":
+		net_events.append(["shake", a])
 
 
 # ------------------------------------------------------------------ Schnittstelle für Kämpfer
@@ -776,6 +857,7 @@ func spawn_projectile(f, a: Dictionary) -> void:
 			p.col = f.col_accent
 			p.life = 1.0
 			p.max_hits = 4
+		p.set_meta("nid", _nid())
 		if count > 1:
 			if a.get("spread", false):
 				p.vy = (i - (count - 1) * 0.5) * 90.0
@@ -795,6 +877,7 @@ func spawn_trap(f, a: Dictionary) -> void:
 	p.dmg = float(a.get("dmg", 14.0)) * f.eff_power()
 	p.life = 12.0
 	p.position = clamp_item(f.position + Vector2(f.facing * 90.0, 0))
+	p.set_meta("nid", _nid())
 	world.add_child(p)
 	traps[f] = p
 	Game.play_sfx("item", -8.0, 0.6)
@@ -859,6 +942,7 @@ func super_fire(f, t: String) -> void:
 						p.position = clamp_item(o.position + Vector2(randf_range(-60, 60), randf_range(-20, 20)))
 						p.z = 700.0 + (k * 3 + j) * 140.0
 						p.life = 5.0
+						p.set_meta("nid", _nid())
 						world.add_child(p)
 					k += 1
 
@@ -934,6 +1018,7 @@ func spawn_item(k: String, pos: Vector2, from_sky := true) -> void:
 	if from_sky:
 		it.mode = "falling"
 		it.z = 700.0
+	it.set_meta("nid", _nid())
 	world.add_child(it)
 	items.append(it)
 
@@ -1103,3 +1188,318 @@ func _bot_log(delta: float) -> void:
 	if mode == "street":
 		s += "wave=%d mobs=%d cam=%d" % [wave_idx, fighters.size(), int(cam.position.x)]
 	print(s)
+
+
+
+# ------------------------------------------------------------------ Online: Host
+
+func _nid() -> int:
+	next_nid = (next_nid % 60000) + 1
+	return next_nid
+
+
+func net_event(ev: Array) -> void:
+	if net_role == "host":
+		net_events.append(ev)
+
+
+func _exit_tree() -> void:
+	if net_role == "host":
+		Game.sfx_hook = Callable()
+	Engine.time_scale = 1.0
+
+
+func _net_host(real: float) -> void:
+	for pk in Online.read_packets():
+		var data: PackedByteArray = pk[1]
+		if data.size() >= 13 and data[0] == 2:
+			_apply_input(int(pk[0]), data)
+	# Snapshot 30x pro Sekunde
+	snap_t += real
+	if snap_t >= 1.0 / 30.0 and not pid_fighter.is_empty():
+		snap_t = 0.0
+		var s := _net_snapshot()
+		for pid in pid_fighter:
+			Online.send_packet(s, pid, false)
+	if not net_events.is_empty():
+		var bytes := PackedByteArray([3])
+		bytes.append_array(var_to_bytes(net_events))
+		for pid in pid_fighter:
+			Online.send_packet(bytes, pid, true)
+		net_events.clear()
+	# Verbindungsabbrüche: Spieler wird zur CPU
+	for pid in pid_fighter.keys():
+		var f = pid_fighter[pid]
+		if Online.peer_alive(pid):
+			lost_t[pid] = 0.0
+			continue
+		lost_t[pid] = lost_t.get(pid, 0.0) + real
+		if lost_t[pid] > 4.0 and is_instance_valid(f) and f.brain == null:
+			var b = BrainScript.new()
+			b.setup(3)
+			f.brain = b
+			f.ctrl.device = "cpu"
+			pinfo(f).cpu = true
+			fx.popup(f.position + Vector2(0, -240), "VERBINDUNG WEG – CPU ÜBERNIMMT", Color(1, 0.6, 0.3), 24)
+			pid_fighter.erase(pid)
+
+
+func _apply_input(pid: int, data: PackedByteArray) -> void:
+	if not pid_fighter.has(pid):
+		return
+	var f = pid_fighter[pid]
+	if not is_instance_valid(f) or f.ctrl == null:
+		return
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	b.get_u8()
+	b.get_u16()
+	var mx := b.get_8() / 100.0
+	var my := b.get_8() / 100.0
+	var bits := b.get_u8()
+	var c = f.ctrl
+	c.net_move = Vector2(mx, my)
+	var keys := ["P", "K", "S", "J", "B", "G", "X", "pause"]
+	var last: Array = last_counts.get(pid, [0, 0, 0, 0, 0, 0, 0, 0])
+	var now := []
+	for i in 8:
+		c.net_held[keys[i]] = (bits & (1 << i)) != 0
+		var cnt := b.get_u8()
+		now.append(cnt)
+		if cnt != last[i] and keys[i] != "pause":
+			c.net_press[keys[i]] = 1
+	last_counts[pid] = now
+
+
+func _net_snapshot() -> PackedByteArray:
+	snap_seq = (snap_seq + 1) % 65536
+	var b := StreamPeerBuffer.new()
+	b.put_u8(1)
+	b.put_u16(snap_seq)
+	b.put_u8(maxi(PHASES.find(phase), 0))
+	b.put_16(clampi(int(time_left * 10.0), -1, 32000))
+	b.put_u8(clampi(int(screen_flash * 100.0), 0, 255))
+	b.put_u8(round_wins[0])
+	b.put_u8(round_wins[1])
+	b.put_u8(fighters.size())
+	for f in fighters:
+		f.net_write(b)
+		var info: Dictionary = pinfo(f)
+		b.put_u8(clampi(int(info.get("stocks", 0)), 0, 255))
+		b.put_u8(1 if info.get("out", false) else 0)
+	var its := []
+	for it in items:
+		if is_instance_valid(it) and it.has_meta("nid") and it.mode != "held":
+			its.append(it)
+	b.put_u8(mini(its.size(), 40))
+	for i in mini(its.size(), 40):
+		var it = its[i]
+		b.put_u16(it.get_meta("nid"))
+		b.put_u8(it.KINDS.keys().find(it.kind))
+		b.put_u8(IMODES.find(it.mode))
+		b.put_16(int(it.position.x * 2.0))
+		b.put_16(int(it.position.y * 2.0))
+		b.put_16(int(it.z * 2.0))
+	var prs := []
+	for n in world.get_children():
+		if n.get_script() == ProjScript and n.has_meta("nid") and not n.is_queued_for_deletion():
+			prs.append(n)
+	b.put_u8(mini(prs.size(), 60))
+	for i in mini(prs.size(), 60):
+		var p = prs[i]
+		b.put_u16(p.get_meta("nid"))
+		b.put_u8(maxi(PKINDS.find(p.kind), 0))
+		b.put_u8(maxi(PSHAPES.find(p.shape), 0))
+		b.put_16(clampi(int(p.position.x * 2.0), -32000, 32000))
+		b.put_16(clampi(int(p.position.y * 2.0), -32000, 32000))
+		b.put_16(clampi(int(p.z * 2.0), -32000, 32000))
+		b.put_8(p.dir)
+		b.put_u8(int(p.col.r8))
+		b.put_u8(int(p.col.g8))
+		b.put_u8(int(p.col.b8))
+		b.put_u8(clampi(int(p.life * 40.0), 0, 255))
+		b.put_u8(1 if p.armed <= 0.0 else 0)
+	return b.data_array
+
+
+# ------------------------------------------------------------------ Online: Client
+
+func _net_client(real: float) -> void:
+	# Eingaben an den Host (60x pro Sekunde, klein)
+	if client_ctrl:
+		client_ctrl.poll(real)
+		var b := StreamPeerBuffer.new()
+		_in_seq = (_in_seq + 1) % 65536
+		b.put_u8(2)
+		b.put_u16(_in_seq)
+		var m: Vector2 = client_ctrl.move if overlay == "" else Vector2.ZERO
+		b.put_8(clampi(int(m.x * 100.0), -100, 100))
+		b.put_8(clampi(int(m.y * 100.0), -100, 100))
+		var keys := ["P", "K", "S", "J", "B", "G", "X", "pause"]
+		var bits := 0
+		for i in 8:
+			if client_ctrl.is_held(keys[i]) and overlay == "":
+				bits |= 1 << i
+		b.put_u8(bits)
+		for i in 8:
+			b.put_u8(int(client_ctrl.press_count.get(keys[i], 0)) if overlay == "" else int(last_counts.get(i, 0)))
+		if overlay == "":
+			for i in 8:
+				last_counts[i] = int(client_ctrl.press_count.get(keys[i], 0))
+		Online.send_packet(b.data_array, 1, false)
+	for pk in Online.read_packets():
+		var data: PackedByteArray = pk[1]
+		if data.is_empty():
+			continue
+		if data[0] == 1:
+			_apply_snapshot(data)
+		elif data[0] == 3:
+			var evs = bytes_to_var(data.slice(1))
+			if evs is Array:
+				for e in evs:
+					_replay(e)
+	screen_flash = maxf(0.0, screen_flash - real)
+	shake = maxf(0.0, shake - real * 30.0)
+	# Host weg?
+	if Online.peer_alive(1):
+		host_lost = 0.0
+	else:
+		host_lost += real
+		if host_lost > 5.0:
+			host_lost = -999.0
+			hud.message("VERBINDUNG ZUM HOST WEG", "", 2.0)
+			get_tree().create_timer(2.0).timeout.connect(func(): _net_leave())
+
+
+func _apply_snapshot(data: PackedByteArray) -> void:
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	b.get_u8()
+	var seq := b.get_u16()
+	if last_seq >= 0 and ((seq - last_seq + 65536) % 65536) > 32768:
+		return
+	last_seq = seq
+	var ph: String = PHASES[clampi(b.get_u8(), 0, PHASES.size() - 1)]
+	if ph != "results":
+		phase = ph
+	time_left = b.get_16() / 10.0
+	screen_flash = maxf(screen_flash, b.get_u8() / 100.0)
+	round_wins = [b.get_u8(), b.get_u8()]
+	var n := b.get_u8()
+	for i in n:
+		var slot := b.get_u8()
+		var f = fighters[slot] if slot < fighters.size() else null
+		if f == null:
+			return
+		f.net_read(b)
+		var info: Dictionary = pinfo(f)
+		info.stocks = b.get_u8()
+		info.out = b.get_u8() == 1
+	# Items
+	var seen := {}
+	var ni := b.get_u8()
+	for i in ni:
+		var nid := b.get_u16()
+		var k := b.get_u8()
+		var md := b.get_u8()
+		var pos := Vector2(b.get_16() / 2.0, b.get_16() / 2.0)
+		var zz := b.get_16() / 2.0
+		seen[nid] = true
+		var it = net_items.get(nid)
+		if it == null or not is_instance_valid(it):
+			it = ItemScript.new()
+			it.world = self
+			it.puppet = true
+			it.setup(ItemScript.KINDS.keys()[k])
+			it.position = pos
+			world.add_child(it)
+			net_items[nid] = it
+		it.mode = IMODES[md]
+		it.position = it.position.lerp(pos, 0.6)
+		it.z = zz
+	for nid in net_items.keys():
+		if not seen.has(nid):
+			if is_instance_valid(net_items[nid]):
+				net_items[nid].queue_free()
+			net_items.erase(nid)
+	# Geschosse
+	seen = {}
+	var np := b.get_u8()
+	for i in np:
+		var nid := b.get_u16()
+		var kd: String = PKINDS[clampi(b.get_u8(), 0, PKINDS.size() - 1)]
+		var sh: String = PSHAPES[clampi(b.get_u8(), 0, PSHAPES.size() - 1)]
+		var pos := Vector2(b.get_16() / 2.0, b.get_16() / 2.0)
+		var zz := b.get_16() / 2.0
+		var dr := b.get_8()
+		var col := Color8(b.get_u8(), b.get_u8(), b.get_u8())
+		var lf := b.get_u8() / 40.0
+		var armed := b.get_u8() == 1
+		seen[nid] = true
+		var p = net_projs.get(nid)
+		if p == null or not is_instance_valid(p):
+			p = ProjScript.new()
+			p.world = self
+			p.puppet = true
+			p.position = pos
+			world.add_child(p)
+			net_projs[nid] = p
+		p.kind = kd
+		p.shape = sh
+		p.position = pos
+		p.z = zz
+		p.dir = dr
+		p.col = col
+		p.life = lf
+		p.armed = 0.0 if armed else 1.0
+	for nid in net_projs.keys():
+		if not seen.has(nid):
+			if is_instance_valid(net_projs[nid]):
+				net_projs[nid].queue_free()
+			net_projs.erase(nid)
+
+
+func _replay(e) -> void:
+	if not (e is Array) or e.is_empty():
+		return
+	match str(e[0]):
+		"fx":
+			fx.callv(str(e[1]), e[2])
+		"sfx":
+			Game.play_sfx(str(e[1]), float(e[2]), float(e[3]))
+		"shake":
+			shake = maxf(shake, float(e[1]))
+		"msg":
+			hud.message(str(e[1]), str(e[2]), float(e[3]))
+		"cutin":
+			var s := int(e[1])
+			if s < fighters.size():
+				hud.cutin(fighters[s], str(e[2]))
+		"combo":
+			var s := int(e[1])
+			if s < fighters.size():
+				hud.add_combo(fighters[s], float(e[2]))
+		"results":
+			var rank := []
+			for s in e[2]:
+				if int(s) < fighters.size():
+					rank.append(fighters[int(s)])
+			results = {"title": str(e[1]), "rank": rank}
+			phase = "results"
+			overlay = "results"
+			pause_sel = 0
+			phase_t = 0.0
+
+
+func _on_back_to_room() -> void:
+	Engine.time_scale = 1.0
+	Game.goto("online")
+
+
+func _net_leave() -> void:
+	Engine.time_scale = 1.0
+	if net_role == "host":
+		Online.host_back()
+	else:
+		Online.leave()
+		Game.goto("online")

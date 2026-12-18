@@ -4,9 +4,12 @@ extends Node2D
 const WORDS := ["BAM!", "ZACK!", "POW!", "KRACH!", "WUMMS!", "BOING!", "PENG!"]
 
 var items: Array = []
+var hook := Callable()   # Online: Host schickt Effekte an die Clients
 
 
 func spark(pos: Vector2, heavy: bool, col := Color(1, 0.95, 0.4), word := true) -> void:
+	if hook.is_valid():
+		hook.call("spark", [pos, heavy, col, word])
 	items.append({"k": "spark", "p": pos, "t": 0.0, "life": 0.24 if heavy else 0.16, "heavy": heavy, "r": randf() * TAU, "c": col})
 	if heavy and word and randf() < 0.55:
 		items.append({"k": "word", "p": pos + Vector2(randf_range(-30, 30), -40), "t": 0.0, "life": 0.55, "s": WORDS[randi() % WORDS.size()],
@@ -14,34 +17,51 @@ func spark(pos: Vector2, heavy: bool, col := Color(1, 0.95, 0.4), word := true) 
 
 
 func block_spark(pos: Vector2) -> void:
+	if hook.is_valid():
+		hook.call("block_spark", [pos])
 	items.append({"k": "block", "p": pos, "t": 0.0, "life": 0.18})
 
 
 func dust(pos: Vector2, n := 6) -> void:
+	if hook.is_valid():
+		hook.call("dust", [pos, n])
 	for i in n:
 		items.append({"k": "dust", "p": pos + Vector2(randf_range(-30, 30), 0), "v": Vector2(randf_range(-90, 90), randf_range(-60, -15)), "t": 0.0, "life": 0.45})
 
 
 func debris(pos: Vector2, col: Color) -> void:
+	if hook.is_valid():
+		hook.call("debris", [pos, col])
 	for i in 8:
 		items.append({"k": "bit", "p": pos, "v": Vector2(randf_range(-260, 260), randf_range(-420, -160)), "t": 0.0, "life": 0.8, "c": col})
 
 
 func ring(pos: Vector2, col: Color, radius := 120.0) -> void:
+	if hook.is_valid():
+		hook.call("ring", [pos, col, radius])
 	items.append({"k": "ring", "p": pos, "t": 0.0, "life": 0.4, "c": col, "r": radius})
 
 
 func flash(pos: Vector2, strength := 1.0) -> void:
+	if hook.is_valid():
+		hook.call("flash", [pos, strength])
 	items.append({"k": "flash", "p": pos, "t": 0.0, "life": 0.35, "s": strength})
 
 
 func explosion(pos: Vector2) -> void:
+	if hook.is_valid():
+		hook.call("explosion", [pos])
 	items.append({"k": "boom", "p": pos, "t": 0.0, "life": 0.55})
+	var h := hook
+	hook = Callable()
 	dust(pos, 10)
 	debris(pos + Vector2(0, -30), Color(0.3, 0.3, 0.32))
+	hook = h
 
 
 func popup(pos: Vector2, s: String, col: Color, size := 34) -> void:
+	if hook.is_valid():
+		hook.call("popup", [pos, s, col, size])
 	items.append({"k": "text", "p": pos, "t": 0.0, "life": 0.95, "s": s, "c": col, "size": size})
 
 

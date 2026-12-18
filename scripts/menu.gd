@@ -3,6 +3,7 @@ extends Node2D
 
 const MODES := [
 	{"id": "brawl", "name": "BRAWL", "desc": "Jeder gegen jeden · bis zu 8 Spieler und CPUs"},
+	{"id": "online", "name": "ONLINE", "desc": "Räume erstellen oder beitreten · bis zu 8 Spieler übers Internet · CPUs auffüllen"},
 	{"id": "team", "name": "TEAM-BRAWL", "desc": "Teams gegeneinander · bis zu 8 Spieler"},
 	{"id": "arcade", "name": "ARCADE", "desc": "1 gegen 1 im Tekken-Stil · Runden · Leiter bis zum Boss"},
 	{"id": "street", "name": "STRASSEN-MODUS", "desc": "Koop bis 4 · Gegnerwellen auf der Straße · Endboss"},
@@ -97,7 +98,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_change(i, 1)
 		return
 	for i in MODES.size():
-		if Rect2(80, 170 + i * 82, 520, 70).has_point(p):
+		if Rect2(80, 160 + i * 72, 520, 62).has_point(p):
 			if sel == i:
 				_pick(i)
 			else:
@@ -111,6 +112,9 @@ func _pick(i: int) -> void:
 	if id == "settings":
 		in_settings = true
 		ssel = 0
+		return
+	if id == "online":
+		Game.goto("online")
 		return
 	Game.match = {"mode": id, "players": [], "stage": Game.settings.stage}
 	Game.goto("select")
@@ -131,11 +135,11 @@ func _draw() -> void:
 		Game.text(self, Vector2(0, Game.H - 24), "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück", 24, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
 		return
 	for i in MODES.size():
-		var r := Rect2(80, 170 + i * 82, 520, 70)
+		var r := Rect2(80, 160 + i * 72, 520, 62)
 		var on := i == sel
 		var x := r.position.x + (18.0 if on else 0.0)
 		Game.rrect(self, Rect2(x, r.position.y, r.size.x, r.size.y), Color(1, 0.55, 0.15, 0.97) if on else Color(0.04, 0.05, 0.2, 0.85), 16)
-		Game.text(self, Vector2(x + 26, r.position.y + 50), MODES[i].name, 44, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		Game.text(self, Vector2(x + 26, r.position.y + 46), MODES[i].name, 40, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
 	# Infobox rechts
 	var info := Rect2(660, 170, 560, 480)
 	Game.rrect(self, info, Color(0.03, 0.03, 0.15, 0.75), 20)

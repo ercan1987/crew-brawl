@@ -26,6 +26,7 @@ var mode := "ground"   # falling, ground, held, flying
 var thrower = null
 var uses := 8
 var t := 0.0
+var puppet := false   # Online-Client: nur anzeigen
 var life := 16.0
 var spin := 0.0
 var hit_done: Array = []
@@ -41,6 +42,10 @@ func setup(k: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if puppet:
+		t += delta
+		queue_redraw()
+		return
 	if world and world.hitstop > 0.0:
 		return
 	t += delta

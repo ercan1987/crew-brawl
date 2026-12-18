@@ -32,6 +32,7 @@ var arcade := {"ladder": [], "round": 0, "wins": 0}
 
 var touch_state := {"move": Vector2.ZERO, "P": false, "K": false, "S": false, "J": false, "B": false, "G": false, "pause": false}
 var menu_ctrl
+var sfx_hook := Callable()   # Online: Host schickt Sounds an die Clients
 
 var _sfx := {}
 var _players: Array = []
@@ -102,6 +103,8 @@ func device_label(dev: String) -> String:
 
 
 func play_sfx(sfx_name: String, volume_db := 0.0, pitch := 1.0) -> void:
+	if sfx_hook.is_valid():
+		sfx_hook.call(sfx_name, volume_db, pitch)
 	if not _sfx.has(sfx_name) or _sfx[sfx_name] == null:
 		return
 	var player: AudioStreamPlayer = null

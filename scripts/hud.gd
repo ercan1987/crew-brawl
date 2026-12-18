@@ -27,6 +27,8 @@ func _ready() -> void:
 
 
 func message(m: String, sub := "", dur := 1.4) -> void:
+	if arena and arena.net_role == "host":
+		arena.net_event(["msg", m, sub, dur])
 	msg = m
 	msg_sub = sub
 	msg_t = dur
@@ -34,12 +36,16 @@ func message(m: String, sub := "", dur := 1.4) -> void:
 
 
 func cutin(f, n: String) -> void:
+	if arena and arena.net_role == "host":
+		arena.net_event(["cutin", f.slot, n])
 	cutin_f = f
 	cutin_name = n
 	cutin_t = 1.0
 
 
 func add_combo(f, dmg: float) -> void:
+	if arena and arena.net_role == "host":
+		arena.net_event(["combo", f.slot, dmg])
 	var c: Dictionary = combos.get(f, {"n": 0, "t": 0.0, "dmg": 0.0})
 	if c.t <= 0.0:
 		c.n = 0

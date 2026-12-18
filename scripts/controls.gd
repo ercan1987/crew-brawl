@@ -16,6 +16,11 @@ var dir_just := Vector2i.ZERO      # Richtung frisch gedrückt (für Ausweichen)
 var double_x := 0                  # Doppeltipp links/rechts in diesem Frame
 var cpu_move := Vector2.ZERO
 var cpu_held := {}
+# Online: Eingaben eines entfernten Spielers (beim Host) bzw. Zähler für gedrückte Tasten (beim Client)
+var net_move := Vector2.ZERO
+var net_held := {}
+var net_press := {}
+var press_count := {}
 var t := 0.0
 var _press_t := {}
 var _prev_dir := Vector2i.ZERO
@@ -92,6 +97,28 @@ func _read() -> Array:
 		"cpu":
 			m = cpu_move
 			h = cpu_held.duplicate()
+		"net":
+			m = net_move
+			h = net_held.duplicate()
+		"local":
+			# Online: Tastatur, alle Gamepads und Touch zusammen
+			m = _vec([KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT], [KEY_W, KEY_UP], [KEY_S, KEY_DOWN])
+			h = {"P": _k([KEY_J, KEY_F]), "K": _k([KEY_K, KEY_G]), "J": _k([KEY_L, KEY_SPACE]), "S": _k([KEY_U, KEY_H]),
+				"B": _k([KEY_I, KEY_SHIFT, KEY_R]), "G": _k([KEY_O, KEY_T]), "X": _k([KEY_P, KEY_V]), "pause": _k([KEY_ESCAPE])}
+			for j in Input.get_connected_joypads():
+				var pv := _pad_vec(j)
+				if pv.length() > m.length():
+					m = pv
+				var pb := _pad_btns(j)
+				for b in pb:
+					if pb[b]:
+						h[b] = true
+			var ts: Dictionary = Game.touch_state
+			if ts.move.length() > m.length():
+				m = ts.move
+			for b in BTNS:
+				if ts.get(b, false) == true:
+					h[b] = true
 		_:
 			if device.begins_with("pad:"):
 				var j := int(device.substr(4))
@@ -113,9 +140,17 @@ func poll(delta: float) -> void:
 		if now and not held.get(b, false):
 			buf[b] = BUFFER
 			_press_t[b] = t
+			press_count[b] = (int(press_count.get(b, 0)) + 1) % 256
 		elif buf.has(b):
 			buf[b] -= delta
 		held[b] = now
+	# Online: Tastendrücke, die zwischen zwei Paketen passiert sind
+	if device == "net":
+		for b in net_press:
+			if net_press[b] > 0:
+				buf[b] = BUFFER
+				_press_t[b] = t
+		net_press.clear()
 	# Kombinationen
 	if buf.get("P", 0.0) > 0.0 and buf.get("K", 0.0) > 0.0 and absf(_press_t.get("P", -9.0) - _press_t.get("K", -9.0)) < CHORD:
 		buf["P"] = 0.0

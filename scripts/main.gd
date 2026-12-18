@@ -7,6 +7,7 @@ const SCREENS := {
 	"select": "res://scripts/char_select.gd",
 	"vs": "res://scripts/vs_screen.gd",
 	"arena": "res://scripts/arena.gd",
+	"online": "res://scripts/online_menu.gd",
 }
 
 var current: Node = null
@@ -26,6 +27,9 @@ func _ready() -> void:
 					args.append("--" + part)
 	_args = args
 	# Testmodi: --brawl8, --arcade, --street, --training (nur für automatische Tests)
+	if "--online" in args:
+		goto("online")
+		return
 	for a in args:
 		if a in ["--brawl8", "--arcade", "--street", "--training", "--team"]:
 			_test_match(a)
