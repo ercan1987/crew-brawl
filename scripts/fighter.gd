@@ -111,6 +111,27 @@ var air_used := false
 var stats := {"dmg": 0.0, "kos": 0, "falls": 0}
 var hp_shown := 120.0
 var pending_super := false
+var sq := Vector2.ONE        # Squash & Stretch
+const THIGH := 34.0
+const SHIN := 32.0
+const TORSO := 50.0
+const UPPER := 27.0
+const FORE := 24.0
+var b_h := 1.0
+var b_w := 1.0
+var b_belly := 0.0
+var b_sh := 1.0
+var b_head := 1.0
+var top_type := "tee"
+var pattern := ""
+var print_icon := ""
+var col_inner := Color.WHITE
+var pants_type := "jeans"
+var shoe_type := "sneaker"
+var acc: Array = []
+var prop := ""
+var stance := "casual"
+var victory_pose := "fistpump"
 var hitlag := 0.0           # Treffer-Stopp nur für diesen Kämpfer (wie Smash)
 var face_target = null
 
@@ -146,6 +167,26 @@ func setup(char_index: int, opts := {}) -> void:
 	col_accent = Game.color(data, "accent", "#ffaa33")
 	long_sleeves = data.get("sleeves", "short") == "long"
 	stripes = data.get("id", "") == "UR"
+	if col_shirt.get_luminance() < 0.12:
+		col_shirt = col_shirt.lerp(col_accent, 0.16).lightened(0.05)
+	if col_pants.get_luminance() < 0.1:
+		col_pants = col_pants.lightened(0.08)
+	var lk: Dictionary = data.get("look", {})
+	b_h = float(lk.get("h", 1.0))
+	b_w = float(lk.get("w", 1.0)) * 1.28   # Chibi: kräftigere Körper
+	b_belly = float(lk.get("belly", 0.0))
+	b_sh = float(lk.get("sh", 1.0))
+	b_head = float(lk.get("head", 1.0))
+	top_type = lk.get("top", "tee")
+	pattern = lk.get("pattern", "")
+	print_icon = lk.get("print", "")
+	col_inner = Color.html(lk.get("inner", "")) if str(lk.get("inner", "")) != "" else col_shirt.lightened(0.3)
+	pants_type = lk.get("pants_type", "jeans")
+	shoe_type = lk.get("shoe_type", "sneaker")
+	acc = lk.get("acc", [])
+	prop = lk.get("prop", "")
+	stance = lk.get("stance", "casual")
+	victory_pose = lk.get("victory", "fistpump")
 	max_hp = opts.get("hp", 120.0)
 	hp = max_hp
 	hp_shown = hp
@@ -225,6 +266,7 @@ func _process(delta: float) -> void:
 	flash_t = maxf(0.0, flash_t - delta)
 	buff_t = maxf(0.0, buff_t - delta)
 	hp_shown = move_toward(hp_shown, hp, delta * 60.0)
+	sq = sq.lerp(Vector2.ONE, 1.0 - exp(-delta * 11.0))
 	if giant_t > 0.0:
 		giant_t -= delta
 		size_scale = lerpf(size_scale, base_scale * 1.6, delta * 6.0)
@@ -284,6 +326,7 @@ func _physics(delta: float) -> void:
 
 
 func _on_land() -> void:
+	sq = Vector2(1.2, 0.82) if state != S.KNOCKDOWN else Vector2(1.3, 0.72)
 	match state:
 		S.AIR:
 			_set_state(S.IDLE)
@@ -394,6 +437,9 @@ func _control(delta: float) -> void:
 			if c.double_x != 0 and running:
 				# Antritt wie der Dash in Smash: sofort fast volle Geschwindigkeit
 				vel.x = signf(inp.x) * spd * 0.9
+				if world and not preview:
+					world.fx.speed_ring(position, col_accent)
+					world.fx.dust(position, 3)
 			var acc := 3600.0 if tv.length() > 1.0 else 4200.0
 			if signf(tv.x) != signf(vel.x) and absf(vel.x) > 150.0:
 				acc *= 1.5
@@ -556,6 +602,7 @@ func _jump(inp: Vector2) -> void:
 	_set_state(S.AIR)
 	vz = 820.0
 	z = 0.5
+	sq = Vector2(0.84, 1.18)
 	vel.x = inp.x * 330.0 * eff_speed() * (1.35 if running else 1.0)
 	air_used = false
 	Game.play_sfx("jump", -9.0)
@@ -720,6 +767,7 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 	if attacker and attacker is Fighter:
 		attacker.stats.dmg += dmg
 	flash_t = 0.12
+	sq = Vector2(1.16, 0.86) if info.get("heavy", false) or counter else Vector2(1.09, 0.92)
 	facing = -dir
 	if held_item and is_instance_valid(held_item) and info.get("heavy", false):
 		world.drop_item(self, held_item)
@@ -1138,6 +1186,7 @@ func _target_pose() -> Dictionary:
 			p.bob = 3.0 + sin(tt * 4.5 + slot) * 2.5
 			p.fk = 24.0 + sin(tt * 4.5) * 4.0
 			p.bk = 24.0 + sin(tt * 4.5) * 4.0
+			_stance_idle(p, tt + slot * 0.37)
 		S.WALK:
 			var s := sin(walk_phase)
 			var c := cos(walk_phase)
@@ -1152,6 +1201,8 @@ func _target_pose() -> Dictionary:
 			p.bs = 15.0 + (34.0 if running else 8.0) * s
 			p.bob = absf(c) * (6.0 if running else 4.0)
 			p.lean = 24.0 if running else (0.0 if back else 10.0)
+			if not running:
+				_stance_walk(p, s)
 		S.BLOCK, S.BLOCKSTUN:
 			p.fs = 60.0; p.fe = 140.0; p.bs = 50.0; p.be = 140.0; p.lean = -2.0; p.head = 6.0
 			p.fh = 18.0; p.fk = 30.0; p.bh = -20.0; p.bk = 30.0; p.bob = 6.0
@@ -1189,10 +1240,85 @@ func _target_pose() -> Dictionary:
 			p.rot = -90.0 * (1.0 - clampf(st / 0.25, 0.0, 1.0))
 			p.fh = 70.0; p.fk = 100.0; p.bh = 20.0; p.bk = 90.0
 		S.VICTORY:
-			p.fs = 170.0; p.fe = 10.0; p.bs = 160.0; p.be = 20.0; p.lean = 0.0
-			p.head = -8.0 + sin(tt * 8.0) * 6.0
-			p.bob = absf(sin(tt * 8.0)) * -8.0
+			_victory_pose(p, tt)
 	return p
+
+
+## Eigene Grundhaltung je Kämpfer
+func _stance_idle(p: Dictionary, tt: float) -> void:
+	match stance:
+		"boxer":
+			var b := absf(sin(tt * 7.0))
+			p.fs = 62.0; p.fe = 128.0; p.bs = 52.0; p.be = 132.0; p.lean = 9.0
+			p.bob = 2.0 + b * 7.0; p.fh = 16.0; p.bh = -18.0; p.fk = 26.0 + b * 10.0; p.bk = 26.0 + b * 10.0
+		"brawler":
+			p.fs = 38.0; p.fe = 60.0; p.bs = 26.0; p.be = 70.0; p.lean = 13.0
+			p.fh = 24.0; p.bh = -24.0; p.fk = 30.0; p.bk = 30.0; p.bob = 7.0 + sin(tt * 3.5) * 2.0
+			p.head = 6.0
+		"karate":
+			p.fs = 78.0; p.fe = 25.0; p.bs = 12.0; p.be = 118.0; p.lean = 4.0
+			p.fh = 34.0; p.fk = 34.0; p.bh = -34.0; p.bk = 34.0; p.bob = 12.0 + sin(tt * 3.0) * 1.5
+		"casual":
+			p.fs = 12.0 + sin(tt * 1.7) * 4.0; p.fe = 14.0; p.bs = 6.0; p.be = 12.0; p.lean = 2.0
+			p.head = -4.0 + sin(tt * 1.3) * 5.0; p.fh = 8.0; p.bh = -8.0; p.fk = 8.0; p.bk = 10.0; p.bob = 1.0 + sin(tt * 2.2) * 1.5
+		"nerd":
+			var k := fmod(tt, 4.0) < 1.2
+			p.fs = 48.0 if k else 30.0; p.fe = 125.0 if k else 90.0; p.bs = 10.0; p.be = 40.0
+			p.lean = 4.0; p.head = 8.0 if k else 0.0; p.fh = 8.0; p.bh = -8.0; p.fk = 12.0; p.bk = 12.0; p.bob = 1.0
+		"boss":
+			p.fs = -22.0; p.fe = 42.0; p.bs = -28.0; p.be = 40.0; p.lean = -5.0; p.head = -6.0
+			p.fh = 6.0; p.bh = -6.0; p.fk = 6.0; p.bk = 6.0; p.bob = 0.5 + sin(tt * 1.8) * 1.0
+		"dancer":
+			var w := sin(tt * 6.0)
+			p.lean = w * 9.0; p.head = -w * 8.0; p.fs = 40.0 + w * 40.0; p.fe = 70.0; p.bs = 40.0 - w * 40.0; p.be = 70.0
+			p.fh = 12.0 + w * 8.0; p.bh = -12.0 + w * 8.0; p.bob = 3.0 + absf(w) * 6.0
+		"tank":
+			p.fs = 32.0; p.fe = 30.0; p.bs = 28.0; p.be = 34.0; p.lean = 5.0
+			p.fh = 22.0; p.bh = -22.0; p.fk = 22.0; p.bk = 22.0; p.bob = 5.0 + sin(tt * 2.5) * 3.0
+
+
+func _stance_walk(p: Dictionary, s: float) -> void:
+	match stance:
+		"boxer":
+			p.fs = 60.0 + s * 6.0; p.fe = 125.0; p.bs = 50.0 - s * 6.0; p.be = 130.0
+		"boss":
+			p.fs = -22.0; p.fe = 42.0; p.bs = -28.0; p.be = 40.0; p.lean = 2.0
+		"casual":
+			p.fs = 10.0 - s * 16.0; p.fe = 20.0; p.bs = 10.0 + s * 16.0; p.be = 20.0; p.lean = 4.0
+		"karate":
+			p.fs = 70.0; p.fe = 30.0; p.bs = 15.0; p.be = 110.0
+		"tank":
+			p.fs = 34.0 - s * 18.0; p.fe = 30.0; p.bs = 30.0 + s * 18.0; p.be = 34.0; p.lean = 8.0
+
+
+func _victory_pose(p: Dictionary, tt: float) -> void:
+	var b := absf(sin(tt * 8.0))
+	match victory_pose:
+		"fistpump":
+			p.fs = 100.0; p.fe = 55.0 + b * 25.0; p.bs = 30.0; p.be = 120.0; p.lean = -4.0; p.bob = -b * 10.0
+		"flex":
+			p.fs = 100.0; p.fe = 120.0 + b * 10.0; p.bs = 100.0; p.be = 120.0 + b * 10.0; p.lean = -6.0; p.fh = 22.0; p.bh = -22.0; p.fk = 22.0; p.bk = 22.0; p.bob = 6.0
+		"crossarms":
+			p.fs = 58.0; p.fe = 150.0; p.bs = 62.0; p.be = 150.0; p.lean = -7.0; p.head = -10.0 + sin(tt * 2.0) * 3.0; p.fh = 8.0; p.bh = -8.0
+		"wave":
+			p.fs = 110.0; p.fe = 45.0 + sin(tt * 10.0) * 25.0; p.bs = 6.0; p.be = 20.0; p.lean = -2.0; p.head = sin(tt * 3.0) * 6.0
+		"dance":
+			var w := sin(tt * 7.0)
+			p.lean = w * 14.0; p.head = -w * 12.0; p.fs = 112.0 + w * 18.0; p.fe = 35.0; p.bs = 112.0 - w * 18.0; p.be = 35.0
+			p.fh = 18.0 + w * 14.0; p.bh = -18.0 + w * 14.0; p.bob = absf(w) * -10.0
+		"point":
+			p.fs = 122.0; p.fe = 0.0; p.bs = 20.0; p.be = 90.0; p.lean = 4.0; p.head = -6.0; p.fh = 20.0; p.bh = -20.0; p.bob = -b * 4.0
+		"bow":
+			var k := clampf(sin(tt * 2.0) * 1.4, 0.0, 1.0)
+			p.lean = 6.0 + k * 38.0; p.head = k * 18.0; p.fs = 10.0; p.fe = 10.0; p.bs = -10.0; p.be = 10.0
+		"peace":
+			p.fs = 105.0; p.fe = 60.0; p.bs = -20.0; p.be = 40.0; p.lean = -3.0; p.head = 8.0 + sin(tt * 3.0) * 4.0; p.bob = -b * 5.0
+		"thumbs":
+			p.fs = 90.0; p.fe = 80.0; p.bs = 15.0; p.be = 30.0; p.lean = -3.0; p.head = sin(tt * 4.0) * 6.0
+		_:
+			p.fs = 118.0; p.fe = 40.0; p.bs = 118.0; p.be = 40.0; p.lean = 0.0
+			p.head = -8.0 + sin(tt * 8.0) * 6.0
+			p.bob = -b * 8.0
 
 
 func _attack_pose(p: Dictionary) -> void:
@@ -1296,8 +1422,11 @@ func _update_modulate() -> void:
 
 
 # ------------------------------------------------------------------ Zeichnen
+## Chibi-Comic-Figur: großer Foto-Kopf, Körperform, Outfit, Accessoires und Requisit aus data.look
 
 var _tint := Color.WHITE
+var _detail := true
+const HEAD_FACE := 84.0
 
 
 static func _limb(a: Vector2, ang_deg: float, length: float) -> Vector2:
@@ -1311,74 +1440,120 @@ func _c(c: Color) -> Color:
 
 func _seg(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	var o := _c(INK)
-	FD.line(self, a, b, o, w + 5.0)
-	FD.circle(self, a, (w + 5.0) * 0.5, o)
-	FD.circle(self, b, (w + 5.0) * 0.5, o)
-	var cc := _c(col)
-	FD.line(self, a, b, cc, w)
-	FD.circle(self, a, w * 0.5, cc)
-	FD.circle(self, b, w * 0.5, cc)
-	# Cel-Schatten auf einer Seite
+	FD.capsule(self, a, b, o, w + 5.0)
+	FD.capsule(self, a, b, _c(col), w)
+	if not _detail:
+		return
 	var d := (b - a)
 	if d.length() > 1.0:
-		var n := Vector2(-d.y, d.x).normalized() * (w * 0.22)
-		FD.line(self, a + n, b + n, _c(col.darkened(0.28)), w * 0.4)
+		var n := Vector2(-d.y, d.x).normalized() * (w * 0.24)
+		FD.line(self, a + n, b + n, _c(col.darkened(0.3)), w * 0.38)
+		# Randlicht in der Signaturfarbe
+		FD.line(self, a - n * 1.25, b - n * 1.25, _c(Color(col.lerp(col_accent, 0.55).lightened(0.25), 0.75)), w * 0.16)
 
 
-func _ellipse(c: Vector2, r: Vector2, col: Color, rot := 0.0, _seg := 18) -> void:
+func _ellipse(c: Vector2, r: Vector2, col: Color, rot := 0.0, _seg_n := 18) -> void:
 	FD.ellipse(self, c, r, _c(col), rot)
 
 
-func _leg(hip: Vector2, h: float, k: float, col: Color, shoe_col: Color) -> void:
-	var knee := _limb(hip, h, 41.0)
-	var foot := _limb(knee, h - k, 41.0)
-	_seg(hip, knee, 23.0, col)
-	_seg(knee, foot, 19.0, col.darkened(0.06))
+func _leg(hip: Vector2, h: float, k: float, col: Color, shoe_col: Color, near: bool) -> void:
+	var knee := _limb(hip, h, THIGH * b_h)
+	var foot := _limb(knee, h - k, SHIN * b_h)
+	var tw := 21.0 * b_w
+	_seg(hip, knee, tw, col)
+	var shin_col := col.darkened(0.06)
+	if pants_type == "shorts":
+		shin_col = col_skin if near else col_skin.darkened(0.12)
+	_seg(knee, foot, 17.0 * b_w, shin_col)
 	var shin_dir := (foot - knee).normalized()
+	if _detail:
+		match pants_type:
+			"jeans":
+				FD.line(self, hip.lerp(knee, 0.15), foot - shin_dir * 6.0, _c(Color(col.lightened(0.35), 0.5)), 1.6)
+			"suit":
+				FD.line(self, hip.lerp(knee, 0.1), foot - shin_dir * 6.0, _c(Color(col.lightened(0.25), 0.6)), 1.4)
+			"cargo":
+				var mid := hip.lerp(knee, 0.55)
+				FD.ellipse(self, mid + Vector2(0, 2), Vector2(7.0 * b_w, 6.0), _c(col.darkened(0.25)))
+			"jogger":
+				FD.circle(self, foot - shin_dir * 7.0, 9.5 * b_w, _c(col.darkened(0.3)))
 	var fwd := Vector2(shin_dir.y, -shin_dir.x)
 	if fwd.x < 0.0:
 		fwd = -fwd
 	var rot := fwd.angle()
-	_ellipse(foot + fwd * 8.0, Vector2(18.0, 11.0), INK, rot)
-	_ellipse(foot + fwd * 8.0, Vector2(15.0, 8.0), shoe_col, rot)
-	_ellipse(foot + fwd * 11.0 + Vector2(0, -2), Vector2(7.0, 3.0), shoe_col.lightened(0.3), rot)
+	match shoe_type:
+		"boot":
+			_ellipse(foot + fwd * 7.0, Vector2(18.0, 12.0), INK, rot)
+			_ellipse(foot + fwd * 7.0, Vector2(15.0, 9.0), shoe_col, rot)
+			FD.circle(self, foot - shin_dir * 3.0, 10.0 * b_w, _c(shoe_col))
+			_ellipse(foot + fwd * 10.0 + Vector2(0, -3), Vector2(6.0, 2.5), shoe_col.lightened(0.25), rot)
+		"dress":
+			_ellipse(foot + fwd * 8.0, Vector2(17.0, 9.0), INK, rot)
+			_ellipse(foot + fwd * 8.0, Vector2(14.5, 6.5), shoe_col, rot)
+			_ellipse(foot + fwd * 12.0 + Vector2(0, -2), Vector2(5.0, 2.0), Color(1, 1, 1, 0.45), rot)
+		_:
+			_ellipse(foot + fwd * 8.0, Vector2(18.5, 11.5), INK, rot)
+			_ellipse(foot + fwd * 8.0, Vector2(15.5, 8.5), shoe_col, rot)
+			_ellipse(foot + fwd * 8.0 + shin_dir * 5.0, Vector2(15.0, 3.0), Color(0.97, 0.97, 0.97), rot)
+			if _detail:
+				_ellipse(foot + fwd * 6.0 - shin_dir * 1.0, Vector2(7.0, 2.2), col_accent, rot)
 
 
 func _arm(sh: Vector2, s: float, e: float, near: bool) -> Vector2:
-	var elbow := _limb(sh, s, 32.0)
-	var hand := _limb(elbow, s + e, 29.0)
+	var elbow := _limb(sh, s, UPPER * b_h)
+	var hand := _limb(elbow, s + e, FORE * b_h)
 	var shirt := col_shirt if near else col_shirt.darkened(0.18)
+	if top_type in ["jacket", "blazer", "cardigan"] or top_type == "vest":
+		shirt = (col_shirt if top_type != "vest" else col_inner) if near else (col_shirt if top_type != "vest" else col_inner).darkened(0.18)
 	var skin := col_skin if near else col_skin.darkened(0.14)
-	_seg(sh, elbow, 18.0, shirt)
-	_seg(elbow, hand, 15.0, shirt if long_sleeves else skin)
+	_seg(sh, elbow, 16.0 * b_w, shirt)
+	_seg(elbow, hand, 14.0 * b_w, shirt if long_sleeves else skin)
 	if long_sleeves:
-		FD.circle(self, hand - (hand - elbow).normalized() * 4.0, 8.0, _c(shirt.darkened(0.25)))
-	FD.circle(self, hand, 13.0, _c(INK))
-	FD.circle(self, hand, 10.5, _c(skin))
-	FD.circle(self, hand + Vector2(-3, -3), 4.0, _c(skin.lightened(0.25)))
+		FD.circle(self, hand - (hand - elbow).normalized() * 5.0, 8.5 * b_w, _c(shirt.darkened(0.3)))
+	var hr := 11.5 * sqrt(b_w)
+	FD.circle(self, hand, hr + 2.5, _c(INK))
+	FD.circle(self, hand, hr, _c(skin))
+	FD.circle(self, hand + Vector2(-3, -3), hr * 0.38, _c(skin.lightened(0.25)))
+	if near and _detail and "watch" in acc:
+		var wp := hand - (hand - elbow).normalized() * 11.0
+		FD.circle(self, wp, 6.0, _c(INK))
+		FD.circle(self, wp, 4.2, _c(Color(0.85, 0.87, 0.9)))
 	return hand
 
 
 func _leg_height(h: float, k: float) -> float:
-	return 41.0 * cos(deg_to_rad(h)) + 41.0 * cos(deg_to_rad(h - k))
+	return THIGH * b_h * cos(deg_to_rad(h)) + SHIN * b_h * cos(deg_to_rad(h - k))
 
 
 func _draw() -> void:
 	if pose.is_empty():
 		return
-	# Schatten
+	var tt := Time.get_ticks_msec() / 1000.0
+	# Schatten + Ring in der Signaturfarbe (wie die Spielerfarbe in Smash)
 	if state != S.FALLING:
 		var sh_scale := clampf(1.0 - z / 500.0, 0.4, 1.0)
 		_tint = Color.WHITE
-		_ellipse(Vector2.ZERO, Vector2(48.0, 13.0) * size_scale * sh_scale, Color(0, 0, 0, 0.35))
-	var tt := Time.get_ticks_msec() / 1000.0
+		_ellipse(Vector2.ZERO, Vector2(50.0, 14.0) * size_scale * sh_scale * b_w, Color(0, 0, 0, 0.38))
+		if not preview:
+			FD.xf3(self, Vector2.ZERO, 0.0, Vector2(1.0, 0.27))
+			FD.arc(self, Vector2.ZERO, 46.0 * size_scale * sh_scale * b_w, 0, TAU, 26, Color(col_accent, 0.55), 4.0)
+			FD.xf(self, Transform2D.IDENTITY)
+	# Speedlines bei hoher Geschwindigkeit
+	var spd := vel.length()
+	if (spd > 470.0 and state in [S.WALK, S.KNOCKDOWN, S.ATTACK, S.DODGE]) or state == S.FALLING:
+		var back := -vel.normalized() if spd > 1.0 else Vector2(-facing, 0)
+		for i in 5:
+			var oy := -40.0 - i * 34.0 * size_scale - z
+			var l := 40.0 + fmod(tt * 900.0 + i * 37.0, 70.0)
+			var p0 := Vector2(back.x * 30.0, oy) + Vector2(0, sin(i * 2.1) * 8.0)
+			FD.line(self, p0, p0 + back * l, Color(1, 1, 1, 0.45), 3.0)
 	# Auren
 	if raging() and not dying:
-		FD.arc(self, Vector2(0, -100.0 * size_scale - z), 84.0 * size_scale + sin(tt * 12.0) * 4.0, 0, TAU, 28, Color(1, 0.2, 0.15, 0.35), 6.0)
+		FD.arc(self, Vector2(0, -110.0 * size_scale - z), 92.0 * size_scale + sin(tt * 12.0) * 4.0, 0, TAU, 28, Color(1, 0.2, 0.15, 0.35), 6.0)
 	if buff_t > 0.0:
-		FD.arc(self, Vector2(0, -100.0 * size_scale - z), 92.0 * size_scale + sin(tt * 9.0) * 5.0, 0, TAU, 28, Color(col_accent, 0.5), 5.0)
+		FD.arc(self, Vector2(0, -110.0 * size_scale - z), 100.0 * size_scale + sin(tt * 9.0) * 5.0, 0, TAU, 28, Color(col_accent, 0.5), 5.0)
 	if meter >= 100.0 and not preview:
-		FD.arc(self, Vector2(0, -100.0 * size_scale - z), 76.0 * size_scale + sin(tt * 8.0) * 5.0, 0, TAU, 28, Color(1, 0.85, 0.2, 0.45), 4.0)
+		FD.arc(self, Vector2(0, -110.0 * size_scale - z), 84.0 * size_scale + sin(tt * 8.0) * 5.0, 0, TAU, 28, Color(1, 0.85, 0.2, 0.45), 4.0)
 	if state == S.ATTACK and attack.get("type", "") == "spin" and st > attack.a0:
 		for i in 3:
 			var r := (72.0 + i * 22.0 + sin(tt * 30.0 + i) * 8.0) * size_scale
@@ -1397,13 +1572,14 @@ func _draw() -> void:
 		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent, 0.5), w + 18.0)
 		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent.lightened(0.5), 0.9), w)
 		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(1, 1, 1), w * 0.35)
-	# Nachbilder
+	# Nachbilder (vereinfacht gezeichnet)
+	_detail = false
 	for g in ghosts:
 		_tint = Color(col_accent.r, col_accent.g, col_accent.b, g.a * 0.6)
 		_draw_body(g.pose, g.p - position, g.z, g.f)
 	_tint = Color.WHITE
+	_detail = true
 	_draw_body(pose, _lag_offset(), z, facing)
-	# Waffe in der Hand
 	FD.xf(self, Transform2D.IDENTITY)
 
 
@@ -1414,18 +1590,27 @@ func _lag_offset() -> Vector2:
 	return Vector2(sin(tt * 95.0) * 4.0, cos(tt * 77.0) * 1.5) * minf(1.0, hitlag / 0.04)
 
 
+func _hurt_face() -> bool:
+	return state in [S.HURT, S.STUN, S.WALLSPLAT, S.GRABBED, S.BLOCKSTUN] or (state == S.KNOCKDOWN and st < 0.4) or hitlag > 0.0 and state != S.ATTACK
+
+
+func _ko_face() -> bool:
+	return dying and state in [S.KNOCKDOWN, S.LYING, S.DEAD, S.FALLING, S.WALLSPLAT]
+
+
 func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 	var flip := fc
 	if state == S.ATTACK and attack.get("type", "") == "spin" and st > attack.get("a0", 0.0) and st < attack.get("a1", 0.0):
 		flip = 1 if int(st / 0.06) % 2 == 0 else -1
 	var lift := 0.0
-	var hip_h := 82.0
+	var hip_h := (THIGH + SHIN) * b_h
 	if absf(p.rot) > 5.0 and absf(p.rot) < 300.0:
 		lift = 14.0 * minf(absf(p.rot), 90.0) / 90.0
 	elif zz <= 0.5:
 		hip_h = maxf(_leg_height(p.fh, p.fk), _leg_height(p.bh, p.bk))
+	var scl := Vector2(flip * size_scale * sq.x, size_scale * sq.y)
 	var base := Transform2D(0.0, off + Vector2(0.0, -zz)) \
-		* Transform2D(0.0, Vector2(flip * size_scale, size_scale), 0.0, Vector2.ZERO) \
+		* Transform2D(0.0, scl, 0.0, Vector2.ZERO) \
 		* Transform2D(deg_to_rad(p.rot), Vector2(0.0, -lift))
 	FD.xf(self, base)
 
@@ -1433,53 +1618,71 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 	var lean := deg_to_rad(p.lean)
 	var up := Vector2(sin(lean), -cos(lean))
 	var side := Vector2(-up.y, up.x)
-	var neck := hip + up * 64.0
-	var sh_front := neck + side * 9.0 - up * 5.0
-	var sh_back := neck - side * 9.0 - up * 5.0
+	var neck := hip + up * (TORSO * b_h)
+	var shw := 11.0 * b_sh * b_w
+	var sh_front := neck + side * shw - up * 6.0
+	var sh_back := neck - side * shw - up * 6.0
 
-	_arm(sh_back, p.bs, p.be, false)
-	_leg(hip - side * 7.0, p.bh, p.bk, col_pants.darkened(0.18), col_shoes.darkened(0.1))
-	_leg(hip + side * 7.0, p.fh, p.fk, col_pants, col_shoes)
+	# Rucksack hinter dem Körper
+	if _detail and "backpack" in acc:
+		var bp := neck - side * (20.0 * b_w) - up * 22.0
+		_ellipse(bp, Vector2(17.0 * b_w, 24.0), INK, lean)
+		_ellipse(bp, Vector2(14.0 * b_w, 21.0), col_accent.darkened(0.35), lean)
+		_ellipse(bp - up * 8.0 - side * 2.0, Vector2(9.0 * b_w, 7.0), col_accent.darkened(0.15), lean)
 
-	# Torso mit Schultern, Brust, Hüfte
-	var torso := PackedVector2Array([
-		hip - side * 18.0, hip + side * 18.0,
-		hip + side * 20.0 + up * 34.0,
-		neck + side * 25.0 + up * 1.0, neck + side * 14.0 + up * 6.0,
-		neck - side * 14.0 + up * 6.0, neck - side * 25.0 + up * 1.0,
-		hip - side * 20.0 + up * 34.0])
-	var ol := torso.duplicate()
-	ol.append(torso[0])
-	# Schattenhälfte
-	var shade := PackedVector2Array([hip - side * 18.0, hip + up * 0.0, neck + up * 6.0, neck - side * 14.0 + up * 6.0, neck - side * 25.0 + up * 1.0, hip - side * 20.0 + up * 34.0])
-	var belt := PackedVector2Array([hip - side * 19.0 - up * 2.0, hip + side * 19.0 - up * 2.0, hip + side * 19.0 + up * 10.0, hip - side * 19.0 + up * 10.0])
-	if not stripes:
-		FD.polys(self, [[torso, _c(col_shirt)], [shade, _c(Color(col_shirt.darkened(0.22), 1.0))], [belt, _c(col_pants.darkened(0.05))]])
-	else:
-		FD.polys(self, [[torso, _c(col_shirt)], [shade, _c(Color(col_shirt.darkened(0.22), 1.0))]])
-	if stripes:
-		for i in 5:
-			var y := 10.0 + i * 11.0
-			FD.line(self, hip - side * 19.0 + up * y, hip + side * 19.0 + up * y, _c(Color(0.12, 0.16, 0.35)), 4.0)
-	# Saum / Gürtel
-	if stripes:
-		FD.polys(self, [[belt, _c(col_pants.darkened(0.05))]])
-	FD.polyline(self, ol, _c(INK), 4.5, true)
+	var hand_b := _arm(sh_back, p.bs, p.be, false)
+	if _detail and prop != "" and held_item == null and state in [S.IDLE, S.WALK, S.VICTORY, S.BLOCK]:
+		_draw_prop(hand_b)
+	_leg(hip - side * 7.0, p.bh, p.bk, col_pants.darkened(0.18), col_shoes.darkened(0.1), false)
+	_leg(hip + side * 7.0, p.fh, p.fk, col_pants, col_shoes, true)
+
+	_draw_torso(hip, neck, up, side)
+
 	# Hals
-	_seg(neck - up * 2.0, neck + up * 14.0, 16.0, col_skin)
+	if top_type == "turtleneck":
+		_seg(neck - up * 4.0, neck + up * 10.0, 20.0 * b_w, col_shirt.darkened(0.05))
+	else:
+		_seg(neck - up * 2.0, neck + up * 10.0, 14.0 * b_w, col_skin)
+	if _detail:
+		_draw_neck_acc(neck, up, side)
 
-	# Kopf (stilisiertes Foto)
+	# Kopf (stilisiertes Foto, groß wie bei Chibi-Figuren)
 	var head_ang := deg_to_rad(p.lean * 0.6 + p.head)
-	var chin := neck + up * 12.0
+	var chin := neck + up * 10.0
 	if head_tex:
 		var tw := float(head_tex.get_width())
 		var th := float(head_tex.get_height())
 		var fw: float = float(head_meta.get("face_w", 0.6)) * tw
-		var sc := 60.0 / maxf(fw, 1.0)
+		var sc := HEAD_FACE * b_head / maxf(fw, 1.0)
 		var cx: float = float(head_meta.get("face_cx", 0.5)) * tw * sc
 		var cy: float = float(head_meta.get("chin", 0.85)) * th * sc
-		FD.xf(self, base * Transform2D(head_ang, chin))
-		draw_texture_rect(head_tex, Rect2(-cx, -cy, tw * sc, th * sc), false, _tint)
+		var hs := Vector2.ONE
+		var hmod := _tint
+		var hurt := _hurt_face()
+		var ko := _ko_face()
+		if _detail:
+			if hurt:
+				hs = Vector2(1.1, 0.9)
+				hmod = Color(1.0, 0.78, 0.74)
+			elif ko:
+				hmod = Color(0.78, 0.82, 0.95)
+			elif raging():
+				hmod = Color(1.0, 0.86, 0.82)
+		FD.xf(self, base * Transform2D(head_ang, chin) * Transform2D(0.0, hs, 0.0, Vector2.ZERO))
+		draw_texture_rect(head_tex, Rect2(-cx, -cy, tw * sc, th * sc), false, hmod)
+		if _detail and ko:
+			var ey: float = -cy + float(head_meta.get("eye", 0.45)) * th * sc
+			for ex in [-0.2, 0.2]:
+				var c: Vector2 = Vector2(ex * HEAD_FACE * b_head, ey)
+				FD.circle(self, c, 10.0, Color(1, 1, 1, 0.9))
+				FD.line(self, c + Vector2(-7, -7), c + Vector2(7, 7), INK, 4.0)
+				FD.line(self, c + Vector2(-7, 7), c + Vector2(7, -7), INK, 4.0)
+		if _detail and state == S.STUN:
+			var top := -cy + 0.08 * th * sc
+			for i in 3:
+				var a := Time.get_ticks_msec() / 1000.0 * 5.0 + i * TAU / 3.0
+				var sp := Vector2(cos(a) * 46.0, top + sin(a) * 12.0)
+				_star(sp, 9.0, Color(1, 0.9, 0.25))
 		FD.xf(self, base)
 
 	var hand := _arm(sh_front, p.fs, p.fe, true)
@@ -1490,6 +1693,199 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 		held_item.draw_held(self)
 		FD.xf(self, base)
 	FD.xf(self, Transform2D.IDENTITY)
+
+
+func _draw_torso(hip: Vector2, neck: Vector2, up: Vector2, side: Vector2) -> void:
+	var hw := 17.0 * b_w
+	var bel := b_belly * 13.0
+	var cw := 20.0 * b_w * sqrt(b_sh)
+	var sw := 24.0 * b_w * b_sh
+	var tl := TORSO * b_h
+	var torso := PackedVector2Array([
+		hip - side * hw, hip + side * hw,
+		hip + side * (hw + 1.0 + bel) + up * (tl * 0.34),
+		hip + side * (cw + bel * 0.5) + up * (tl * 0.68),
+		neck + side * sw + up * 1.0, neck + side * 13.0 + up * 6.0,
+		neck - side * 13.0 + up * 6.0, neck - side * sw + up * 1.0,
+		hip - side * cw + up * (tl * 0.68),
+		hip - side * (hw + 1.0) + up * (tl * 0.34)])
+	var base_col := col_inner if top_type == "vest" else col_shirt
+	var shade := PackedVector2Array([hip - side * hw, hip, neck + up * 6.0, neck - side * 13.0 + up * 6.0,
+		neck - side * sw + up * 1.0, hip - side * cw + up * (tl * 0.68), hip - side * (hw + 1.0) + up * (tl * 0.34)])
+	var shapes := [[torso, _c(base_col)], [shade, _c(Color(base_col.darkened(0.22), 1.0))]]
+	var mid_lo := hip + up * 2.0
+	var mid_hi := neck + up * 4.0
+	if _detail:
+		match top_type:
+			"jacket", "cardigan", "blazer":
+				var iw := 6.5 * b_w if top_type != "blazer" else 8.0 * b_w
+				shapes.append([PackedVector2Array([mid_lo - side * iw * 0.6, mid_lo + side * iw * 0.6, mid_hi + side * iw, mid_hi - side * iw]), _c(col_inner)])
+				if top_type == "blazer":
+					var lap := neck + up * 4.0
+					shapes.append([PackedVector2Array([lap - side * 12.0, lap - side * 4.0, hip + up * (tl * 0.45) - side * 2.0]), _c(col_shirt.darkened(0.3))])
+					shapes.append([PackedVector2Array([lap + side * 4.0, lap + side * 12.0, hip + up * (tl * 0.45) + side * 2.0]), _c(col_shirt.darkened(0.3))])
+			"hoodie":
+				var pk := hip + up * 6.0
+				shapes.append([PackedVector2Array([pk - side * 12.0 * b_w, pk + side * 12.0 * b_w, pk + side * 9.0 * b_w + up * 14.0, pk - side * 9.0 * b_w + up * 14.0]), _c(col_shirt.darkened(0.2))])
+			"vest":
+				var vw := hw + 2.0
+				shapes.append([PackedVector2Array([hip - side * vw, hip - side * 4.0, neck - side * 7.0 + up * 4.0, neck - side * sw + up * 1.0, hip - side * cw + up * (tl * 0.68)]), _c(col_shirt)])
+				shapes.append([PackedVector2Array([hip + side * 4.0, hip + side * (vw + bel), hip + side * (cw + bel * 0.5) + up * (tl * 0.68), neck + side * sw + up * 1.0, neck + side * 7.0 + up * 4.0]), _c(col_shirt)])
+			"shirt", "polo":
+				var cl := neck + up * 5.0
+				shapes.append([PackedVector2Array([cl - side * 12.0, cl - side * 1.0, cl - up * 9.0 - side * 6.0]), _c(col_shirt.lightened(0.18))])
+				shapes.append([PackedVector2Array([cl + side * 1.0, cl + side * 12.0, cl - up * 9.0 + side * 6.0]), _c(col_shirt.lightened(0.18))])
+		if "tie" in acc:
+			var tn := neck + up * 2.0
+			shapes.append([PackedVector2Array([tn - side * 3.5, tn + side * 3.5, hip + up * (tl * 0.3) + side * 4.0, hip + up * (tl * 0.22), hip + up * (tl * 0.3) - side * 4.0]), _c(col_accent)])
+		if print_icon != "":
+			_icon_shapes(shapes, hip + up * (tl * 0.55), up, side)
+		if pattern == "stars":
+			for sp in [Vector2(-9, 0.3), Vector2(8, 0.45), Vector2(-4, 0.75), Vector2(11, 0.82), Vector2(1, 0.15)]:
+				_star_shape(shapes, hip + side * sp.x * b_w + up * (tl * sp.y), 4.5, _c(col_accent))
+	FD.polys(self, shapes)
+	if not _detail:
+		return
+	if pattern == "stripes":
+		for i in 6:
+			var y := tl * (0.1 + i * 0.14)
+			var wd := lerpf(hw, cw, y / tl) + 1.0
+			FD.line(self, hip - side * wd + up * y, hip + side * wd + up * y, _c(Color(0.12, 0.16, 0.38) if i % 3 != 1 else Color(0.75, 0.15, 0.15)), 3.5)
+	match top_type:
+		"shirt", "polo":
+			for i in (4 if top_type == "shirt" else 2):
+				FD.circle(self, neck - up * (8.0 + i * 9.0), 1.8, _c(col_shirt.lightened(0.4)))
+		"sweater":
+			FD.line(self, hip - side * (hw + 1.0) + up * 3.0, hip + side * (hw + 1.0 + b_belly * 4.0) + up * 3.0, _c(col_shirt.darkened(0.25)), 6.0)
+		"hoodie":
+			FD.line(self, neck + up * 4.0 + side * 4.0, neck - up * 12.0 + side * 5.0, _c(col_accent), 2.2)
+			FD.line(self, neck + up * 4.0 - side * 4.0, neck - up * 12.0 - side * 3.0, _c(col_accent), 2.2)
+		"vest":
+			for y in [0.28, 0.52]:
+				var p0: Vector2 = hip + up * (tl * y)
+				FD.line(self, p0 - side * (hw + 1.0), p0 - side * 4.0, _c(Color(0.92, 0.92, 0.9)), 4.0)
+				FD.line(self, p0 + side * 4.0, p0 + side * (hw + 1.0 + b_belly * 8.0), _c(Color(0.92, 0.92, 0.9)), 4.0)
+	# Gürtel
+	if not (top_type in ["hoodie", "sweater", "cardigan", "blazer", "jacket"]):
+		FD.line(self, hip - side * (hw + 1.0) + up * 1.0, hip + side * (hw + 1.0) + up * 1.0, _c(col_pants.darkened(0.35)), 5.0)
+		FD.rect(self, Rect2(hip + side * 2.0 - Vector2(3, 3), Vector2(6, 6)), _c(Color(0.8, 0.75, 0.5)))
+	if "tools" in acc:
+		FD.rect(self, Rect2(hip + side * 9.0 - Vector2(5, -1), Vector2(10, 12)), _c(Color(0.45, 0.3, 0.15)))
+		FD.line(self, hip - side * 10.0, hip - side * 12.0 - up * -16.0, _c(Color(0.55, 0.35, 0.2)), 4.0)
+	# Umriss + Randlicht
+	var ol := torso.duplicate()
+	ol.append(torso[0])
+	FD.polyline(self, ol, _c(INK), 4.5)
+	FD.line(self, hip - side * (hw + 1.0) + up * (tl * 0.34) - side * 0.5, neck - side * (sw - 2.0) + up * 1.0, _c(Color(col_accent.lightened(0.3), 0.7)), 2.2)
+	if top_type == "hoodie":
+		# Kapuze im Nacken
+		_ellipse(neck + up * 3.0 - side * 4.0, Vector2(19.0 * b_w, 9.0), INK, deg_to_rad(0))
+		_ellipse(neck + up * 3.0 - side * 4.0, Vector2(16.5 * b_w, 6.5), col_shirt.darkened(0.12))
+
+
+func _draw_neck_acc(neck: Vector2, up: Vector2, side: Vector2) -> void:
+	if "scarf" in acc:
+		FD.capsule(self, neck - side * 13.0 + up * 2.0, neck + side * 13.0 + up * 2.0, _c(INK), 15.0)
+		FD.capsule(self, neck - side * 12.0 + up * 2.0, neck + side * 12.0 + up * 2.0, _c(col_accent), 11.0)
+		FD.capsule(self, neck + side * 6.0, neck + side * 9.0 - up * 24.0, _c(col_accent.darkened(0.15)), 8.0)
+	if "chain" in acc:
+		for i in 7:
+			var a := PI * (0.15 + 0.7 * i / 6.0)
+			FD.circle(self, neck + side * cos(a) * 11.0 - up * (sin(a) * 9.0 - 2.0), 2.0, _c(Color(1.0, 0.82, 0.3)))
+	if "lanyard" in acc:
+		var badge := neck - up * 26.0 + side * 3.0
+		FD.line(self, neck - side * 8.0, badge, _c(col_accent), 2.5)
+		FD.line(self, neck + side * 8.0, badge, _c(col_accent), 2.5)
+		FD.rect(self, Rect2(badge - Vector2(6, 0), Vector2(12, 15)), _c(Color(0.96, 0.96, 0.96)))
+		FD.rect(self, Rect2(badge - Vector2(6, 0), Vector2(12, 4)), _c(col_accent))
+	if "camera" in acc:
+		FD.line(self, neck + side * 12.0, neck - up * (TORSO * b_h * 0.85) - side * 14.0, _c(INK), 3.0)
+	if "cable" in acc:
+		var c := neck - side * 14.0 - up * 2.0
+		for i in 3:
+			FD.ellipse(self, c + Vector2(i * 2.0, i * 1.5), Vector2(11.0, 7.0), _c(Color(1.0, 0.55, 0.1) if i % 2 == 0 else Color(0.15, 0.15, 0.17)), 0.4)
+	if "headphones" in acc:
+		FD.line(self, neck - side * 15.0 + up * 6.0, neck + side * 15.0 + up * 6.0, _c(INK), 5.0)
+		for sx in [-1.0, 1.0]:
+			var cp: Vector2 = neck + side * (16.0 * sx) + up * 5.0
+			FD.circle(self, cp, 9.0, _c(INK))
+			FD.circle(self, cp, 6.0, _c(col_accent))
+	if "camera" in acc:
+		var cam := neck - up * (TORSO * b_h * 0.8) - side * 16.0
+		FD.rect(self, Rect2(cam - Vector2(11, 8), Vector2(22, 16)), _c(INK))
+		FD.rect(self, Rect2(cam - Vector2(9, 6), Vector2(18, 12)), _c(Color(0.22, 0.22, 0.25)))
+		FD.circle(self, cam + Vector2(2, 0), 6.0, _c(INK))
+		FD.circle(self, cam + Vector2(2, 0), 3.5, _c(Color(0.35, 0.55, 0.9)))
+
+
+func _draw_prop(hand: Vector2) -> void:
+	match prop:
+		"coffee":
+			FD.rect(self, Rect2(hand + Vector2(-9, -20), Vector2(18, 22)), _c(INK))
+			FD.rect(self, Rect2(hand + Vector2(-7, -18), Vector2(14, 18)), _c(Color(0.97, 0.97, 0.95)))
+			FD.rect(self, Rect2(hand + Vector2(-7, -14), Vector2(14, 5)), _c(col_accent))
+			var tt := Time.get_ticks_msec() / 1000.0
+			FD.line(self, hand + Vector2(-2, -24), hand + Vector2(-2 + sin(tt * 4.0) * 3.0, -34), Color(1, 1, 1, 0.5), 2.5)
+		"clipboard":
+			FD.rect(self, Rect2(hand + Vector2(-13, -30), Vector2(26, 34)), _c(INK))
+			FD.rect(self, Rect2(hand + Vector2(-11, -28), Vector2(22, 30)), _c(Color(0.6, 0.42, 0.22)))
+			FD.rect(self, Rect2(hand + Vector2(-8, -24), Vector2(16, 22)), _c(Color(0.97, 0.97, 0.97)))
+			for i in 3:
+				FD.line(self, hand + Vector2(-6, -19 + i * 6), hand + Vector2(6, -19 + i * 6), _c(Color(0.5, 0.5, 0.6)), 1.5)
+		"tablet":
+			FD.rect(self, Rect2(hand + Vector2(-15, -32), Vector2(30, 38)), _c(INK))
+			FD.rect(self, Rect2(hand + Vector2(-12, -29), Vector2(24, 32)), _c(col_accent.darkened(0.2)))
+			FD.rect(self, Rect2(hand + Vector2(-12, -29), Vector2(24, 10)), _c(Color(col_accent.lightened(0.5), 0.8)))
+		"clapper":
+			FD.rect(self, Rect2(hand + Vector2(-15, -26), Vector2(30, 24)), _c(INK))
+			FD.rect(self, Rect2(hand + Vector2(-13, -16), Vector2(26, 13)), _c(Color(0.2, 0.2, 0.22)))
+			for i in 4:
+				FD.line(self, hand + Vector2(-13 + i * 7, -25), hand + Vector2(-9 + i * 7, -18), _c(Color(0.95, 0.95, 0.95)), 3.0)
+		"mic":
+			FD.capsule(self, hand + Vector2(0, 2), hand + Vector2(0, -22), _c(INK), 7.0)
+			FD.circle(self, hand + Vector2(0, -26), 8.5, _c(INK))
+			FD.circle(self, hand + Vector2(0, -26), 6.5, _c(Color(0.7, 0.72, 0.76)))
+			FD.rect(self, Rect2(hand + Vector2(-3.5, -14), Vector2(7, 4)), _c(col_accent))
+
+
+func _star(c: Vector2, r: float, col: Color) -> void:
+	var shapes := []
+	_star_shape(shapes, c, r, col)
+	FD.polys(self, shapes)
+
+
+func _star_shape(shapes: Array, c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI * 0.5 + i * PI / 5.0
+		pts.append(c + Vector2(cos(a), sin(a)) * (r if i % 2 == 0 else r * 0.45))
+	shapes.append([pts, col])
+
+
+func _icon_shapes(shapes: Array, c: Vector2, up: Vector2, side: Vector2) -> void:
+	var col := _c(col_accent)
+	var s := 1.0 * b_w
+	match print_icon:
+		"bolt":
+			shapes.append([PackedVector2Array([c + up * 13.0 * s + side * 3.0, c - side * 6.0 * s, c + side * 1.0, c - up * 13.0 * s - side * 3.0, c + side * 6.0 * s + up * 1.0, c - side * 1.0 + up * 2.0]), col])
+		"play":
+			shapes.append([PackedVector2Array([c + up * 9.0 * s - side * 6.0 * s, c + side * 9.0 * s, c - up * 9.0 * s - side * 6.0 * s]), col])
+		"heart":
+			shapes.append([PackedVector2Array([c - side * 10.0 * s + up * 3.0, c - side * 5.0 * s + up * 8.0, c + up * 4.0, c + side * 5.0 * s + up * 8.0, c + side * 10.0 * s + up * 3.0, c - up * 9.0 * s]), col])
+		"flame":
+			shapes.append([PackedVector2Array([c + up * 14.0 * s + side * 2.0, c + side * 8.0 * s, c + side * 6.0 * s - up * 8.0, c - up * 10.0 * s, c - side * 6.0 * s - up * 8.0, c - side * 8.0 * s + up * 2.0, c - side * 2.0 + up * 6.0]), col])
+			shapes.append([PackedVector2Array([c + up * 4.0 + side * 1.0, c + side * 4.0 - up * 3.0, c - up * 7.0, c - side * 4.0 - up * 3.0]), _c(Color(1, 0.9, 0.4))])
+		"camera":
+			shapes.append([PackedVector2Array([c - side * 11.0 * s - up * 7.0, c + side * 11.0 * s - up * 7.0, c + side * 11.0 * s + up * 7.0, c - side * 11.0 * s + up * 7.0]), col])
+			shapes.append([PackedVector2Array([c - side * 4.0 + up * 7.0, c + side * 4.0 + up * 7.0, c + side * 3.0 + up * 11.0, c - side * 3.0 + up * 11.0]), col])
+		"code", "film", "star":
+			if print_icon == "star":
+				_star_shape(shapes, c, 12.0 * s, col)
+			elif print_icon == "film":
+				shapes.append([PackedVector2Array([c - side * 12.0 * s - up * 8.0, c + side * 12.0 * s - up * 8.0, c + side * 12.0 * s + up * 8.0, c - side * 12.0 * s + up * 8.0]), col])
+			else:
+				shapes.append([PackedVector2Array([c - side * 3.0 + up * 7.0, c - side * 11.0 * s, c - side * 3.0 - up * 7.0, c - side * 6.0]), col])
+				shapes.append([PackedVector2Array([c + side * 3.0 + up * 7.0, c + side * 6.0, c + side * 3.0 - up * 7.0, c + side * 11.0 * s]), col])
 
 
 

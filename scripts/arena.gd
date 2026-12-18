@@ -34,6 +34,9 @@ var bg_layers: Array = []
 var hitstop := 0.0
 var shake := 0.0
 var screen_flash := 0.0
+var dim := 0.0           # Hintergrund abdunkeln (Super)
+var cam_punch := 0.0     # kurzer Zoom-Stoß bei harten Treffern
+var dimmer: Node2D
 var time_left := -1.0
 var phase := "intro"
 var phase_t := 0.0
@@ -103,6 +106,11 @@ func _ready() -> void:
 		stage_name = "street"
 	open_edges = stage_name == "dach"
 	_build_bg()
+	dimmer = Node2D.new()
+	dimmer.draw.connect(func():
+		if dim > 0.0:
+			FD.rect(dimmer, Rect2(-6000, -6000, 16000, 14000), Color(0.02, 0.0, 0.08, minf(dim, 1.0) * 0.62)))
+	add_child(dimmer)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
@@ -161,7 +169,12 @@ func _build_bg() -> void:
 			add_child(b)
 			bg_layers.append([b, l[1]])
 		return
-	for l in [["far", 0.6], ["mid", 0.3], ["floor", 0.0]]:
+	var ls := [["far", 0.6], ["mid", 0.3], ["anim", 0.3], ["floor", 0.0]]
+	if stage_name == "studio":
+		ls = [["far", 0.6], ["mid", 0.3], ["anim", 0.3], ["crowd", 0.45], ["floor", 0.0]]
+	elif stage_name == "dach":
+		ls = [["far", 0.6], ["anim", 0.6], ["mid", 0.3], ["floor", 0.0]]
+	for l in ls:
 		var b = BgScript.new()
 		b.stage = stage_name
 		b.layer = l[0]
@@ -679,8 +692,9 @@ func _update_camera(real: float) -> void:
 		zoom = clampf(minf(Game.W / need.x, Game.H / need.y), 0.6, 1.15)
 		if phase == "ko" or overlay == "results":
 			zoom = minf(zoom * 1.25, 1.35)
-		var z := lerpf(cam.zoom.x, zoom, 1.0 - exp(-real * 4.0))
-		cam.zoom = Vector2(z, z)
+		var z := lerpf(cam.zoom.x / (1.0 + cam_punch), zoom, 1.0 - exp(-real * 4.0))
+		cam_punch = maxf(0.0, cam_punch - real * 0.4)
+		cam.zoom = Vector2(z, z) * (1.0 + cam_punch)
 		var half := Game.W * 0.5 / z
 		var lo := -320.0 + half
 		var hi := aw + 320.0 - half
@@ -691,6 +705,10 @@ func _update_camera(real: float) -> void:
 		for l in bg_layers:
 			l[0].position = Vector2((cam.position.x - aw * 0.5) * l[1], (cam.position.y - 470.0) * l[1] * 0.6)
 	shake = maxf(0.0, shake - real * 30.0)
+	if dim > 0.0 or dimmer.get_meta("was", false):
+		dim = maxf(0.0, dim - real * 1.6)
+		dimmer.set_meta("was", dim > 0.0)
+		dimmer.queue_redraw()
 	var tt := Time.get_ticks_msec() / 1000.0
 	cam.offset = Vector2(sin(tt * 47.0), sin(tt * 59.0 + 1.3)) * shake
 
@@ -826,6 +844,12 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 			_hitlag(att, tgt, (0.09 if strong else 0.045) + minf(float(info.get("dmg", 0.0)), 30.0) * 0.0015)
 			if strong:
 				add_shake(6.0)
+				var ko: bool = tgt is Fighter and tgt.dying
+				fx.impact(p, att.col_accent if att is Fighter else Color(1, 0.9, 0.3), ko or res == "counter")
+				punch(0.06 if ko else 0.035)
+				for l in bg_layers:
+					if "hype" in l[0]:
+						l[0].hype = minf(1.0, l[0].hype + (0.8 if ko else 0.25))
 			fx.spark(p, strong, att.col_accent.lightened(0.4) if att is Fighter else Color(1, 0.95, 0.4))
 			if res == "counter":
 				fx.popup(tgt.position + Vector2(0, -230), "KONTER!", Color(1, 0.35, 0.3), 40)
@@ -834,6 +858,7 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 				if mode == "arcade" or (pinfo(tgt).get("stocks", 1) <= 1 and _alive_sides().size() <= 2 and mode != "training"):
 					Engine.time_scale = 0.3
 					slowmo_t = 1.0
+					set_dim(1.0)
 					screen_flash = 0.25
 			if att is Fighter and tgt is Fighter:
 				hud.add_combo(att, info.get("dmg", 0.0))
@@ -910,8 +935,22 @@ func explosion(pos: Vector2, owner, dmg: float) -> void:
 			o.hitlag = maxf(o.hitlag, 0.08)
 
 
+func punch(a: float) -> void:
+	cam_punch = maxf(cam_punch, a)
+	if net_role == "host":
+		net_events.append(["punch", a])
+
+
+func set_dim(a: float) -> void:
+	dim = maxf(dim, a)
+	if net_role == "host":
+		net_events.append(["dim", a])
+
+
 func super_start(f, name: String) -> void:
 	hitstop = 0.9
+	set_dim(1.6)
+	punch(0.08)
 	screen_flash = 0.15
 	hud.cutin(f, name)
 	Game.play_sfx("special", 0.0, 0.8)
@@ -1480,6 +1519,10 @@ func _replay(e) -> void:
 			Game.play_sfx(str(e[1]), float(e[2]), float(e[3]))
 		"shake":
 			shake = maxf(shake, float(e[1]))
+		"punch":
+			cam_punch = maxf(cam_punch, float(e[1]))
+		"dim":
+			dim = maxf(dim, float(e[1]))
 		"msg":
 			hud.message(str(e[1]), str(e[2]), float(e[3]))
 		"cutin":

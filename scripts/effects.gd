@@ -59,6 +59,19 @@ func explosion(pos: Vector2) -> void:
 	hook = h
 
 
+## Impact-Frame wie in Tekken/Smash: kurzer Strahlenkranz am Trefferpunkt
+func impact(pos: Vector2, col := Color(1, 0.9, 0.3), big := false) -> void:
+	if hook.is_valid():
+		hook.call("impact", [pos, col, big])
+	items.append({"k": "impact", "p": pos, "t": 0.0, "life": 0.2 if big else 0.14, "c": col, "r": randf() * TAU, "big": big})
+
+
+func speed_ring(pos: Vector2, col: Color) -> void:
+	if hook.is_valid():
+		hook.call("speed_ring", [pos, col])
+	items.append({"k": "sring", "p": pos, "t": 0.0, "life": 0.3, "c": col})
+
+
 func popup(pos: Vector2, s: String, col: Color, size := 34) -> void:
 	if hook.is_valid():
 		hook.call("popup", [pos, s, col, size])
@@ -120,6 +133,25 @@ func _draw() -> void:
 			"boom":
 				FD.circle(self, it.p + Vector2(0, -40), 30.0 + f * 120.0, Color(1, 0.6, 0.1, 0.8 * (1.0 - f)))
 				FD.circle(self, it.p + Vector2(0, -40), 20.0 + f * 80.0, Color(1, 0.95, 0.5, 0.9 * (1.0 - f)))
+			"impact":
+				var big: bool = it.big
+				var n := 16 if big else 12
+				var r0 := 18.0 + f * 30.0
+				var r1 := (150.0 if big else 95.0) * (0.55 + f * 0.6)
+				var c: Color = it.c
+				FD.circle(self, it.p, (34.0 if big else 24.0) * (1.0 - f * 0.5), Color(1, 1, 1, 0.95 * (1.0 - f)))
+				FD.circle(self, it.p, (22.0 if big else 15.0) * (1.0 - f * 0.5), Color(c.r, c.g, c.b, 1.0 - f))
+				for i in n:
+					var a: float = it.r + TAU * i / n + (0.12 if i % 2 == 0 else 0.0)
+					var dir := Vector2(cos(a), sin(a))
+					var l := r1 * (1.0 if i % 2 == 0 else 0.62)
+					FD.line(self, it.p + dir * r0, it.p + dir * l, Color(1, 1, 1, 0.9 * (1.0 - f)), (9.0 if big else 6.0) * (1.0 - f))
+					FD.line(self, it.p + dir * (r0 + l) * 0.5, it.p + dir * l * 1.08, Color(c.r, c.g, c.b, 0.8 * (1.0 - f)), (4.0 if big else 3.0) * (1.0 - f))
+			"sring":
+				var c: Color = it.c
+				FD.xf3(self, it.p, 0.0, Vector2(1.0, 0.32))
+				FD.arc(self, Vector2.ZERO, 30.0 + f * 110.0, 0, TAU, 30, Color(c.r, c.g, c.b, 0.7 * (1.0 - f)), 7.0 * (1.0 - f) + 1.0)
+				FD.xf3(self, Vector2.ZERO)
 			"text":
 				var p: Vector2 = it.p + Vector2(0, -60.0 * f)
 				var c: Color = it.c

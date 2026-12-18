@@ -8,16 +8,58 @@ var y0 := 430.0     # Bodenkante hinten
 var y1 := 690.0     # Bodenkante vorne
 var t := 0.0
 var rng := RandomNumberGenerator.new()
+var hype := 0.0          # Publikum jubelt nach harten Treffern
+var rows: Array = []
 
 
 func _ready() -> void:
+	if layer == "crowd":
+		_build_crowd()
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
-	if layer == "lights":
-		t += delta
+	t += delta
+	hype = maxf(0.0, hype - delta * 0.5)
+	if layer in ["lights", "anim"]:
 		queue_redraw()
+	elif layer == "crowd":
+		for i in rows.size():
+			var r: Node2D = rows[i]
+			var sp := 5.0 + hype * 6.0 + (i % 2) * 1.3
+			var amp := 2.0 + hype * 9.0
+			r.position.y = -absf(sin(t * sp + i * 1.7)) * amp
+
+
+## Publikum als statische Reihen, die nur als Ganzes wippen (kostet fast nichts)
+func _build_crowd() -> void:
+	var L := -700.0
+	var R := aw + 700.0
+	for row in 3:
+		for half in 2:
+			var n := Node2D.new()
+			var y := 352.0 + row * 30.0
+			var seed_v := row * 10 + half
+			n.draw.connect(func():
+				var r := RandomNumberGenerator.new()
+				r.seed = 4711 + seed_v
+				var x := L + half * 17.0
+				var shade := 0.55 + row * 0.18
+				while x < R:
+					var skin: Color = [Color(0.93, 0.76, 0.62), Color(0.8, 0.6, 0.45), Color(0.55, 0.38, 0.28), Color(0.98, 0.84, 0.72)][r.randi() % 4]
+					var hair: Color = [Color(0.15, 0.1, 0.08), Color(0.45, 0.3, 0.15), Color(0.85, 0.7, 0.35), Color(0.6, 0.2, 0.1), Color(0.2, 0.2, 0.22)][r.randi() % 5]
+					var shirt := Color.from_hsv(r.randf(), 0.55, 0.75)
+					var hx := x + r.randf_range(-3, 3)
+					FD.rect(n, Rect2(hx - 14, y + 10, 28, 40), (shirt * shade).darkened(0.1))
+					FD.circle(n, Vector2(hx, y), 12.0, skin * shade)
+					FD.rect(n, Rect2(hx - 12, y - 13, 24, 8), hair * shade)
+					if r.randf() < 0.18:
+						# Arme hoch
+						FD.line(n, Vector2(hx - 12, y + 14), Vector2(hx - 20, y - 18), skin * shade, 6.0)
+						FD.line(n, Vector2(hx + 12, y + 14), Vector2(hx + 20, y - 18), skin * shade, 6.0)
+					x += 34.0)
+			add_child(n)
+			rows.append(n)
 
 
 func _grad(r: Rect2, top: Color, bottom: Color) -> void:
@@ -80,27 +122,45 @@ func _studio() -> void:
 				_camera_rig(Vector2(cx, 400))
 		"floor":
 			# glänzender Studioboden mit Perspektive
-			_grad(Rect2(-1600, y0 - 10, aw + 3200, 900), Color(0.1, 0.09, 0.16), Color(0.04, 0.04, 0.08))
+			_grad(Rect2(-1600, y0 - 10, aw + 3200, 900), Color(0.24, 0.2, 0.4), Color(0.08, 0.07, 0.16))
 			var vp := Vector2(aw * 0.5, -600.0)
 			var x := -1600.0
 			while x <= aw + 1600.0:
 				var top := Vector2(x, y0)
 				var dirv := (top - vp).normalized()
-				FD.line(self, top, top + dirv * ((y1 + 200 - y0) / dirv.y), Color(0.4, 0.5, 1.0, 0.12), 2.0)
+				FD.line(self, top, top + dirv * ((y1 + 200 - y0) / dirv.y), Color(0.5, 0.6, 1.0, 0.2), 2.0)
 				x += 110.0
 			for i in 7:
 				var yy := y0 + pow(i / 6.0, 1.4) * (y1 + 120 - y0)
-				FD.line(self, Vector2(-1600, yy), Vector2(aw + 1600, yy), Color(0.4, 0.5, 1.0, 0.1), 2.0)
+				FD.line(self, Vector2(-1600, yy), Vector2(aw + 1600, yy), Color(0.5, 0.6, 1.0, 0.18), 2.0)
+			# Mittelkreis mit Logo-Farbe
+			FD.xf3(self, Vector2(aw * 0.5, (y0 + y1) * 0.5 + 20), 0.0, Vector2(1.0, 0.28))
+			FD.arc(self, Vector2.ZERO, 330.0, 0, TAU, 48, Color(1, 0.75, 0.2, 0.35), 10.0)
+			FD.arc(self, Vector2.ZERO, 300.0, 0, TAU, 48, Color(1, 0.4, 0.8, 0.2), 4.0)
+			FD.xf3(self, Vector2.ZERO)
 			# Spiegelung der LED-Wand
 			_grad(Rect2(aw * 0.5 - 620, y0, 1240, 160), Color(0.35, 0.25, 0.8, 0.18), Color(0.35, 0.25, 0.8, 0.0))
 			# LED-Kante vorne + Wände
 			FD.rect(self, Rect2(-1600, y1 + 26, aw + 3200, 8), Color(1, 0.7, 0.2, 0.8))
 			_walls(Color(0.18, 0.16, 0.26), Color(1, 0.7, 0.2))
+		"anim":
+			# LED-Wand: Equalizer + Farbpuls
+			var wall := Rect2(aw * 0.5 - 620, -120, 1240, 400)
+			var pulse := 0.06 + 0.05 * sin(t * 2.0) + hype * 0.12
+			FD.rect(self, wall, Color.from_hsv(fmod(t * 0.05, 1.0), 0.7, 1.0, pulse))
+			for i in 40:
+				var h := (0.25 + 0.75 * absf(sin(t * (3.0 + i * 0.37) + i))) * (45.0 + hype * 70.0)
+				FD.rect(self, Rect2(wall.position.x + 8 + i * 31.0, wall.end.y - h, 22, h), Color.from_hsv(fmod(i / 40.0 + t * 0.1, 1.0), 0.75, 1.0, 0.38))
+			# Handylichter im Publikum
+			for i in 26:
+				var x := -500.0 + fmod(i * 197.0, aw + 1000.0)
+				var y := 330.0 + (i % 3) * 30.0 + sin(t * 3.0 + i) * 4.0
+				FD.circle(self, Vector2(x + sin(t * 1.5 + i) * 10.0, y), 4.0, Color(1, 1, 0.85, 0.5 + 0.4 * sin(t * 6.0 + i)))
 		"lights":
 			for i in 6:
 				var x := aw * 0.5 + (i - 2.5) * 330.0
 				var sway := sin(t * 0.8 + i) * 160.0
-				var c := Color.from_hsv(fmod(i * 0.17 + t * 0.03, 1.0), 0.5, 1.0, 0.07)
+				var c := Color.from_hsv(fmod(i * 0.17 + t * 0.03, 1.0), 0.6, 1.0, 0.09)
 				draw_colored_polygon(PackedVector2Array([Vector2(x - 14, -320), Vector2(x + 14, -320), Vector2(x + sway + 150, y1), Vector2(x + sway - 150, y1)]), c)
 				FD.circle(self, Vector2(x, -316), 16.0, Color(1, 0.95, 0.8))
 
@@ -186,7 +246,23 @@ func _strasse() -> void:
 				draw_colored_polygon(pts, Color(0.35, 0.5, 0.8, 0.16))
 			_barrier(-60.0)
 			_barrier(aw)
+		"anim":
+			# Suchscheinwerfer am Himmel + Flugzeug
+			for i in 2:
+				var bx := aw * (0.2 + i * 0.6)
+				var ang := -PI * 0.5 + sin(t * 0.35 + i * 2.0) * 0.5
+				var tip := Vector2(bx, 300) + Vector2(cos(ang), sin(ang)) * 1300.0
+				draw_colored_polygon(PackedVector2Array([Vector2(bx - 6, 300), Vector2(bx + 6, 300), tip + Vector2(70, 0), tip - Vector2(70, 0)]), Color(0.7, 0.8, 1.0, 0.06))
+			var px := fmod(t * 60.0, aw + 3000.0) - 1500.0
+			if fmod(t, 1.2) < 0.25:
+				FD.circle(self, Vector2(px, -420), 4.0, Color(1, 0.3, 0.3))
+			FD.circle(self, Vector2(px + 14, -420), 2.5, Color(1, 1, 1, 0.8))
 		"lights":
+			# leichter Regen
+			for i in 90:
+				var rx := fmod(i * 173.0 + t * 260.0, aw + 1200.0) - 600.0
+				var ry := fmod(i * 97.0 + t * 900.0, 1300.0) - 500.0
+				FD.line(self, Vector2(rx, ry), Vector2(rx - 6, ry + 24), Color(0.7, 0.8, 1.0, 0.22), 1.6)
 			for i in 4:
 				var x := 200.0 + i * 540.0
 				FD.rect(self, Rect2(x - 4, 200, 8, 230), Color(0.12, 0.12, 0.16))
@@ -256,6 +332,23 @@ func _dach() -> void:
 				FD.rect(self, Rect2(bx + 4, y0 - 116, 152, 92), Color(0.55, 0.55, 0.6))
 				FD.circle(self, Vector2(bx + 80, y0 - 70), 32, Color(0.3, 0.3, 0.35))
 			Game.text(self, Vector2(edge_l - 40, y0 - 160), "VORSICHT KANTE!", 40, Color(1, 0.8, 0.1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		"anim":
+			# ziehende Wolken, Vögel, blinkende Antennen
+			for i in 7:
+				var cx := fmod(i * 640.0 + t * (14.0 + i * 3.0), aw + 3000.0) - 1500.0
+				var cy := -320.0 + (i % 3) * 90.0
+				for k in 4:
+					FD.ellipse(self, Vector2(cx + k * 55.0, cy + sin(k * 1.3) * 10.0), Vector2(70.0, 26.0), Color(1, 0.8, 0.7, 0.16))
+			for i in 9:
+				var bx := fmod(i * 230.0 + t * 70.0, aw + 2000.0) - 1000.0
+				var by := -120.0 + sin(t * 0.7 + i) * 40.0 + (i % 3) * 22.0
+				var w := sin(t * 10.0 + i) * 7.0
+				FD.line(self, Vector2(bx - 10, by - w), Vector2(bx, by), Color(0.15, 0.06, 0.15, 0.8), 2.5)
+				FD.line(self, Vector2(bx, by), Vector2(bx + 10, by - w), Color(0.15, 0.06, 0.15, 0.8), 2.5)
+			for i in 6:
+				var ax := -900.0 + i * 700.0
+				if fmod(t + i * 0.4, 1.6) < 0.5:
+					FD.circle(self, Vector2(ax, 160.0 + (i % 2) * 60.0), 6.0, Color(1, 0.2, 0.2, 0.9))
 		"lights":
 			for i in 3:
 				var x := aw * 0.55 + (i - 1) * 300.0 + sin(t * 0.3 + i) * 40.0

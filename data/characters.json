@@ -15,16 +15,16 @@
     "chin": 0.8087096774193548,
     "eye": 0.4183870967741935
    },
-   "shirt": "#1c1c1e",
-   "pants": "#2f3b55",
-   "shoes": "#e8e8e8",
+   "shirt": "#1c1c22",
+   "pants": "#24242c",
+   "shoes": "#2a1a12",
    "skin": "#ce9e7c",
    "hair": "#977059",
    "sleeves": "long",
    "power": 1.14,
    "speed": 0.84,
    "weight": 1.25,
-   "accent": "#ff5a36",
+   "accent": "#ff4b2b",
    "specials": {
     "n": {
      "dmg": 22,
@@ -50,6 +50,24 @@
    "super": {
     "type": "screen",
     "name": "Seit 1994"
+   },
+   "look": {
+    "h": 1.05,
+    "w": 1.15,
+    "belly": 0.1,
+    "sh": 1.2,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#3a3a44",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "watch"
+    ],
+    "prop": "",
+    "stance": "boss",
+    "victory": "crossarms"
    }
   },
   {
@@ -66,16 +84,16 @@
     "chin": 0.7855927835051546,
     "eye": 0.4523453608247422
    },
-   "shirt": "#eeeae2",
-   "pants": "#3a3a44",
-   "shoes": "#1a1a1a",
+   "shirt": "#f1ece0",
+   "pants": "#26344f",
+   "shoes": "#6b4226",
    "skin": "#be8f72",
    "hair": "#e0c5ac",
-   "sleeves": "short",
+   "sleeves": "long",
    "power": 1.2,
    "speed": 0.84,
    "weight": 1.25,
-   "accent": "#36c5ff",
+   "accent": "#2fb8ff",
    "specials": {
     "n": {
      "dmg": 6,
@@ -106,6 +124,25 @@
    "super": {
     "type": "screen",
     "name": "Firmenfeier"
+   },
+   "look": {
+    "h": 1.08,
+    "w": 1.0,
+    "belly": 0.25,
+    "sh": 1.05,
+    "top": "tee",
+    "pattern": "stripes",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "dress",
+    "acc": [
+     "watch",
+     "scarf"
+    ],
+    "prop": "coffee",
+    "stance": "boss",
+    "victory": "wave"
    }
   },
   {
@@ -122,9 +159,9 @@
     "chin": 0.9056594110115238,
     "eye": 0.5092445582586428
    },
-   "shirt": "#1a1a1c",
-   "pants": "#4a3f35",
-   "shoes": "#1a1a1a",
+   "shirt": "#1b1b1f",
+   "pants": "#4a4f5c",
+   "shoes": "#f2f2f2",
    "skin": "#ad8576",
    "hair": "#afa283",
    "sleeves": "long",
@@ -161,6 +198,25 @@
    "super": {
     "type": "rain",
     "name": "Semesterferien"
+   },
+   "look": {
+    "h": 0.94,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "bolt",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones",
+     "backpack"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "dance"
    }
   },
   {
@@ -177,16 +233,16 @@
     "chin": 0.7854568527918782,
     "eye": 0.4451015228426396
    },
-   "shirt": "#d6c7ad",
+   "shirt": "#d9c7a3",
    "pants": "#24324a",
-   "shoes": "#e8e8e8",
+   "shoes": "#f2f2f2",
    "skin": "#b58669",
    "hair": "#5c4f3b",
    "sleeves": "long",
    "power": 1.02,
    "speed": 0.89,
    "weight": 1.0,
-   "accent": "#7cff6b",
+   "accent": "#55e07a",
    "specials": {
     "n": {
      "dmg": 4,
@@ -216,6 +272,24 @@
    "super": {
     "type": "barrage",
     "name": "Papierkrieg"
+   },
+   "look": {
+    "h": 0.95,
+    "w": 0.95,
+    "belly": 0.05,
+    "sh": 0.95,
+    "top": "cardigan",
+    "pattern": "",
+    "print": "",
+    "inner": "#f6f1e7",
+    "pants_type": "chinos",
+    "shoe_type": "sneaker",
+    "acc": [
+     "lanyard"
+    ],
+    "prop": "clipboard",
+    "stance": "karate",
+    "victory": "bow"
    }
   },
   {
@@ -232,9 +306,9 @@
     "chin": 0.784090338770389,
     "eye": 0.4483312421580928
    },
-   "shirt": "#a7b23a",
-   "pants": "#3d4a5c",
-   "shoes": "#1a1a1a",
+   "shirt": "#a9b83a",
+   "pants": "#3d5578",
+   "shoes": "#ff6fc8",
    "skin": "#b58e81",
    "hair": "#554539",
    "sleeves": "long",
@@ -268,6 +342,24 @@
    "super": {
     "type": "screen",
     "name": "Final Cut"
+   },
+   "look": {
+    "h": 0.93,
+    "w": 0.9,
+    "belly": 0.0,
+    "sh": 0.9,
+    "top": "cardigan",
+    "pattern": "",
+    "print": "",
+    "inner": "#f4f1ea",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "tablet",
+    "stance": "dancer",
+    "victory": "dance"
    }
   },
   {
@@ -284,9 +376,9 @@
     "chin": 0.7895597484276731,
     "eye": 0.4612578616352202
    },
-   "shirt": "#123a2b",
-   "pants": "#2b2b30",
-   "shoes": "#1a1a1a",
+   "shirt": "#14452f",
+   "pants": "#2b2f3a",
+   "shoes": "#f2f2f2",
    "skin": "#c5957d",
    "hair": "#31261d",
    "sleeves": "short",
@@ -323,6 +415,24 @@
    "super": {
     "type": "giant",
     "name": "Produktiv-Release"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.0,
+    "belly": 0.05,
+    "sh": 1.0,
+    "top": "tee",
+    "pattern": "",
+    "print": "code",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "backpack"
+    ],
+    "prop": "coffee",
+    "stance": "nerd",
+    "victory": "point"
    }
   },
   {
@@ -340,8 +450,8 @@
     "eye": 0.45339378238341965
    },
    "shirt": "#1b1b1d",
-   "pants": "#56607a",
-   "shoes": "#e8e8e8",
+   "pants": "#5c6340",
+   "shoes": "#3a2a1a",
    "skin": "#c2977e",
    "hair": "#534032",
    "sleeves": "short",
@@ -375,6 +485,24 @@
    "super": {
     "type": "rain",
     "name": "Final Cut"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.05,
+    "belly": 0.0,
+    "sh": 1.05,
+    "top": "tee",
+    "pattern": "",
+    "print": "camera",
+    "inner": "",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
+    "acc": [
+     "camera"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "flex"
    }
   },
   {
@@ -391,16 +519,16 @@
     "chin": 0.7922269503546099,
     "eye": 0.4722269503546099
    },
-   "shirt": "#b9bcc2",
-   "pants": "#3b3226",
-   "shoes": "#1a1a1a",
+   "shirt": "#c9cdd4",
+   "pants": "#2a3142",
+   "shoes": "#f2f2f2",
    "skin": "#ae8c71",
    "hair": "#45362a",
    "sleeves": "long",
    "power": 1.01,
    "speed": 1.04,
    "weight": 0.9,
-   "accent": "#2ec4b6",
+   "accent": "#2ee6d6",
    "specials": {
     "n": {
      "dmg": 8,
@@ -430,6 +558,24 @@
    "super": {
     "type": "barrage",
     "name": "Jahresabschluss"
+   },
+   "look": {
+    "h": 0.97,
+    "w": 0.9,
+    "belly": 0.0,
+    "sh": 0.9,
+    "top": "jacket",
+    "pattern": "",
+    "print": "",
+    "inner": "#f5f5f5",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "karate",
+    "victory": "peace"
    }
   },
   {
@@ -446,16 +592,16 @@
     "chin": 0.787342105263158,
     "eye": 0.45655263157894743
    },
-   "shirt": "#151517",
-   "pants": "#2f3b55",
-   "shoes": "#1a1a1a",
+   "shirt": "#151518",
+   "pants": "#3a3d44",
+   "shoes": "#ff3b5c",
    "skin": "#a37962",
    "hair": "#362a21",
    "sleeves": "long",
    "power": 0.97,
    "speed": 0.99,
    "weight": 1.0,
-   "accent": "#ff5a36",
+   "accent": "#ff3b5c",
    "specials": {
     "n": {
      "dmg": 9,
@@ -485,6 +631,24 @@
    "super": {
     "type": "barrage",
     "name": "Director's Cut"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "play",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "",
+    "stance": "boxer",
+    "victory": "fistpump"
    }
   },
   {
@@ -501,16 +665,16 @@
     "chin": 0.7844072164948455,
     "eye": 0.44806701030927837
    },
-   "shirt": "#18181a",
-   "pants": "#3a3a44",
-   "shoes": "#e8e8e8",
+   "shirt": "#1d1f26",
+   "pants": "#3a3f4c",
+   "shoes": "#2a1a12",
    "skin": "#b78c76",
    "hair": "#4c3d30",
    "sleeves": "long",
    "power": 1.08,
    "speed": 0.99,
    "weight": 1.05,
-   "accent": "#36c5ff",
+   "accent": "#3aa0ff",
    "specials": {
     "n": {
      "dmg": 9,
@@ -541,6 +705,24 @@
    "super": {
     "type": "giant",
     "name": "Deadline"
+   },
+   "look": {
+    "h": 1.08,
+    "w": 0.95,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "dress",
+    "acc": [
+     "watch"
+    ],
+    "prop": "clipboard",
+    "stance": "boxer",
+    "victory": "point"
    }
   },
   {
@@ -557,16 +739,16 @@
     "chin": 0.7755223880597014,
     "eye": 0.4270827679782903
    },
-   "shirt": "#2a2427",
-   "pants": "#4a3f35",
-   "shoes": "#1a1a1a",
+   "shirt": "#7a1f3d",
+   "pants": "#18181c",
+   "shoes": "#18181c",
    "skin": "#d1ad92",
    "hair": "#5c483b",
-   "sleeves": "short",
+   "sleeves": "long",
    "power": 0.89,
    "speed": 1.04,
    "weight": 0.9,
-   "accent": "#ffd23f",
+   "accent": "#ffb627",
    "specials": {
     "n": {
      "dmg": 6,
@@ -596,6 +778,24 @@
    "super": {
     "type": "giant",
     "name": "Großauftrag"
+   },
+   "look": {
+    "h": 0.96,
+    "w": 0.9,
+    "belly": 0.0,
+    "sh": 0.9,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#18181c",
+    "pants_type": "suit",
+    "shoe_type": "boot",
+    "acc": [
+     "chain"
+    ],
+    "prop": "tablet",
+    "stance": "boss",
+    "victory": "crossarms"
    }
   },
   {
@@ -612,16 +812,16 @@
     "chin": 0.7907179487179488,
     "eye": 0.4537948717948718
    },
-   "shirt": "#a77d4f",
-   "pants": "#24324a",
-   "shoes": "#1a1a1a",
+   "shirt": "#b0834f",
+   "pants": "#2d3340",
+   "shoes": "#4a3320",
    "skin": "#b98c6f",
    "hair": "#37291f",
    "sleeves": "long",
    "power": 1.0,
    "speed": 0.99,
    "weight": 1.0,
-   "accent": "#7cff6b",
+   "accent": "#8bd450",
    "specials": {
     "n": {
      "dmg": 12,
@@ -648,6 +848,24 @@
    "super": {
     "type": "giant",
     "name": "Blockbuster"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.0,
+    "belly": 0.05,
+    "sh": 1.0,
+    "top": "jacket",
+    "pattern": "",
+    "print": "",
+    "inner": "#1b1b1d",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
+    "acc": [
+     "camera"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "thumbs"
    }
   },
   {
@@ -666,14 +884,14 @@
    },
    "shirt": "#18181a",
    "pants": "#3d4a5c",
-   "shoes": "#e8e8e8",
+   "shoes": "#f2f2f2",
    "skin": "#cca388",
    "hair": "#e9d3bf",
-   "sleeves": "long",
+   "sleeves": "short",
    "power": 1.01,
    "speed": 1.06,
    "weight": 0.9,
-   "accent": "#ff4fd8",
+   "accent": "#e84cff",
    "specials": {
     "n": {
      "dmg": 10,
@@ -704,6 +922,24 @@
    "super": {
     "type": "barrage",
     "name": "Prüfungsphase"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.05,
+    "belly": 0.0,
+    "sh": 1.1,
+    "top": "tee",
+    "pattern": "",
+    "print": "bolt",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "karate",
+    "victory": "flex"
    }
   },
   {
@@ -720,16 +956,16 @@
     "chin": 0.7899483204134368,
     "eye": 0.4635917312661499
    },
-   "shirt": "#c0392b",
-   "pants": "#2b2b30",
-   "shoes": "#1a1a1a",
+   "shirt": "#d0352b",
+   "pants": "#2b3448",
+   "shoes": "#f2f2f2",
    "skin": "#c0937e",
    "hair": "#a9805c",
    "sleeves": "short",
    "power": 1.02,
    "speed": 0.94,
    "weight": 1.05,
-   "accent": "#a06bff",
+   "accent": "#c070ff",
    "specials": {
     "n": {
      "dmg": 7,
@@ -757,6 +993,24 @@
    "super": {
     "type": "giant",
     "name": "Blackout"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.1,
+    "belly": 0.05,
+    "sh": 1.1,
+    "top": "tee",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "cable"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "flex"
    }
   },
   {
@@ -773,16 +1027,16 @@
     "chin": 0.7894117647058824,
     "eye": 0.46619195046439627
    },
-   "shirt": "#86878b",
-   "pants": "#56607a",
-   "shoes": "#1a1a1a",
+   "shirt": "#8c8d92",
+   "pants": "#4a5878",
+   "shoes": "#3a2418",
    "skin": "#ccad9a",
    "hair": "#8d5631",
-   "sleeves": "short",
+   "sleeves": "long",
    "power": 0.98,
    "speed": 1.04,
    "weight": 0.9,
-   "accent": "#ff9f1c",
+   "accent": "#ff6a00",
    "specials": {
     "n": {
      "dmg": 6,
@@ -808,6 +1062,24 @@
    "super": {
     "type": "screen",
     "name": "Bilanz"
+   },
+   "look": {
+    "h": 0.94,
+    "w": 0.9,
+    "belly": 0.0,
+    "sh": 0.9,
+    "top": "sweater",
+    "pattern": "",
+    "print": "flame",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "boot",
+    "acc": [
+     "scarf"
+    ],
+    "prop": "",
+    "stance": "dancer",
+    "victory": "peace"
    }
   },
   {
@@ -825,15 +1097,15 @@
     "eye": 0.43017310252996005
    },
    "shirt": "#1d1d1f",
-   "pants": "#3b3226",
-   "shoes": "#e8e8e8",
+   "pants": "#2c3550",
+   "shoes": "#f2f2f2",
    "skin": "#bb8d6c",
    "hair": "#d4af89",
    "sleeves": "short",
    "power": 1.04,
    "speed": 0.94,
    "weight": 1.1,
-   "accent": "#2ec4b6",
+   "accent": "#00e0c6",
    "specials": {
     "n": {
      "dmg": 3,
@@ -860,6 +1132,24 @@
    "super": {
     "type": "barrage",
     "name": "Live on Air"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.1,
+    "belly": 0.12,
+    "sh": 1.1,
+    "top": "tee",
+    "pattern": "",
+    "print": "play",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "mic",
+    "stance": "dancer",
+    "victory": "point"
    }
   },
   {
@@ -876,16 +1166,16 @@
     "chin": 0.7699871959026889,
     "eye": 0.4104481434058899
    },
-   "shirt": "#e6edf5",
+   "shirt": "#eef3fa",
    "pants": "#2f3b55",
-   "shoes": "#1a1a1a",
+   "shoes": "#3d7bff",
    "skin": "#bf9c85",
    "hair": "#857157",
-   "sleeves": "short",
+   "sleeves": "long",
    "power": 1.05,
    "speed": 0.94,
    "weight": 1.05,
-   "accent": "#ff5a36",
+   "accent": "#3d7bff",
    "specials": {
     "n": {
      "dmg": 12,
@@ -911,6 +1201,24 @@
    "super": {
     "type": "barrage",
     "name": "Totalausfall"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.05,
+    "belly": 0.05,
+    "sh": 1.05,
+    "top": "hoodie",
+    "pattern": "stars",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "peace"
    }
   },
   {
@@ -927,16 +1235,16 @@
     "chin": 0.7812765957446808,
     "eye": 0.44138297872340415
    },
-   "shirt": "#55585e",
+   "shirt": "#5a5d64",
    "pants": "#3a3a44",
-   "shoes": "#1a1a1a",
+   "shoes": "#2a1d12",
    "skin": "#c2947e",
    "hair": "#8b654c",
    "sleeves": "long",
    "power": 1.06,
    "speed": 0.99,
    "weight": 1.0,
-   "accent": "#36c5ff",
+   "accent": "#ffe14d",
    "specials": {
     "n": {
      "dmg": 3,
@@ -963,6 +1271,24 @@
    "super": {
     "type": "rain",
     "name": "Zeitlupe"
+   },
+   "look": {
+    "h": 1.05,
+    "w": 1.2,
+    "belly": 0.15,
+    "sh": 1.2,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
+    "acc": [
+     "camera"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "flex"
    }
   },
   {
@@ -979,16 +1305,16 @@
     "chin": 0.8087548138639281,
     "eye": 0.46138639281129645
    },
-   "shirt": "#6f8fb0",
-   "pants": "#4a3f35",
-   "shoes": "#e8e8e8",
+   "shirt": "#7fa6cf",
+   "pants": "#c2a77c",
+   "shoes": "#f2f2f2",
    "skin": "#c39e8f",
    "hair": "#876d58",
-   "sleeves": "short",
+   "sleeves": "long",
    "power": 1.02,
    "speed": 0.94,
    "weight": 1.05,
-   "accent": "#ffd23f",
+   "accent": "#2bd96b",
    "specials": {
     "n": {
      "dmg": 6,
@@ -1015,6 +1341,25 @@
    "super": {
     "type": "screen",
     "name": "Gigabit"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.05,
+    "belly": 0.0,
+    "sh": 1.05,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "sneaker",
+    "acc": [
+     "lanyard",
+     "cable"
+    ],
+    "prop": "",
+    "stance": "boxer",
+    "victory": "fistpump"
    }
   },
   {
@@ -1033,14 +1378,14 @@
    },
    "shirt": "#18181a",
    "pants": "#24324a",
-   "shoes": "#1a1a1a",
+   "shoes": "#2a1d12",
    "skin": "#a9826c",
    "hair": "#211912",
-   "sleeves": "long",
+   "sleeves": "short",
    "power": 1.03,
    "speed": 0.99,
    "weight": 1.0,
-   "accent": "#7cff6b",
+   "accent": "#c6ff3d",
    "specials": {
     "n": {
      "dmg": 11,
@@ -1070,6 +1415,22 @@
    "super": {
     "type": "barrage",
     "name": "Abspann"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.0,
+    "belly": 0.05,
+    "sh": 1.0,
+    "top": "tee",
+    "pattern": "",
+    "print": "film",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "boot",
+    "acc": [],
+    "prop": "clapper",
+    "stance": "nerd",
+    "victory": "bow"
    }
   },
   {
@@ -1088,14 +1449,14 @@
    },
    "shirt": "#151517",
    "pants": "#3d4a5c",
-   "shoes": "#1a1a1a",
+   "shoes": "#f2f2f2",
    "skin": "#b18875",
    "hair": "#ba9d78",
    "sleeves": "long",
    "power": 0.94,
    "speed": 0.99,
    "weight": 1.0,
-   "accent": "#ff4fd8",
+   "accent": "#ff7a59",
    "specials": {
     "n": {
      "dmg": 6,
@@ -1122,6 +1483,24 @@
    "super": {
     "type": "barrage",
     "name": "Final Cut"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.15,
+    "belly": 0.15,
+    "sh": 1.1,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "heart",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "",
+    "stance": "tank",
+    "victory": "crossarms"
    }
   },
   {
@@ -1138,16 +1517,16 @@
     "chin": 0.7879901960784313,
     "eye": 0.457107843137255
    },
-   "shirt": "#1f1f22",
-   "pants": "#2b2b30",
-   "shoes": "#e8e8e8",
+   "shirt": "#202024",
+   "pants": "#2b2f3a",
+   "shoes": "#2a1d12",
    "skin": "#bd978a",
    "hair": "#645142",
    "sleeves": "short",
    "power": 0.95,
    "speed": 0.99,
    "weight": 0.95,
-   "accent": "#a06bff",
+   "accent": "#9a6bff",
    "specials": {
     "n": {
      "dmg": 3,
@@ -1174,6 +1553,24 @@
    "super": {
     "type": "screen",
     "name": "Merge-Konflikt"
+   },
+   "look": {
+    "h": 1.04,
+    "w": 1.25,
+    "belly": 0.35,
+    "sh": 1.2,
+    "top": "tee",
+    "pattern": "",
+    "print": "code",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "boot",
+    "acc": [
+     "backpack"
+    ],
+    "prop": "coffee",
+    "stance": "tank",
+    "victory": "flex"
    }
   },
   {
@@ -1190,12 +1587,12 @@
     "chin": 0.7873712737127371,
     "eye": 0.4182655826558266
    },
-   "shirt": "#ece6d8",
-   "pants": "#56607a",
+   "shirt": "#efe8d8",
+   "pants": "#4b5066",
    "shoes": "#1a1a1a",
    "skin": "#b59075",
    "hair": "#564735",
-   "sleeves": "short",
+   "sleeves": "long",
    "power": 1.06,
    "speed": 0.99,
    "weight": 1.0,
@@ -1229,6 +1626,24 @@
    "super": {
     "type": "screen",
     "name": "Director's Cut"
+   },
+   "look": {
+    "h": 1.04,
+    "w": 0.92,
+    "belly": 0.0,
+    "sh": 0.95,
+    "top": "turtleneck",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "boot",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "dancer",
+    "victory": "dance"
    }
   },
   {
@@ -1240,13 +1655,13 @@
    "head": "res://assets/heads/V01.png",
    "bust": "res://assets/busts/V01.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
-   "shirt": "#2b2b2b",
-   "pants": "#3a4a6b",
+   "shirt": "#2b2f38",
+   "pants": "#2b2f38",
    "shoes": "#1a1a1a",
    "skin": "#b09487",
    "hair": null,
@@ -1254,7 +1669,7 @@
    "power": 1.0,
    "speed": 1.0,
    "weight": 1.0,
-   "accent": "#ff4fd8",
+   "accent": "#e040fb",
    "specials": {
     "n": {
      "dmg": 12,
@@ -1281,6 +1696,25 @@
    "super": {
     "type": "barrage",
     "name": "Wirbelsturm"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.0,
+    "belly": 0.05,
+    "sh": 1.05,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie",
+     "watch"
+    ],
+    "prop": "tablet",
+    "stance": "boss",
+    "victory": "crossarms"
    }
   },
   {
@@ -1292,10 +1726,10 @@
    "head": "res://assets/heads/V02.png",
    "bust": "res://assets/busts/V02.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
    "shirt": "#ff8c1a",
    "pants": "#4a4a4a",
@@ -1306,7 +1740,7 @@
    "power": 1.2,
    "speed": 0.85,
    "weight": 1.25,
-   "accent": "#a06bff",
+   "accent": "#ffa000",
    "specials": {
     "n": {
      "dmg": 6,
@@ -1337,6 +1771,24 @@
    "super": {
     "type": "rain",
     "name": "Presslufthammer"
+   },
+   "look": {
+    "h": 1.05,
+    "w": 1.2,
+    "belly": 0.3,
+    "sh": 1.2,
+    "top": "vest",
+    "pattern": "",
+    "print": "",
+    "inner": "#6b6e75",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
+    "acc": [
+     "tools"
+    ],
+    "prop": "",
+    "stance": "tank",
+    "victory": "flex"
    }
   },
   {
@@ -1348,21 +1800,21 @@
    "head": "res://assets/heads/V04.png",
    "bust": "res://assets/busts/V04.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
-   "shirt": "#8e8e94",
+   "shirt": "#a3a3aa",
    "pants": "#2b2f3a",
-   "shoes": "#222222",
+   "shoes": "#f2f2f2",
    "skin": "#ddb2a0",
    "hair": null,
    "sleeves": "long",
    "power": 1.25,
    "speed": 0.85,
    "weight": 1.05,
-   "accent": "#2ec4b6",
+   "accent": "#26c6da",
    "specials": {
     "n": {
      "dmg": 6,
@@ -1389,6 +1841,22 @@
    "super": {
     "type": "screen",
     "name": "Bärenumarmung"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.3,
+    "belly": 0.45,
+    "sh": 1.2,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [],
+    "prop": "",
+    "stance": "tank",
+    "victory": "dance"
    }
   },
   {
@@ -1400,13 +1868,13 @@
    "head": "res://assets/heads/V07.png",
    "bust": "res://assets/busts/V07.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
    "shirt": "#bcd6ee",
-   "pants": "#c9b28a",
+   "pants": "#d6c19a",
    "shoes": "#ffffff",
    "skin": "#ab8d8c",
    "hair": null,
@@ -1414,7 +1882,7 @@
    "power": 0.9,
    "speed": 1.2,
    "weight": 0.9,
-   "accent": "#ffd23f",
+   "accent": "#ffe066",
    "specials": {
     "n": {
      "dmg": 6,
@@ -1444,6 +1912,24 @@
    "super": {
     "type": "giant",
     "name": "Cool-Kreisel"
+   },
+   "look": {
+    "h": 0.98,
+    "w": 0.95,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "polo",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "sneaker",
+    "acc": [
+     "watch"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "peace"
    }
   },
   {
@@ -1455,21 +1941,21 @@
    "head": "res://assets/heads/V08.png",
    "bust": "res://assets/busts/V08.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
-   "shirt": "#a8322d",
+   "shirt": "#b8322b",
    "pants": "#222831",
-   "shoes": "#111111",
+   "shoes": "#f2f2f2",
    "skin": "#c99f89",
    "hair": null,
    "sleeves": "short",
    "power": 1.0,
    "speed": 1.1,
    "weight": 0.9,
-   "accent": "#7cff6b",
+   "accent": "#76ff03",
    "specials": {
     "n": {
      "dmg": 10,
@@ -1499,6 +1985,22 @@
    "super": {
     "type": "screen",
     "name": "Roter Blitz"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "tee",
+    "pattern": "",
+    "print": "bolt",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [],
+    "prop": "",
+    "stance": "boxer",
+    "victory": "fistpump"
    }
   },
   {
@@ -1510,12 +2012,12 @@
    "head": "res://assets/heads/V09.png",
    "bust": "res://assets/busts/V09.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
-   "shirt": "#1b1b1b",
+   "shirt": "#1e1f24",
    "pants": "#3b4c6b",
    "shoes": "#2a2a2a",
    "skin": "#ddac95",
@@ -1524,7 +2026,7 @@
    "power": 1.05,
    "speed": 0.95,
    "weight": 0.95,
-   "accent": "#ff4fd8",
+   "accent": "#ff4081",
    "specials": {
     "n": {
      "dmg": 3,
@@ -1551,6 +2053,24 @@
    "super": {
     "type": "barrage",
     "name": "Formel-Wirbel"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.05,
+    "belly": 0.1,
+    "sh": 1.0,
+    "top": "jacket",
+    "pattern": "",
+    "print": "",
+    "inner": "#3a3d46",
+    "pants_type": "jeans",
+    "shoe_type": "boot",
+    "acc": [
+     "lanyard"
+    ],
+    "prop": "clipboard",
+    "stance": "nerd",
+    "victory": "point"
    }
   },
   {
@@ -1562,21 +2082,21 @@
    "head": "res://assets/heads/V10.png",
    "bust": "res://assets/busts/V10.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
-   "shirt": "#2a2a2a",
+   "shirt": "#4f5a3a",
    "pants": "#6b5b4a",
-   "shoes": "#d8d8d8",
+   "shoes": "#3a2a1a",
    "skin": "#b69b93",
    "hair": null,
    "sleeves": "long",
    "power": 1.1,
    "speed": 1.0,
    "weight": 1.05,
-   "accent": "#a06bff",
+   "accent": "#b388ff",
    "specials": {
     "n": {
      "dmg": 12,
@@ -1602,6 +2122,24 @@
    "super": {
     "type": "rain",
     "name": "Kappen-Kreisel"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.1,
+    "belly": 0.05,
+    "sh": 1.1,
+    "top": "jacket",
+    "pattern": "",
+    "print": "",
+    "inner": "#2a2a2a",
+    "pants_type": "jogger",
+    "shoe_type": "boot",
+    "acc": [
+     "cable"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "crossarms"
    }
   },
   {
@@ -1613,10 +2151,10 @@
    "head": "res://assets/heads/V12.png",
    "bust": "res://assets/busts/V12.png",
    "head_meta": {
-    "face_w": 0.8,
+    "face_w": 1.08,
     "face_cx": 0.5,
-    "chin": 0.97,
-    "eye": 0.45
+    "chin": 0.93,
+    "eye": 0.42
    },
    "shirt": "#5b4636",
    "pants": "#4a3a2e",
@@ -1627,7 +2165,7 @@
    "power": 1.15,
    "speed": 0.9,
    "weight": 1.1,
-   "accent": "#2ec4b6",
+   "accent": "#00bfa5",
    "specials": {
     "n": {
      "dmg": 3,
@@ -1654,6 +2192,24 @@
    "super": {
     "type": "screen",
     "name": "Chef-Ansage"
+   },
+   "look": {
+    "h": 1.03,
+    "w": 1.1,
+    "belly": 0.2,
+    "sh": 1.05,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#e9e4da",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie"
+    ],
+    "prop": "",
+    "stance": "boss",
+    "victory": "bow"
    }
   }
  ]
