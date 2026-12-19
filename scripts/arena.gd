@@ -1162,7 +1162,7 @@ func clamp_item(pos: Vector2) -> Vector2:
 
 
 func _opponent(f, o) -> bool:
-	if o == f or not is_instance_valid(o) or o.team == f.team:
+	if not is_instance_valid(f) or o == f or not is_instance_valid(o) or o.team == f.team:
 		return false
 	var info: Dictionary = pinfo(o)
 	return not info.get("out", false) and o.visible
