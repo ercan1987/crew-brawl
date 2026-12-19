@@ -31,6 +31,7 @@ var settings := {
 	"rumble": true,
 	"rules": "percent",  # percent (Smash) oder hp (Lebensbalken)
 	"events": true,      # Arena-Ereignisse
+	"tap_jump": true,    # Smash: Analogstick nach oben = Sprung
 	"vol_music": 8,      # 0..10
 	"vol_sfx": 9,
 	"vol_voice": 9,

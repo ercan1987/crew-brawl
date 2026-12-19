@@ -12,6 +12,7 @@ var thick := 230.0        # Dicke der Hauptbühne (Körper unter der Kante)
 var plats: Array = []     # {x0, x1, h, move_amp, move_spd, base_x0, base_x1, dx}
 var blast := {"l": 0.0, "r": 0.0, "top": 1700.0, "bottom": -1200.0}
 var t := 0.0
+var plat_node: Node2D        # Plattformen eigener Knoten (die Bühne selbst wird nur einmal gezeichnet)
 
 var stage_l: float:
 	get: return cx - half
@@ -42,7 +43,12 @@ func setup(name: String, center: float) -> void:
 			half = 760.0
 	blast.l = stage_l - 1550.0
 	blast.r = stage_r + 1550.0
+	if plat_node == null:
+		plat_node = Node2D.new()
+		plat_node.draw.connect(_draw_plats)
+		add_child(plat_node)
 	queue_redraw()
+	plat_node.queue_redraw()
 
 
 func _p(a: float, b: float, h: float) -> Dictionary:
@@ -66,7 +72,7 @@ func _process(delta: float) -> void:
 			p.x0 = nx0
 			moved = true
 	if moved:
-		queue_redraw()
+		plat_node.queue_redraw()
 
 
 ## Oberfläche, auf der man bei x landen kann, wenn man von z_old auf z_new fällt.
@@ -169,35 +175,36 @@ func _body(top_col: Color, side_col: Color, under_col: Color, edge_col: Color, r
 
 
 func _plat(p: Dictionary, col: Color, rim: Color, deco := "") -> void:
+	var ci: Node2D = plat_node
 	var y := _y(p.h)
 	var x0: float = p.x0
 	var x1: float = p.x1
 	# weicher Schein darunter, damit die Plattform vor jedem Hintergrund lesbar ist
-	FD.rect(self, Rect2(x0 - 14, y - 10, x1 - x0 + 28, 44), Color(0, 0, 0, 0.35))
-	FD.rect(self, Rect2(x0 - 7, y - 5, x1 - x0 + 14, 31), Color(0.02, 0.02, 0.05))
-	FD.rect(self, Rect2(x0, y, x1 - x0, 22), col)
-	FD.rect(self, Rect2(x0, y + 15, x1 - x0, 7), col.darkened(0.35))
-	FD.rect(self, Rect2(x0, y, x1 - x0, 6), rim)
-	FD.rect(self, Rect2(x0 + 6, y + 1, x1 - x0 - 12, 2), rim.lightened(0.5))
+	FD.rect(ci, Rect2(x0 - 14, y - 10, x1 - x0 + 28, 44), Color(0, 0, 0, 0.35))
+	FD.rect(ci, Rect2(x0 - 7, y - 5, x1 - x0 + 14, 31), Color(0.02, 0.02, 0.05))
+	FD.rect(ci, Rect2(x0, y, x1 - x0, 22), col)
+	FD.rect(ci, Rect2(x0, y + 15, x1 - x0, 7), col.darkened(0.35))
+	FD.rect(ci, Rect2(x0, y, x1 - x0, 6), rim)
+	FD.rect(ci, Rect2(x0 + 6, y + 1, x1 - x0 - 12, 2), rim.lightened(0.5))
 	match deco:
 		"truss":
 			var x := x0 + 16.0
 			while x < x1 - 10.0:
-				FD.line(self, Vector2(x, y + 18), Vector2(x + 14, y + 40), Color(0.25, 0.25, 0.32), 4.0)
-				FD.line(self, Vector2(x + 28, y + 18), Vector2(x + 14, y + 40), Color(0.25, 0.25, 0.32), 4.0)
+				FD.line(ci, Vector2(x, y + 18), Vector2(x + 14, y + 40), Color(0.25, 0.25, 0.32), 4.0)
+				FD.line(ci, Vector2(x + 28, y + 18), Vector2(x + 14, y + 40), Color(0.25, 0.25, 0.32), 4.0)
 				x += 28.0
-			FD.rect(self, Rect2(x0, y + 38, x1 - x0, 5), Color(0.25, 0.25, 0.32))
+			FD.rect(ci, Rect2(x0, y + 38, x1 - x0, 5), Color(0.25, 0.25, 0.32))
 		"awning":
 			var n := int((x1 - x0) / 40.0)
 			for i in n:
 				var c := Color(0.85, 0.2, 0.25) if i % 2 == 0 else Color(0.95, 0.93, 0.88)
-				_poly([Vector2(x0 + i * 40.0, y + 18), Vector2(x0 + (i + 1) * 40.0, y + 18), Vector2(x0 + (i + 1) * 40.0 - 6, y + 46), Vector2(x0 + i * 40.0 + 6, y + 46)], c)
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 + i * 40.0, y + 18), Vector2(x0 + (i + 1) * 40.0, y + 18), Vector2(x0 + (i + 1) * 40.0 - 6, y + 46), Vector2(x0 + i * 40.0 + 6, y + 46)]), c)
 		"gondola":
-			FD.line(self, Vector2(x0 + 20, y), Vector2(x0 + 20, y - 900), Color(0.1, 0.1, 0.12), 3.0)
-			FD.line(self, Vector2(x1 - 20, y), Vector2(x1 - 20, y - 900), Color(0.1, 0.1, 0.12), 3.0)
-			FD.rect(self, Rect2(x0, y + 18, x1 - x0, 34), Color(0.75, 0.75, 0.8))
-			FD.rect(self, Rect2(x0 + 8, y + 24, x1 - x0 - 16, 10), Color(1, 0.75, 0.15))
-			Game.text(self, Vector2(x0, y + 52), "FENSTERPUTZ GMBH", 18, Color(0.1, 0.1, 0.15), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, 0)
+			FD.line(ci, Vector2(x0 + 20, y), Vector2(x0 + 20, y - 900), Color(0.1, 0.1, 0.12), 3.0)
+			FD.line(ci, Vector2(x1 - 20, y), Vector2(x1 - 20, y - 900), Color(0.1, 0.1, 0.12), 3.0)
+			FD.rect(ci, Rect2(x0, y + 18, x1 - x0, 34), Color(0.75, 0.75, 0.8))
+			FD.rect(ci, Rect2(x0 + 8, y + 24, x1 - x0 - 16, 10), Color(1, 0.75, 0.15))
+			Game.text(ci, Vector2(x0, y + 52), "FENSTERPUTZ GMBH", 18, Color(0.1, 0.1, 0.15), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, 0)
 
 
 func _draw_studio() -> void:
@@ -208,9 +215,6 @@ func _draw_studio() -> void:
 		var x := stage_l + 40.0 + i * (half * 2.0 - 80.0) / 23.0
 		FD.circle(self, Vector2(x, y + 44), 5.0, Color.from_hsv(fmod(i / 24.0 + t * 0.15, 1.0), 0.6, 1.0, 0.85))
 	Game.text(self, Vector2(stage_l, y + 120), "CREW BRAWL", 64, Color(1, 0.78, 0.2, 0.55), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, 8)
-	for p in plats:
-		_plat(p, Color(0.3, 0.3, 0.4), Color(1, 0.7, 0.2), "truss")
-	queue_redraw()
 
 
 func _draw_strasse() -> void:
@@ -222,8 +226,6 @@ func _draw_strasse() -> void:
 		x += 130.0
 	# Gully-Deckel
 	FD.ellipse(self, Vector2(cx, y + 70), Vector2(60, 14), Color(0.12, 0.12, 0.15))
-	for p in plats:
-		_plat(p, Color(0.25, 0.22, 0.28), Color(0.5, 0.48, 0.55), "awning")
 
 
 func _draw_dach() -> void:
@@ -238,5 +240,14 @@ func _draw_dach() -> void:
 		for i in 10:
 			var wx := stage_l + 120.0 + i * (half * 2.0 - 240.0) / 9.0
 			FD.rect(self, Rect2(wx - 22, y + 80 + row * 56, 44, 34), Color(1, 0.8, 0.45, 0.55) if (i + row) % 3 != 0 else Color(0.12, 0.1, 0.18))
+
+
+func _draw_plats() -> void:
 	for p in plats:
-		_plat(p, Color(0.55, 0.55, 0.6), Color(0.85, 0.85, 0.9), "gondola")
+		match stage:
+			"strasse":
+				_plat(p, Color(0.25, 0.22, 0.28), Color(0.5, 0.48, 0.55), "awning")
+			"dach":
+				_plat(p, Color(0.55, 0.55, 0.6), Color(0.85, 0.85, 0.9), "gondola")
+			_:
+				_plat(p, Color(0.3, 0.3, 0.4), Color(1, 0.7, 0.2), "truss")

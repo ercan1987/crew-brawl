@@ -678,10 +678,17 @@ func _ground_control(inp: Vector2, delta: float) -> void:
 			world.fx.speed_ring(Vector2(position.x, FLOOR - z), col_accent)
 			Game.play_sfx("dash", -13.0)
 		elif running and int(dirx) != facing:
-			# Wende im Lauf
-			facing = int(dirx)
-			turn_t = 0.12
-			vel.x *= 0.25
+			if dash_t > 0.0:
+				# Dash-Dance: im ersten Antritt sofort in die andere Richtung
+				facing = int(dirx)
+				dash_t = 0.2
+				vel.x = dirx * dash_spd
+				world.fx.dust(Vector2(position.x, FLOOR - z), 2)
+			else:
+				# Wende im Lauf
+				facing = int(dirx)
+				turn_t = 0.12
+				vel.x *= 0.25
 		elif not running:
 			facing = int(dirx)
 	else:

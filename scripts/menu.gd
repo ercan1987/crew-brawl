@@ -46,6 +46,7 @@ func _settings_rows() -> Array:
 		["Gamepad-Vibration", "an" if s.rumble else "aus"],
 		["Regeln (Brawl/Party)", "Prozent (Smash)" if s.rules == "percent" else "Lebensbalken"],
 		["Arena-Ereignisse", "an" if s.events else "aus"],
+		["Stick hoch = Sprung", "an" if s.tap_jump else "aus"],
 		["Musik", _bar(s.vol_music)],
 		["Effekte", _bar(s.vol_sfx)],
 		["Ansager", _bar(s.vol_voice)],
@@ -72,14 +73,15 @@ func _change(i: int, d: int) -> void:
 		5: s.rumble = not s.rumble
 		6: s.rules = "hp" if s.rules == "percent" else "percent"
 		7: s.events = not s.events
-		8:
+		8: s.tap_jump = not s.tap_jump
+		9:
 			s.vol_music = wrapi(s.vol_music + d, 0, 11)
 			Game._process(0.0)
-		9: s.vol_sfx = wrapi(s.vol_sfx + d, 0, 11)
-		10:
+		10: s.vol_sfx = wrapi(s.vol_sfx + d, 0, 11)
+		11:
 			s.vol_voice = wrapi(s.vol_voice + d, 0, 11)
 			Game.announce("kampf")
-	Game.play_sfx("move" if i != 9 else "hit_med", -4.0)
+	Game.play_sfx("move" if i != 10 else "hit_med", -4.0)
 
 
 func _process(delta: float) -> void:
@@ -135,7 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if in_settings:
 		var rows := _settings_rows()
 		for i in rows.size():
-			var r := Rect2(340, 132 + i * 44, 600, 40)
+			var r := Rect2(340, 128 + i * 41, 600, 37)
 			if r.has_point(p):
 				ssel = i
 				if i == rows.size() - 1:
@@ -204,11 +206,11 @@ func _draw() -> void:
 		Game.text(self, Vector2(0, 108), "EINSTELLUNGEN", 54, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 10)
 		var rows := _settings_rows()
 		for i in rows.size():
-			var r := Rect2(340, 132 + i * 44, 600, 40)
+			var r := Rect2(340, 128 + i * 41, 600, 37)
 			Game.rrect(self, r, Color(1, 0.6, 0.2, 0.95) if i == ssel else Color(0.05, 0.05, 0.2, 0.85), 12)
-			Game.text(self, Vector2(r.position.x + 24, r.position.y + 30), rows[i][0], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+			Game.text(self, Vector2(r.position.x + 24, r.position.y + 28), rows[i][0], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 			if rows[i][1] != "":
-				Game.text(self, Vector2(r.position.x, r.position.y + 30), "< " + rows[i][1] + " >", 26, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 24, 6)
+				Game.text(self, Vector2(r.position.x, r.position.y + 28), "< " + rows[i][1] + " >", 24, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 24, 6)
 		Game.text(self, Vector2(0, Game.H - 24), "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück", 24, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
 		return
 	for i in MODES.size():

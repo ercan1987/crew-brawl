@@ -106,7 +106,8 @@ func _read() -> Array:
 	var m := Vector2.ZERO
 	var h := {}
 	var cs := Vector2.ZERO
-	analog = false
+	if device != "net":
+		analog = false
 	match device:
 		"kb_solo":
 			m = _vec([KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT], [KEY_W, KEY_UP], [KEY_S, KEY_DOWN])

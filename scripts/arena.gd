@@ -176,6 +176,8 @@ func _ready() -> void:
 	elif net_role == "client":
 		client_ctrl = ControlsScript.new()
 		client_ctrl.device = "local"
+		client_ctrl.smash_layout = smash
+		client_ctrl.tap_jump = smash and Game.settings.get("tap_jump", true)
 	if net_role != "offline":
 		Online.back_to_room.connect(_on_back_to_room)
 	match mode:
@@ -1841,6 +1843,15 @@ func _apply_input(pid: int, data: PackedByteArray) -> void:
 		if cnt != last[i] and keys[i] != "pause":
 			c.net_press[keys[i]] = 1
 	last_counts[pid] = now
+	if b.get_available_bytes() >= 2:
+		var kc := b.get_u8()
+		c.k_dir = Vector2i(kc / 3 - 1, kc % 3 - 1)
+		var fc := b.get_u8()
+		c.analog = (fc & 32) != 0
+		if (fc & 16) != 0:
+			var f3 := fc & 15
+			c.flick_dir = Vector2i(f3 / 3 - 1, f3 % 3 - 1)
+			c.flick_t = c.t
 
 
 func _net_snapshot() -> PackedByteArray:
@@ -1921,6 +1932,11 @@ func _net_client(real: float) -> void:
 		if overlay == "":
 			for i in 8:
 				last_counts[i] = int(client_ctrl.press_count.get(keys[i], 0))
+		# Smash: Richtung der Smash-Taste/C-Stick und Stick-Schnippen
+		var kd: Vector2i = client_ctrl.k_dir
+		b.put_u8((kd.x + 1) * 3 + (kd.y + 1))
+		var fd: Vector2i = client_ctrl.flick_dir
+		b.put_u8(((fd.x + 1) * 3 + (fd.y + 1)) | (16 if client_ctrl.flicked(0.09) else 0) | (32 if client_ctrl.analog else 0))
 		Online.send_packet(b.data_array, 1, false)
 	for pk in Online.read_packets():
 		var data: PackedByteArray = pk[1]
