@@ -31,6 +31,9 @@ var settings := {
 	"rumble": true,
 	"rules": "percent",  # percent (Smash) oder hp (Lebensbalken)
 	"events": true,      # Arena-Ereignisse
+	"vol_music": 8,      # 0..10
+	"vol_sfx": 9,
+	"vol_voice": 9,
 }
 
 ## Aktuelles Match: wird von Auswahl -> VS -> Arena weitergereicht
@@ -46,13 +49,24 @@ var touch_state := {"move": Vector2.ZERO, "P": false, "K": false, "S": false, "J
 var menu_ctrl
 var sfx_hook := Callable()   # Online: Host schickt Sounds an die Clients
 
-var _sfx := {}
+var _sfx := {}               # Name -> Array[AudioStream] (Varianten)
 var _players: Array = []
+var _player_t: Array = []
+var _recent := {}            # Name -> [Zeit, Anzahl] gegen Sound-Stapel bei Massenkeilereien
 var _music: AudioStreamPlayer
 var _music_name := ""
+var _music_db := 0.0
+var _voice: AudioStreamPlayer
+var _duck := 0.0
+var _voice_cache := {}
 
-const SFX_NAMES := ["whoosh", "hit", "hit_heavy", "fall", "jump", "pickup", "select", "confirm", "special",
-	"block", "parry", "grab", "throw", "explode", "ko", "gong", "zap", "beam", "counter", "move", "item", "flash"]
+const SFX_NAMES := ["whoosh", "whoosh_heavy", "hit_light", "hit_med", "hit_heavy", "hit_kick", "hit_ko", "fall", "land",
+	"jump", "djump", "dash", "fastfall", "charge", "pickup", "coin", "tick", "select", "confirm", "back", "error", "special",
+	"block", "parry", "grab", "throw", "explode", "blast", "star", "wallbreak", "gong", "bell", "zap", "beam", "counter",
+	"move", "item", "flash", "crowd_cheer", "crowd_ooh"]
+## alte Namen -> neue Klangfamilien
+const SFX_ALIAS := {"hit": "hit_med", "ko": "hit_ko"}
+const MUSIC_BASE_DB := -6.0
 
 
 func _ready() -> void:
@@ -62,21 +76,45 @@ func _ready() -> void:
 		font = ThemeDB.fallback_font
 	_load_characters()
 	for n in SFX_NAMES:
-		_sfx[n] = load("res://assets/sfx/%s.wav" % n)
-	for i in 14:
+		var arr: Array = []
+		var base := "res://assets/sfx/%s.wav" % n
+		if ResourceLoader.exists(base):
+			arr.append(load(base))
+		for v in range(1, 10):
+			var vp := "res://assets/sfx/%s_%d.wav" % [n, v]
+			if not ResourceLoader.exists(vp):
+				break
+			arr.append(load(vp))
+		_sfx[n] = arr
+	for i in 20:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+		_player_t.append(0.0)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -10.0
 	add_child(_music)
-	_music.finished.connect(func(): _music.play())
+	_voice = AudioStreamPlayer.new()
+	add_child(_voice)
 	menu_ctrl = Controls.new()
 	menu_ctrl.device = "menu"
 
 
 func _process(delta: float) -> void:
 	menu_ctrl.poll(delta)
+	# Musik unter dem Ansager absenken (Ducking)
+	var want := -7.0 if (_voice and _voice.playing) else 0.0
+	_duck = move_toward(_duck, want, delta * (40.0 if want < _duck else 9.0))
+	if _music and _music.playing:
+		_music.volume_db = _music_db + _duck + vol_db("vol_music") + MUSIC_BASE_DB
+
+
+func vol_db(key: String) -> float:
+	var v := float(settings.get(key, 8))
+	return -80.0 if v <= 0.0 else linear_to_db(pow(v / 10.0, 1.6))
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 func _load_characters() -> void:
@@ -170,27 +208,110 @@ func device_label(dev: String) -> String:
 func play_sfx(sfx_name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	if sfx_hook.is_valid():
 		sfx_hook.call(sfx_name, volume_db, pitch)
-	if not _sfx.has(sfx_name) or _sfx[sfx_name] == null:
+	var key: String = SFX_ALIAS.get(sfx_name, sfx_name)
+	var arr = _sfx.get(key)
+	if arr == null or arr.is_empty():
 		return
-	var player: AudioStreamPlayer = null
-	for p in _players:
-		if not p.playing:
-			player = p
+	# Gleicher Sound mehrfach im selben Moment (8 Kämpfer): leiser statt lauter Matsch
+	var now := _now()
+	var r = _recent.get(key, [-1.0, 0])
+	if now - float(r[0]) < 0.045:
+		r[1] = int(r[1]) + 1
+		if int(r[1]) > 3:
+			return
+		volume_db -= 3.5 * float(r[1])
+	else:
+		r = [now, 0]
+	_recent[key] = r
+	var idx := -1
+	var oldest := 1e9
+	for i in _players.size():
+		if not _players[i].playing:
+			idx = i
 			break
-	if player == null:
-		player = _players[randi() % _players.size()]
-	player.stream = _sfx[sfx_name]
-	player.volume_db = volume_db
-	player.pitch_scale = pitch * randf_range(0.95, 1.05)
+		if _player_t[i] < oldest:
+			oldest = _player_t[i]
+			idx = i
+	var player: AudioStreamPlayer = _players[idx]
+	_player_t[idx] = now
+	player.stream = arr[randi() % arr.size()]
+	player.volume_db = volume_db + vol_db("vol_sfx")
+	player.pitch_scale = pitch * randf_range(0.96, 1.04)
 	player.play()
 
 
-func play_music(music_name: String) -> void:
+## Ansager (deutsche Stimme). key = Dateiname in assets/voice
+func announce(key: String) -> void:
+	if key == "" or settings.get("vol_voice", 9) <= 0:
+		return
+	var path := "res://assets/voice/%s.ogg" % key
+	if not _voice_cache.has(key):
+		_voice_cache[key] = load(path) if ResourceLoader.exists(path) else null
+	var st = _voice_cache[key]
+	if st == null:
+		return
+	_voice.stream = st
+	_voice.volume_db = vol_db("vol_voice") + 1.0
+	_voice.play()
+
+
+## Ansager-Text zu HUD-Meldungen
+func announce_for_message(m: String) -> void:
+	var u := m.to_upper()
+	if u.begins_with("RUNDE "):
+		var n := int(u.substr(6))
+		announce("runde_%d" % n if n <= 5 else "runde_final")
+	elif u.begins_with("KAPITEL "):
+		announce("kapitel")
+	elif u.begins_with("BOSS"):
+		announce("boss")
+	else:
+		var map := {"FIGHT!": "kampf", "K.O.!": "ko", "ZEIT!": "zeit", "BEREIT?": "bereit", "LOS GEHT'S!": "los",
+			"GESCHAFFT!": "geschafft", "TRAINING": "training", "KING OF THE HILL": "king_of_the_hill",
+			"HEISSE KARTOFFEL": "heisse_kartoffel", "MÜNZJAGD": "muenzjagd", "CHEF-KAMPF": "chef_kampf",
+			"ZONE WANDERT!": "zone", "WINDBÖE!": "windboe", "BRAWL": "brawl", "TEAM-BRAWL": "brawl", "NEUER REKORD!": "neuer_rekord"}
+		announce(map.get(u, ""))
+
+
+## Ansager + Musik für den Ergebnis-Bildschirm
+func results_audio(title: String, winner_id := "") -> void:
+	var u := title.to_upper()
+	var key := ""
+	var good := true
+	if u.ends_with(" GEWINNT!"):
+		key = ("win_" + winner_id) if winner_id != "" else "sieg"
+		if u.begins_with("TEAM "):
+			key = "team_%d" % int(u.substr(5, 1))
+	else:
+		key = {"SIEG!": "sieg", "NIEDERLAGE": "niederlage", "GAME OVER": "game_over", "KAPITEL GESCHAFFT!": "kapitel_geschafft",
+			"STAGE CLEAR!": "stage_clear", "ARCADE GESCHAFFT!": "arcade_geschafft", "CHEF BESIEGT!": "chef_besiegt", "ZEIT!": "zeit"}.get(u, "")
+		good = not (u in ["NIEDERLAGE", "GAME OVER"])
+	play_music("victory" if good else "defeat", false)
+	if good:
+		play_sfx("crowd_cheer", -6.0)
+	announce(key)
+
+
+func play_music(music_name: String, loop := true) -> void:
 	if _music_name == music_name and _music.playing:
 		return
 	_music_name = music_name
-	_music.stream = load("res://assets/music/%s.wav" % music_name)
+	var st = load("res://assets/music/%s.ogg" % music_name)
+	if st == null:
+		return
+	if st is AudioStreamOggVorbis:
+		st.loop = loop
+	_music.stream = st
+	_music_db = -18.0
+	_music.volume_db = _music_db + vol_db("vol_music") + MUSIC_BASE_DB
 	_music.play()
+	var tw := create_tween()
+	tw.tween_property(self, "_music_db", 0.0, 0.35)
+
+
+func stop_music() -> void:
+	_music.stop()
+	_music_name = ""
 
 
 func rumble(dev: String, weak: float, strong: float, dur: float) -> void:

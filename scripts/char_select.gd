@@ -28,6 +28,7 @@ func _ready() -> void:
 	mode = Game.match.get("mode", "brawl")
 	max_players = {"brawl": 8, "team": 8, "street": 4, "arcade": 1, "training": 1, "boss": 7, "adventure": 4}.get(mode, 8)
 	Game.play_music("menu")
+	Game.announce("waehle")
 	# Frühere Spieler übernehmen (z. B. nach "Charakterwahl" aus dem Match)
 	for p in Game.match.get("players", []):
 		if slots.size() >= max_players:
@@ -157,17 +158,19 @@ func _slot_input(s: Dictionary, delta: float) -> void:
 				s.cursor = randi() % n
 			s.ready = true
 			Game.play_sfx("confirm", -4.0)
+			if not s.cpu:
+				Game.announce("name_" + str(Game.characters[s.cursor].id))
 			if mode in ["arcade", "training"]:
 				_start()
 				return
 		elif c.take("K"):
 			slots.erase(s)
-			Game.play_sfx("select", -6.0)
+			Game.play_sfx("back", -6.0)
 			return
 	else:
 		if c.take("K"):
 			s.ready = false
-			Game.play_sfx("select", -6.0)
+			Game.play_sfx("back", -6.0)
 		elif (c.take("P") or c.take("J") or c.take("pause")) and _can_start():
 			_start()
 			return

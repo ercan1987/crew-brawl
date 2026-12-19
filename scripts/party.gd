@@ -126,7 +126,7 @@ func _update_coins(delta: float) -> void:
 				if _alive(f) and absf(f.position.x - c.p.x) < 48.0 and absf(f.position.y - c.p.y) < 34.0:
 					purse[f] = purse.get(f, 0) + (5 if c.big else 1)
 					c.life = -1.0
-					Game.play_sfx("pickup", -10.0, 1.6 if not c.big else 1.2)
+					Game.play_sfx("coin", -9.0, 1.0 if not c.big else 0.8)
 					break
 	coins = coins.filter(func(c): return c.life > 0.0)
 
@@ -155,6 +155,8 @@ func _update_potato(delta: float) -> void:
 				Game.play_sfx("item", -2.0, 0.7)
 		return
 	bomb_t -= delta
+	if bomb_t < 5.0 and bomb_t > 0.0 and int(bomb_t * 2.0) != int((bomb_t + delta) * 2.0):
+		Game.play_sfx("tick", -5.0, 1.0 + (5.0 - bomb_t) * 0.08)
 	if bomb_t <= 0.0:
 		var p: Vector2 = holder.position
 		arena.fx.explosion(p)

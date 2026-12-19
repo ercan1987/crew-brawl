@@ -351,6 +351,7 @@ func _on_land() -> void:
 		S.AIR:
 			_set_state(S.IDLE)
 			world.fx.dust(position, 3)
+			Game.play_sfx("land", -13.0)
 		S.ATTACK:
 			if attack.get("air", false) or attack.get("airborne", false):
 				var t: String = attack.get("type", "")
@@ -460,6 +461,7 @@ func _control(delta: float) -> void:
 		hold_x_t += delta
 		if hold_x_t > 0.18 and not running:
 			running = true
+			Game.play_sfx("dash", -13.0)
 			if world and not preview:
 				world.fx.dust(position, 2)
 	else:
@@ -615,6 +617,7 @@ func _air_move(inp: Vector2, delta: float, mult := 1.0) -> void:
 	if ctrl.dir_just.y > 0 and vz < 260.0 and not fastfall:
 		fastfall = true
 		vz = -1300.0
+		Game.play_sfx("fastfall", -13.0)
 		if world:
 			world.fx.speed_ring(position + Vector2(0, -z), col_accent)
 
@@ -633,7 +636,7 @@ func _air_actions(inp: Vector2) -> void:
 			facing = 1 if inp.x > 0.0 else -1
 			vel.x = inp.x * 360.0 * eff_speed()
 		world.fx.speed_ring(position + Vector2(0, -z), col_accent)
-		Game.play_sfx("jump", -8.0, 1.25)
+		Game.play_sfx("djump", -8.0)
 		return
 	if c.take("S"):
 		match d:
@@ -803,7 +806,10 @@ func _begin(a: Dictionary, n: String) -> void:
 			dy = clampf(t.position.y - position.y, -60.0, 60.0) * 4.0
 		vel = Vector2(facing * lunge, dy)
 	if not a.has("type") and n != "weapon":
-		Game.play_sfx("whoosh", -11.0, 0.8 if a.get("heavy", false) else 1.15)
+		if a.get("heavy", false) or a.get("smash", false):
+			Game.play_sfx("whoosh_heavy", -10.0)
+		else:
+			Game.play_sfx("whoosh", -12.0, randf_range(1.0, 1.12))
 
 
 func _start_weapon() -> void:
@@ -824,6 +830,8 @@ func _update_attack(delta: float) -> void:
 		_check_hits(attack)
 	# Smash-Angriff aufladen, solange K gehalten wird
 	if attack.get("smash", false) and ctrl and ctrl.is_held("K") and charge < 1.0 and st >= attack.a0 - 0.02 and st < attack.a0:
+		if charge == 0.0:
+			Game.play_sfx("charge", -9.0)
 		charge = minf(1.0, charge + delta)
 		st -= delta
 		if int(charge * 20.0) % 4 == 0:
@@ -1004,17 +1012,42 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 			# Meteor: nach unten in den Boden schmettern
 			vz = -1200.0
 			world.fx.popup(position + Vector2(0, -200.0 - z), "METEOR!", Color(1, 0.5, 0.2), 30)
+			Game.announce("meteor")
 		z = maxf(z, 2.0)
 		vel = Vector2(dir * kb * (0.6 if is_boss else 1.0), info.get("pull_y", 0.0))
-		Game.play_sfx("hit_heavy", -2.0)
+		_hit_sfx(dmg, info, true)
 	else:
 		_set_state(S.HURT)
 		stun_t = info.get("stun", 0.28) * (1.5 if counter else 1.0)
 		vel = Vector2(dir * kb * 0.7, 0.0)
-		Game.play_sfx("hit", -3.0)
+		_hit_sfx(dmg, info, false)
 	if info.has("pull"):
 		vel = info.pull
 	return "counter" if counter else "hit"
+
+
+const KICK_POSES := ["kick", "sweep", "roundhouse", "jumpkick", "spinkick", "crescent", "split", "bair", "divekick", "slide", "knee", "tackle"]
+
+
+## Treffer-Klang nach Wucht: leicht / mittel / schwer / Tritt / K.O.
+func _hit_sfx(dmg: float, info: Dictionary, launched: bool) -> void:
+	var heavy: bool = info.get("heavy", false) or info.get("smash", false)
+	var nm := "hit_light"
+	var vol := -4.0
+	if dying:
+		nm = "hit_ko"
+		vol = 1.0
+	elif dmg >= 13.0 or (heavy and dmg >= 9.0):
+		nm = "hit_heavy"
+		vol = 0.0
+	elif dmg >= 6.5 or heavy:
+		nm = "hit_med"
+		vol = -2.0
+	if nm in ["hit_light", "hit_med"] and str(info.get("pose", "")) in KICK_POSES:
+		nm = "hit_kick"
+	Game.play_sfx(nm, vol, 1.0 + clampf((8.0 - dmg) * 0.012, -0.08, 0.08))
+	if launched and (dmg >= 12.0 or dying):
+		Game.play_sfx("whoosh_heavy", -9.0, 0.9)
 
 
 func parried() -> void:

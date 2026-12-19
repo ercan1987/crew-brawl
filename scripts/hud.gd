@@ -29,6 +29,7 @@ func _ready() -> void:
 func message(m: String, sub := "", dur := 1.4) -> void:
 	if arena and arena.net_role == "host":
 		arena.net_event(["msg", m, sub, dur])
+	Game.announce_for_message(m)
 	msg = m
 	msg_sub = sub
 	msg_t = dur

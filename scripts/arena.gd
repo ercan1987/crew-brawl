@@ -184,7 +184,7 @@ func _ready() -> void:
 		phase = "intro"
 	else:
 		_start_intro()
-	Game.play_music("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2"))
+	Game.play_music("boss" if mode == "boss" else ("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2")))
 
 
 func _build_bg() -> void:
@@ -310,6 +310,8 @@ func _start_intro() -> void:
 	phase_t = 0.0
 	if mode == "arcade":
 		hud.message("RUNDE %d" % round_no, str(fighters[0].data.short).to_upper() + "  VS  " + str(fighters[1].data.short).to_upper(), 1.2)
+		if round_no > 1 and round_wins[0] == rounds_to_win - 1 and round_wins[1] == rounds_to_win - 1:
+			Game.announce("runde_final")
 	elif mode == "adventure":
 		hud.message("KAPITEL %d" % (int(Game.adventure.get("chapter", 0)) + 1), str(chapter.title).to_upper(), 1.6)
 	elif scroller:
@@ -322,7 +324,7 @@ func _start_intro() -> void:
 		hud.message(str(Game.MODE_NAMES[mode]).to_upper(), rule, 1.6)
 	else:
 		hud.message("BEREIT?", "%d KÄMPFER · %s" % [fighters.size(), _stage_label()], 1.2)
-	Game.play_sfx("gong", -4.0)
+	Game.play_sfx("bell", -6.0)
 
 
 func _stage_label() -> String:
@@ -370,7 +372,7 @@ func _process(delta: float) -> void:
 		"intro":
 			if phase_t > 1.3 and phase_t - real <= 1.3:
 				hud.message("FIGHT!", "", 0.7)
-				Game.play_sfx("confirm", -2.0)
+				Game.play_sfx("crowd_cheer", -14.0)
 			if phase_t > 1.6:
 				phase = "fight"
 				phase_t = 0.0
@@ -631,6 +633,7 @@ func _final_ko() -> void:
 	phase_t = 0.0
 	hud.message("K.O.!", "", 1.6)
 	Game.play_sfx("ko", 0.0)
+	Game.play_sfx("crowd_cheer", -8.0)
 
 
 func _round_ko(loser) -> void:
@@ -641,6 +644,7 @@ func _round_ko(loser) -> void:
 	phase_t = 0.0
 	hud.message("K.O.!", "", 1.6)
 	Game.play_sfx("ko", 0.0)
+	Game.play_sfx("crowd_cheer", -8.0)
 
 
 func _time_up() -> void:
@@ -735,7 +739,7 @@ func _finish(title: String, arcade_next := false) -> void:
 	pause_sel = 0
 	if bot:
 		print("RESULT ", t)
-	Game.play_sfx("confirm", -2.0)
+	Game.results_audio(t, str(winner.data.get("id", "")) if winner and is_instance_valid(winner) and t.ends_with(" GEWINNT!") else "")
 
 
 # ------------------------------------------------------------------ Kamera
@@ -867,10 +871,12 @@ func check_blast(f) -> void:
 	if kind == "side":
 		fx.blast(p, -1 if f.position.x < bl else 1, col)
 		add_shake(14.0)
-		Game.play_sfx("explode", -1.0)
+		Game.play_sfx("blast", 0.0)
+		Game.play_sfx("crowd_ooh", -9.0)
 	else:
 		fx.star_ko(Vector2(f.position.x, f.position.y - 700.0), col)
-		Game.play_sfx("zap", -4.0, 1.8)
+		Game.play_sfx("star", -2.0)
+		Game.play_sfx("crowd_ooh", -10.0)
 	broke_wall.erase(f)
 	f.blast_out()
 
@@ -1446,6 +1452,7 @@ func _spawn_mob(info: Dictionary) -> void:
 	pinfos[f] = {"slot": 20, "cpu": true, "stocks": 1, "out": false, "mob": true}
 	if info.boss:
 		hud.message("BOSS: " + str(f.data.name).to_upper(), "\"" + str(f.data.nickname) + "\"", 1.8)
+		Game.play_music("boss")
 
 
 # ------------------------------------------------------------------ Test-Ausgabe
@@ -1774,6 +1781,7 @@ func _replay(e) -> void:
 				if int(s) < fighters.size():
 					rank.append(fighters[int(s)])
 			results = {"title": str(e[1]), "rank": rank}
+			Game.results_audio(str(e[1]), str(rank[0].data.get("id", "")) if rank.size() > 0 and str(e[1]).ends_with(" GEWINNT!") else "")
 			phase = "results"
 			overlay = "results"
 			pause_sel = 0

@@ -29,6 +29,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _start() -> void:
 	leaving = true
 	Game.play_sfx("confirm")
+	Game.announce("crew_brawl")
 	Game.goto("menu")
 
 

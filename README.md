@@ -33,6 +33,15 @@ Jeder Kämpfer hat ein eigenes Set aus seinem Kampfstil (Boxer, Karate, Chef, T�
 
 Die komplette Liste pro Kämpfer steht im Pausemenü unter „Befehlsliste“ und rechts in der Kämpferwahl.
 
+## Sound
+
+Alles selbst erzeugt und gemastert (Skripte in `tools/audio/`):
+
+- **Effekte** (`assets/sfx`): mehrschichtige Treffer (leicht, mittel, schwer, Tritt, K.O.) mit mehreren Varianten, dazu Block, Parade, Konter, Whooshes, Landung, Doppelsprung, Dash, Smash-Aufladen, Explosionen, Sternen-K.O., Publikum und Menü-Klänge. Das Spiel wählt die Variante zufällig und den Treffer-Klang nach Schaden.
+- **Ansager** (`assets/voice`): deutsche Stimme mit Arena-Bearbeitung. Er sagt Runden, „Kämpft!“, „K.O.!“, die Party-Modi, Kämpfernamen in der Auswahl und „<Name> gewinnt!“.
+- **Musik** (`assets/music`): 5 nahtlose Loops (Menü, 2× Kampf, Straße, Boss) sowie Sieg- und Niederlagen-Jingle, gemastert auf −14 LUFS.
+- Lautstärke für Musik, Effekte und Ansager unter **Einstellungen**.
+
 ## Steuerung
 | | Tastatur (1 Spieler) | Tastatur links / rechts | Gamepad |
 |---|---|---|---|
