@@ -125,5 +125,8 @@ func _on_draw() -> void:
 			c.a = (0.9 if int(Time.get_ticks_msec() / 150) % 2 == 0 else 0.6) if ready else 0.12
 		FD.circle(canvas, b.pos, b.r, c)
 		FD.arc(canvas, b.pos, b.r, 0, TAU, 32, Color(1, 1, 1, 0.6), 3)
-		var fs := 20 if b.label.length() > 2 else 30
-		canvas.draw_string(Game.font, b.pos + Vector2(-b.r, fs * 0.35), b.label, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, fs, Color(1, 1, 1, 0.95))
+		var lab: String = b.label
+		if arena and arena.smash:
+			lab = {"P": "ANGRIFF", "K": "SMASH", "B": "SCHILD", "X": "FINAL"}.get(b.b, b.label)
+		var fs := 20 if lab.length() > 2 else 30
+		canvas.draw_string(Game.font, b.pos + Vector2(-b.r, fs * 0.35), lab, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, fs, Color(1, 1, 1, 0.95))

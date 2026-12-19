@@ -245,6 +245,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				s.ready = false
 			s.ready = true
 			Game.play_sfx("confirm", -6.0)
+			Game.announce("name_" + str(Game.characters[s.cursor].id))
 			if mode in ["arcade", "training"]:
 				_start()
 			return
@@ -322,9 +323,11 @@ func _draw_info(i: int) -> void:
 		Game.rrect(self, Rect2(box.position.x + 120, y + 2, 270 * f, 16), acc, 6)
 	# Spezialangriffe
 	var sp: Dictionary = c.get("specials", {})
-	var rows := [["S", sp.get("n", {}).get("name", "-")], ["VOR + S", sp.get("f", {}).get("name", "-")],
-		["HOCH + S", sp.get("u", {}).get("name", MovesetScript.up_special_name(c))], ["RUNTER + S", sp.get("b", {}).get("name", "-")],
-		["LUFT RUNTER + S", sp.get("a", {}).get("name", "-")], ["SUPER", c.get("super", {}).get("name", "-")]]
+	var sm := not (mode in ["street", "adventure"])
+	var bk := "B" if sm else "S"
+	var rows := [[bk, sp.get("n", {}).get("name", "-")], [("SEITE + " if sm else "VOR + ") + bk, sp.get("f", {}).get("name", "-")],
+		["HOCH + " + bk, sp.get("u", {}).get("name", MovesetScript.up_special_name(c))], ["RUNTER + " + bk, sp.get("b", {}).get("name", "-")],
+		["LUFT RUNTER + " + bk, sp.get("a", {}).get("name", "-")], ["FINAL" if sm else "SUPER", c.get("super", {}).get("name", "-")]]
 	Game.text(self, Vector2(box.position.x + 16, box.position.y + 272), "SPEZIALANGRIFFE", 20, Color(1, 0.75, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 	for k in rows.size():
 		var y := box.position.y + 296 + k * 18

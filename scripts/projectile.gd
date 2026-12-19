@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 			if armed <= 0.0:
 				for e in world.get_hittables(shooter):
 					if is_instance_valid(e) and e is Fighter and e.can_be_hit() and e.position.distance_to(position) < 60.0 and e.z < 40.0:
-						world.explosion(position, shooter, dmg)
+						world.explosion(position, shooter, dmg, z)
 						queue_free()
 						return
 	if kind != "rain" and kind != "trap":

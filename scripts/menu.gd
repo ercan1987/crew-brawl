@@ -223,12 +223,12 @@ func _draw() -> void:
 	Game.text(self, Vector2(info.position.x + 30, info.position.y + 70), MODES[sel].name, 56, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
 	Game.text_wrapped(self, Vector2(info.position.x + 30, info.position.y + 115), MODES[sel].desc, 24, Color.WHITE, info.size.x - 60, 28)
 	var lines := [
-		"STEUERUNG",
-		"Tastatur: WASD/Pfeile · J Schlag · K Tritt · L Sprung",
-		"U Spezial · I Block · O Griff · B+S Super · Esc Pause",
-		"2 Spieler: links WASD + F G H R T · rechts Pfeile + J K L U I O",
-		"Gamepad: X Schlag · B Tritt · A Sprung · Y Spezial",
-		"RB Block · LB Griff · RB+Y Super · Start Pause",
+		"STEUERUNG (WIE SMASH)",
+		"Tastatur: WASD/Pfeile · J Angriff · K Smash · L Sprung",
+		"U Spezial · I Schild · O Greifen · Esc Pause",
+		"2 Spieler: links WASD + F G Leer H R T · rechts Pfeile + J K L U I O",
+		"Gamepad: rechts Angriff · unten Spezial · oben/links Sprung",
+		"R Schild · L Greifen · rechter Stick Smash · Stick schnippen + Angriff = Smash",
 	]
 	for i in lines.size():
 		Game.text(self, Vector2(info.position.x + 30, info.position.y + 210 + i * 40), lines[i], 24 if i > 0 else 30, Color(1, 0.85, 0.5) if i == 0 else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 50, 5)

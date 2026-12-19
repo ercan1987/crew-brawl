@@ -21,15 +21,14 @@ Mit **Arena-Ereignissen**: fallender Scheinwerfer und Kamerakran im Studio, Lief
 
 ## Angriffe (wie Smash)
 
-Jeder Kämpfer hat ein eigenes Set aus seinem Kampfstil (Boxer, Karate, Chef, Tänzer, Panzer …):
+Jeder Kämpfer hat ein eigenes Set aus seinem Kampfstil (Boxer, Karate, Chef, Tänzer, Panzer …). Trefferzonen sitzen an Händen, Füßen und Kopf der Animation – ein Hoch-Angriff trifft oben, ein Feger unten.
 
-- **P** neutral = Jab-Kombo · **vor/hoch/runter + P** = Tilt-Angriffe · **Rennen + P** = Dash-Angriff
-- **K** (+ hoch/runter) = Smash-Angriffe, **K halten** lädt auf
-- In der Luft **P/K** + Richtung = 5 Luftangriffe (neutral, vor, zurück, hoch, runter = Meteor)
-- **S** neutral / vor / hoch (Erholungssprung) / runter, in der Luft runter + S = Sturzangriff
-- **G** greifen, dann Richtung = Wurf vor/zurück/hoch/runter
-- **J** springen, in der Luft nochmal = Doppelsprung, kurz tippen = kleiner Sprung, in der Luft runter tippen = Fast-Fall
-- Richtung halten = automatisch rennen
+- **Angriff** neutral = Jab-Kombo · **Seite/hoch/runter + Angriff** = Tilt-Angriffe · **Rennen + Angriff** = Dash-Angriff
+- **Smash** (K oder rechter Stick, am Gamepad auch Stick schnippen + Angriff) seitlich/hoch/runter = Smash-Angriffe, halten lädt auf
+- In der Luft **Angriff** + Richtung = 5 Luftangriffe (neutral, vor, zurück, hoch, runter = Meteor), Landung mitten im Angriff gibt Landeverzögerung
+- **Spezial** neutral / seitlich / hoch (Rückkehr-Attacke, danach hilflos bis zur Landung oder Kante) / runter, in der Luft runter = Sturzangriff
+- **Greifen**, dann Richtung = Wurf vor/zurück/hoch/runter, Angriff = Zuschlagen
+- Rückstoß nach der Smash-Formel (Prozent, Schaden, Gewicht), mit DI, Tumble, Tech und Rauchspur beim Wegfliegen
 
 Die komplette Liste pro Kämpfer steht im Pausemenü unter „Befehlsliste“ und rechts in der Kämpferwahl.
 
@@ -42,24 +41,28 @@ Alles selbst erzeugt und gemastert (Skripte in `tools/audio/`):
 - **Musik** (`assets/music`): 5 nahtlose Loops (Menü, 2× Kampf, Straße, Boss) sowie Sieg- und Niederlagen-Jingle, gemastert auf −14 LUFS.
 - Lautstärke für Musik, Effekte und Ansager unter **Einstellungen**.
 
-## Steuerung
-| | Tastatur (1 Spieler) | Tastatur links / rechts | Gamepad |
+## Steuerung (wie Super Smash Bros.)
+Alle Kampfmodi (Brawl, Team, Party, Arcade, Training, Online) laufen in echtem 2D wie Smash: Bühne mit Plattformen, Kanten zum Festhalten, Rausfliegen über die Blast-Zones. Straßen-Modus und Abenteuer bleiben Beat 'em up mit Tiefe.
+
+| | Tastatur (1 Spieler) | Tastatur links / rechts | Gamepad (Switch-Layout) |
 |---|---|---|---|
-| Laufen | WASD / Pfeile | WASD / Pfeile | Stick / Steuerkreuz |
-| Schlag (P) | J | F / J | X |
-| Tritt (K) | K | G / K | B |
-| Sprung (J) | L / Leertaste | Leertaste / L | A |
-| Spezial (S) | U | H / U | Y |
-| Block (B) | I / Shift | R / I | RB / RT |
-| Griff (G) | O (oder P+K) | T / O | LB |
-| Super | P (oder B+S) | V / P | LT (oder RB+Y) |
+| Laufen | WASD / Pfeile | WASD / Pfeile | linker Stick (schnippen = Dash) |
+| Angriff (A) | J | F / J | rechte Taste |
+| Smash (C-Stick) | K + Richtung | G / K | rechter Stick |
+| Sprung | L / Leertaste | Leertaste / L | linke/obere Taste (oder Stick hoch) |
+| Spezial (B) | U | H / U | untere Taste |
+| Schild | I / Shift | R / I | R / ZR |
+| Greifen | O | T / O | L |
+| Final Smash | P (oder Schild + Spezial) | V / P | ZL |
 | Pause | Esc | Esc / Enter | Start |
 
+- **Sprung:** kurz tippen = kleiner Sprung, halten = hoher Sprung, Sprung + Angriff gleichzeitig = kleiner Sprung mit Luftangriff, in der Luft nochmal = Doppelsprung. In der Luft runter tippen = Fast-Fall.
+- **Plattformen:** runter tippen = durchfallen, runter halten = ducken.
+- **Schild:** halten = Schildblase (wird kleiner, kann zerbrechen), kurz vor dem Treffer = Parieren. Schild + Seite = Rolle, Schild + runter = Ausweichen, Schild in der Luft (+ Richtung) = Luftausweichen. Aus dem Schild: Sprung, Greifen, Hoch-Spezial.
+- **Kante:** automatisch greifen. Hoch/zur Bühne = hochziehen, Sprung = Kantensprung, Schild = Rolle, Angriff = Kantenangriff, runter/weg = loslassen.
+- **Treffer:** Treffer-Prozent steigen, je höher, desto weiter fliegt man. Beim Wegfliegen den Stick seitlich halten (DI), kurz vor dem Aufprall Schild drücken = Tech.
+
 Am Handy/Tablet erscheinen Joystick und Knöpfe automatisch.
-
-**Moves:** P P P P Combo · P P K Drehkick · K K · vor+P Vorstoß · zurück+P Konter-Ellbogen · vor+K Sprungknie (Launcher) · zurück+K Feger · 2× vor tippen = Rennen → Rennen+P Rempler / Rennen+K Rutschtritt · Sprung+P/K · Sprung+unten+K Sturztritt · B halten = Block, B kurz vor dem Treffer = Parieren · B halten + Richtung = Ausweichen/Seitschritt · Griff (zurück halten = Rückwurf), Griff lösen mit P/G · Items mit P aufheben, mit G werfen.
-
-**Jeder Charakter** hat 4 eigene Spezialmoves (S, vor+S, zurück+S, in der Luft S) und einen Super-Move (Leiste voll, B+S). Die Befehlsliste gibt es im Pause-Menü.
 
 ## Anpassen
 - **Kader, Namen, Spitznamen, Farben, Werte, Moves:** `data/characters.json`

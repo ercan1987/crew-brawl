@@ -22,6 +22,34 @@ const BASE := {
 	"dair":   {"dur": 0.4, "a0": 0.1, "a1": 0.2, "dmg": 12.0, "reach": 84.0, "knock": 120.0, "launch": 380.0, "heavy": true, "pose": "divekick", "air": true, "both": true, "spike": true},
 }
 
+## Smash-Bildzahlen (Sekunden bei 60 fps) und Rückstoß: bkb = Grund-, kbg = Wachstums-Rückstoß, ang = Winkel
+## (361 = Sakurai-Winkel), ll = Landeverzögerung bei Luftangriffen. Überschreibt BASE nur im Smash-Modus.
+const SMASH := {
+	"jab1":   {"a0": 0.05, "a1": 0.083, "dur": 0.3, "dmg": 2.5, "bkb": 8.0, "kbg": 25.0, "ang": 30.0, "lunge": 30.0},
+	"jab2":   {"a0": 0.05, "a1": 0.083, "dur": 0.3, "dmg": 2.5, "bkb": 8.0, "kbg": 25.0, "ang": 30.0, "lunge": 30.0},
+	"jab3":   {"a0": 0.067, "a1": 0.117, "dur": 0.45, "dmg": 5.0, "bkb": 35.0, "kbg": 110.0, "ang": 40.0, "lunge": 40.0},
+	"ftilt":  {"a0": 0.083, "a1": 0.15, "dur": 0.43, "dmg": 9.0, "bkb": 12.0, "kbg": 100.0, "ang": 361.0, "lunge": 20.0},
+	"utilt":  {"a0": 0.083, "a1": 0.2, "dur": 0.48, "dmg": 7.0, "bkb": 28.0, "kbg": 118.0, "ang": 92.0, "lunge": 0.0},
+	"dtilt":  {"a0": 0.067, "a1": 0.133, "dur": 0.36, "dmg": 6.0, "bkb": 32.0, "kbg": 55.0, "ang": 78.0, "lunge": 0.0},
+	"dash":   {"a0": 0.1, "a1": 0.3, "dur": 0.66, "dmg": 9.0, "bkb": 60.0, "kbg": 60.0, "ang": 62.0},
+	"fsmash": {"a0": 0.25, "a1": 0.317, "dur": 0.85, "dmg": 16.0, "bkb": 30.0, "kbg": 100.0, "ang": 361.0, "lunge": 50.0},
+	"usmash": {"a0": 0.15, "a1": 0.25, "dur": 0.78, "dmg": 15.0, "bkb": 32.0, "kbg": 97.0, "ang": 88.0, "lunge": 0.0},
+	"dsmash": {"a0": 0.1, "a1": 0.2, "dur": 0.76, "dmg": 13.0, "bkb": 25.0, "kbg": 98.0, "ang": 28.0, "lunge": 0.0},
+	"nair":   {"a0": 0.05, "a1": 0.35, "dur": 0.62, "dmg": 8.0, "bkb": 12.0, "kbg": 100.0, "ang": 361.0, "ll": 0.12},
+	"fair":   {"a0": 0.2, "a1": 0.267, "dur": 0.85, "dmg": 13.0, "bkb": 24.0, "kbg": 100.0, "ang": 361.0, "ll": 0.25},
+	"bair":   {"a0": 0.1, "a1": 0.2, "dur": 0.55, "dmg": 11.0, "bkb": 12.0, "kbg": 100.0, "ang": 361.0, "ll": 0.15},
+	"uair":   {"a0": 0.067, "a1": 0.167, "dur": 0.45, "dmg": 8.0, "bkb": 15.0, "kbg": 125.0, "ang": 70.0, "ll": 0.1},
+	"dair":   {"a0": 0.23, "a1": 0.3, "dur": 0.8, "dmg": 12.0, "bkb": 22.0, "kbg": 80.0, "ang": 270.0, "ll": 0.27},
+}
+
+## Smash-Würfe: Winkel, Grund- und Wachstums-Rückstoß
+const SMASH_THROWS := {
+	"f": {"bkb": 55.0, "kbg": 68.0, "ang": 45.0},
+	"b": {"bkb": 60.0, "kbg": 72.0, "ang": 45.0},
+	"u": {"bkb": 70.0, "kbg": 55.0, "ang": 90.0},
+	"d": {"bkb": 62.0, "kbg": 45.0, "ang": 74.0},
+}
+
 const THROWS := {
 	"f": {"dmg": 9.0, "knock": 460.0, "launch": 320.0, "name": "Wurf nach vorn"},
 	"b": {"dmg": 11.0, "knock": 500.0, "launch": 300.0, "name": "Rückwurf", "back": true},
@@ -115,6 +143,63 @@ static func build(data: Dictionary, power: float, speed: float) -> Dictionary:
 		moves.fsmash["prop_hit"] = true
 		moves.fsmash["reach"] = 140.0
 	return moves
+
+
+## Smash-Set: BASE + Smash-Bildzahlen, Stil bestimmt Posen, Namen, Reichweite und Tempo
+static func build_smash(data: Dictionary, power: float, speed: float) -> Dictionary:
+	var lk: Dictionary = data.get("look", {})
+	var stance: String = lk.get("stance", "casual")
+	var style: Dictionary = STYLES.get(stance, STYLES["casual"])
+	var tempo: float = clampf(lerpf(1.0, style.spd, 0.5) / sqrt(maxf(speed, 0.5)), 0.88, 1.15)
+	var moves := {}
+	for k in BASE:
+		var m: Dictionary = BASE[k].duplicate()
+		for sk in SMASH.get(k, {}):
+			m[sk] = SMASH[k][sk]
+		var mod: Dictionary = style.mod.get(k, {})
+		for mk in mod:
+			if mk in ["pose", "reach", "both", "prop_hit", "armor"]:
+				m[mk] = mod[mk]
+		for tk in ["dur", "a0", "a1"]:
+			m[tk] = float(m[tk]) * tempo
+		m["dmg"] = float(m["dmg"]) * lerpf(1.0, style.pow, 0.6)
+		m["name"] = style.names.get(k, k)
+		m["slot"] = k
+		moves[k] = m
+	var prop: String = lk.get("prop", "")
+	if prop != "" and PROP_FSMASH.has(prop):
+		moves.fsmash["name"] = PROP_FSMASH[prop]
+		moves.fsmash["pose"] = "swing_big"
+		moves.fsmash["prop_hit"] = true
+		moves.fsmash["reach"] = 140.0
+	return moves
+
+
+## Befehlsliste im Smash-Modus (A = Angriff, B = Spezial, Smash-Taste = C-Stick)
+static func move_list_smash(data: Dictionary, moves: Dictionary) -> Array:
+	var sp: Dictionary = data.get("specials", {})
+	var l := []
+	l.append(["SPEZIAL", str(sp.get("n", {}).get("name", "-")), "B"])
+	l.append(["SPEZIAL", str(sp.get("f", {}).get("name", "-")), "SEITE + B"])
+	l.append(["SPEZIAL", str(sp.get("u", {}).get("name", up_special_name(data))), "HOCH + B (Rückkehr)"])
+	l.append(["SPEZIAL", str(sp.get("b", {}).get("name", "-")), "RUNTER + B"])
+	l.append(["SPEZIAL", str(sp.get("a", {}).get("name", "-")), "LUFT + RUNTER + B"])
+	l.append(["FINAL", str(data.get("super", {}).get("name", "-")), "SCHILD + B (Leiste voll)"])
+	l.append(["BODEN", moves.jab1.name + "-Kombo", "A A A"])
+	l.append(["BODEN", moves.ftilt.name, "SEITE + A"])
+	l.append(["BODEN", moves.utilt.name, "HOCH + A"])
+	l.append(["BODEN", moves.dtilt.name, "RUNTER + A"])
+	l.append(["BODEN", moves.dash.name, "RENNEN + A"])
+	l.append(["SMASH", moves.fsmash.name, "SMASH + SEITE (halten)"])
+	l.append(["SMASH", moves.usmash.name, "SMASH + HOCH"])
+	l.append(["SMASH", moves.dsmash.name, "SMASH + RUNTER"])
+	l.append(["LUFT", moves.nair.name, "LUFT + A"])
+	l.append(["LUFT", moves.fair.name, "LUFT + VOR + A"])
+	l.append(["LUFT", moves.bair.name, "LUFT + ZURÜCK + A"])
+	l.append(["LUFT", moves.uair.name, "LUFT + HOCH + A"])
+	l.append(["LUFT", moves.dair.name, "LUFT + RUNTER + A"])
+	l.append(["GRIFF", "Würfe", "GREIFEN, dann Richtung"])
+	return l
 
 
 ## Befehlsliste für Anzeige (Auswahl, Pause): [Eingabe, Name]

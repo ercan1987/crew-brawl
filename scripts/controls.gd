@@ -13,6 +13,15 @@ var move := Vector2.ZERO
 var held := {}
 var buf := {}
 var dir_just := Vector2i.ZERO      # Richtung frisch gedrückt (für Ausweichen)
+# Smash: Analogstick-Schnippen (Smash-Angriff, Dash), C-Stick (rechter Stick) und Tap-Jump
+var analog := false                # Eingabe kommt gerade von einem Analogstick
+var flick_t := -9.0                # Zeitpunkt des letzten Schnippens
+var flick_dir := Vector2i.ZERO
+var k_dir := Vector2i.ZERO         # Richtung für die Smash-Taste / den C-Stick
+var tap_jump := false
+var smash_layout := false          # Smash-Belegung am Gamepad (sonst Beat-'em-up-Belegung)
+var _cstick_prev := false
+var _hist: Array = []
 var double_x := 0                  # Doppeltipp links/rechts in diesem Frame
 var cpu_move := Vector2.ZERO
 var cpu_held := {}
@@ -56,16 +65,36 @@ func _pad_vec(j: int) -> Vector2:
 
 
 func _pad_btns(j: int) -> Dictionary:
+	## Smash-Belegung (Position wie beim Switch-Controller): rechts = Angriff, unten = Spezial,
+	## links/oben = Sprung, R = Schild, L = Greifen, ZL = Final, rechter Stick = Smash
+	if not smash_layout:
+		return {
+			"P": Input.is_joy_button_pressed(j, JOY_BUTTON_X),
+			"K": Input.is_joy_button_pressed(j, JOY_BUTTON_B),
+			"J": Input.is_joy_button_pressed(j, JOY_BUTTON_A),
+			"S": Input.is_joy_button_pressed(j, JOY_BUTTON_Y),
+			"B": Input.is_joy_button_pressed(j, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(j, JOY_AXIS_TRIGGER_RIGHT) > 0.5,
+			"G": Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER),
+			"X": Input.get_joy_axis(j, JOY_AXIS_TRIGGER_LEFT) > 0.5,
+			"pause": Input.is_joy_button_pressed(j, JOY_BUTTON_START),
+		}
 	return {
-		"P": Input.is_joy_button_pressed(j, JOY_BUTTON_X),
-		"K": Input.is_joy_button_pressed(j, JOY_BUTTON_B),
-		"J": Input.is_joy_button_pressed(j, JOY_BUTTON_A),
-		"S": Input.is_joy_button_pressed(j, JOY_BUTTON_Y),
+		"P": Input.is_joy_button_pressed(j, JOY_BUTTON_B),
+		"K": false,
+		"J": Input.is_joy_button_pressed(j, JOY_BUTTON_X) or Input.is_joy_button_pressed(j, JOY_BUTTON_Y),
+		"S": Input.is_joy_button_pressed(j, JOY_BUTTON_A),
 		"B": Input.is_joy_button_pressed(j, JOY_BUTTON_RIGHT_SHOULDER) or Input.get_joy_axis(j, JOY_AXIS_TRIGGER_RIGHT) > 0.5,
 		"G": Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER),
 		"X": Input.get_joy_axis(j, JOY_AXIS_TRIGGER_LEFT) > 0.5,
 		"pause": Input.is_joy_button_pressed(j, JOY_BUTTON_START),
 	}
+
+
+func _cstick(j: int) -> Vector2:
+	if not smash_layout:
+		return Vector2.ZERO
+	var v := Vector2(Input.get_joy_axis(j, JOY_AXIS_RIGHT_X), Input.get_joy_axis(j, JOY_AXIS_RIGHT_Y))
+	return v if v.length() > 0.65 else Vector2.ZERO
 
 
 func _vec(l: Array, r: Array, u: Array, d: Array) -> Vector2:
@@ -76,6 +105,8 @@ func _vec(l: Array, r: Array, u: Array, d: Array) -> Vector2:
 func _read() -> Array:
 	var m := Vector2.ZERO
 	var h := {}
+	var cs := Vector2.ZERO
+	analog = false
 	match device:
 		"kb_solo":
 			m = _vec([KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT], [KEY_W, KEY_UP], [KEY_S, KEY_DOWN])
@@ -109,6 +140,10 @@ func _read() -> Array:
 				var pv := _pad_vec(j)
 				if pv.length() > m.length():
 					m = pv
+					analog = true
+				var cv := _cstick(j)
+				if cv != Vector2.ZERO:
+					cs = cv
 				var pb := _pad_btns(j)
 				for b in pb:
 					if pb[b]:
@@ -124,7 +159,9 @@ func _read() -> Array:
 				var j := int(device.substr(4))
 				m = _pad_vec(j)
 				h = _pad_btns(j)
-	return [m, h]
+				cs = _cstick(j)
+				analog = true
+	return [m, h, cs]
 
 
 func poll(delta: float) -> void:
@@ -135,6 +172,27 @@ func poll(delta: float) -> void:
 	var r := _read()
 	move = r[0]
 	var h: Dictionary = r[1]
+	var cs: Vector2 = r[2]
+	# C-Stick: wie Smash-Taste mit Richtung
+	if cs != Vector2.ZERO and not _cstick_prev:
+		k_dir = Vector2i(int(signf(cs.x)), 0) if absf(cs.x) >= absf(cs.y) else Vector2i(0, int(signf(cs.y)))
+		buf["K"] = BUFFER
+		_press_t["K"] = t
+	_cstick_prev = cs != Vector2.ZERO
+	if h.get("K", false) and not held.get("K", false):
+		k_dir = Vector2i.ZERO
+	# Analogstick schnell durchgedrückt = Schnippen (Smash-Angriff / Dash / Tap-Jump)
+	_hist.push_back(move)
+	if _hist.size() > 4:
+		_hist.pop_front()
+	if analog and move.length() > 0.8 and _hist[0].length() < 0.35:
+		var fd := Vector2i(int(signf(move.x)), 0) if absf(move.x) >= absf(move.y) else Vector2i(0, int(signf(move.y)))
+		if fd != flick_dir or t - flick_t > 0.12:
+			flick_t = t
+			flick_dir = fd
+			if fd.y < 0 and tap_jump:
+				buf["J"] = BUFFER
+				_press_t["J"] = t
 	for b in BTNS:
 		var now: bool = h.get(b, false)
 		if now and not held.get(b, false):
@@ -168,6 +226,11 @@ func poll(delta: float) -> void:
 			double_x = dir_just.x
 		_tap_t[dir_just.x] = t
 	_prev_dir = d
+
+
+## Wurde der Stick gerade (innerhalb window Sekunden) geschnippt?
+func flicked(window := 0.09) -> bool:
+	return analog and t - flick_t <= window
 
 
 func take(b: String) -> bool:

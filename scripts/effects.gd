@@ -29,6 +29,13 @@ func dust(pos: Vector2, n := 6) -> void:
 		items.append({"k": "dust", "p": pos + Vector2(randf_range(-30, 30), 0), "v": Vector2(randf_range(-90, 90), randf_range(-60, -15)), "t": 0.0, "life": 0.45})
 
 
+## Rauchwolke hinter weggeschleuderten Kämpfern (wie in Smash); hot = rote Funken bei K.O.-Wucht
+func smoke(pos: Vector2, r := 18.0, hot := false, net := false) -> void:
+	if net and hook.is_valid():
+		hook.call("smoke", [pos, r, hot])
+	items.append({"k": "smoke", "p": pos, "v": Vector2(randf_range(-20, 20), randf_range(-30, 0)), "t": 0.0, "life": 0.7, "r": r, "hot": hot})
+
+
 func debris(pos: Vector2, col: Color) -> void:
 	if hook.is_valid():
 		hook.call("debris", [pos, col])
@@ -133,6 +140,12 @@ func _draw() -> void:
 				FD.arc(self, it.p, 26.0 + f * 20.0, PI - 1.2, PI + 1.2, 12, Color(0.6, 0.85, 1, 1.0 - f), 6.0)
 			"dust":
 				FD.circle(self, it.p, 10.0 + f * 16.0, Color(0.85, 0.82, 0.78, 0.5 * (1.0 - f)))
+			"smoke":
+				var rr: float = it.r * (0.6 + f * 1.2)
+				FD.circle(self, it.p, rr + 3.0, Color(0.25, 0.22, 0.3, 0.35 * (1.0 - f)))
+				FD.circle(self, it.p, rr, Color(0.92, 0.9, 0.95, 0.6 * (1.0 - f)))
+				if it.hot and f < 0.4:
+					FD.circle(self, it.p, rr * 0.45, Color(1, 0.45, 0.2, 0.8 * (1.0 - f * 2.5)))
 			"bit":
 				FD.rect(self, Rect2(it.p - Vector2(6, 6), Vector2(12, 12)), it.c)
 			"ring":

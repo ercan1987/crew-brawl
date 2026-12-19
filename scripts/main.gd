@@ -53,7 +53,7 @@ func _ready() -> void:
 			else:
 				goto("arena")
 			return
-		if a in ["--brawl8", "--arcade", "--street", "--training", "--team", "--koth", "--potato", "--coins", "--boss"]:
+		if a in ["--brawl8", "--duel", "--arcade", "--street", "--training", "--team", "--koth", "--potato", "--coins", "--boss"]:
 			_test_match(a)
 			return
 	goto("title")
@@ -67,6 +67,9 @@ func _test_match(a: String) -> void:
 			for i in 8:
 				players.append({"char": (i * 5) % n, "cpu": true, "level": 3 + i % 3, "team": (i % 2) if a == "--team" else i})
 			Game.match = {"mode": "team" if a == "--team" else "brawl", "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
+		"--duel":
+			players = [{"char": 15, "cpu": true, "level": 5, "team": 0}, {"char": 23, "cpu": true, "level": 4, "team": 1}]
+			Game.match = {"mode": "brawl", "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
 		"--koth", "--potato", "--coins", "--boss":
 			var cnt := 4 if a == "--boss" else 6
 			for i in cnt:

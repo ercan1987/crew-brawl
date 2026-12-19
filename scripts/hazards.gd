@@ -51,6 +51,11 @@ func update(delta: float) -> void:
 			p = {"dir": 1 if randf() < 0.5 else -1}
 		"heli":
 			p = {"dir": 1 if randf() < 0.5 else -1, "drops": [randf_range(0.3, 0.45), randf_range(0.55, 0.7)]}
+	if arena.smash:
+		if p.has("y"):
+			p.y = 600.0
+		if p.has("x"):
+			p.x = clampf(p.x, arena.stage.stage_l + 60.0, arena.stage.stage_r - 60.0)
 	start(k, p)
 
 

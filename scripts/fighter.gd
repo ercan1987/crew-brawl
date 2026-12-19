@@ -6,7 +6,7 @@ extends Node2D
 signal died(fighter)
 
 enum S { IDLE, WALK, ATTACK, BLOCK, BLOCKSTUN, HURT, AIR, KNOCKDOWN, LYING, GETUP, DEAD, DODGE,
-	GRABBING, GRABBED, WALLSPLAT, FALLING, STUN, VICTORY }
+	GRABBING, GRABBED, WALLSPLAT, FALLING, STUN, VICTORY, CROUCH, LEDGE, LAND, JSQUAT }
 
 const GRAVITY := 2400.0
 const MovesetScript := preload("res://scripts/moveset.gd")
@@ -145,6 +145,9 @@ var fastfall := false
 var hold_x_t := 0.0
 var hitlag := 0.0           # Treffer-Stopp nur für diesen Kämpfer (wie Smash)
 var face_target = null
+var on_floor := false        # Smash: steht auf Bühne/Plattform (z ist dann Flächenhöhe)
+var shadow_z := 0.0          # Höhe der Fläche unter dem Kämpfer (für den Schatten)
+var shadow_on := true
 
 # Online: auf dem Client ist der Kämpfer eine "Puppe", die nur Zustände vom Host anzeigt
 var puppet := false
@@ -1867,12 +1870,13 @@ func _draw() -> void:
 		return
 	var tt := Time.get_ticks_msec() / 1000.0
 	# Schatten + Ring in der Signaturfarbe (wie die Spielerfarbe in Smash)
-	if state != S.FALLING:
-		var sh_scale := clampf(1.0 - z / 500.0, 0.4, 1.0)
+	if state != S.FALLING and shadow_on:
+		var sh_scale := clampf(1.0 - (z - shadow_z) / 500.0, 0.4, 1.0)
+		var sp0 := Vector2(0.0, -shadow_z)
 		_tint = Color.WHITE
-		_ellipse(Vector2.ZERO, Vector2(50.0, 14.0) * size_scale * sh_scale * b_w, Color(0, 0, 0, 0.38))
+		_ellipse(sp0, Vector2(50.0, 14.0) * size_scale * sh_scale * b_w, Color(0, 0, 0, 0.38))
 		if not preview:
-			FD.xf3(self, Vector2.ZERO, 0.0, Vector2(1.0, 0.27))
+			FD.xf3(self, sp0, 0.0, Vector2(1.0, 0.27))
 			FD.arc(self, Vector2.ZERO, 46.0 * size_scale * sh_scale * b_w, 0, TAU, 26, Color(col_accent, 0.55), 4.0)
 			FD.xf(self, Transform2D.IDENTITY)
 	# Speedlines bei hoher Geschwindigkeit
@@ -1953,7 +1957,7 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 	var hip_h := (THIGH + SHIN) * b_h
 	if absf(p.rot) > 5.0 and absf(p.rot) < 300.0:
 		lift = 14.0 * minf(absf(p.rot), 90.0) / 90.0
-	elif zz <= 0.5:
+	elif zz <= 0.5 or on_floor:
 		hip_h = maxf(_leg_height(p.fh, p.fk), _leg_height(p.bh, p.bk))
 	var scl := Vector2(flip * size_scale * sq.x, size_scale * sq.y)
 	var base := Transform2D(0.0, off + Vector2(0.0, -zz)) \

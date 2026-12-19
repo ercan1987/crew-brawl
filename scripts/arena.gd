@@ -2,6 +2,10 @@ extends Node2D
 ## Ein Match: Brawl (bis 8), Team, Arcade (1 gegen 1, Runden), Training, Straßen-Modus (Koop).
 
 const FighterScript := preload("res://scripts/fighter.gd")
+const SmashFighterScript := preload("res://scripts/smash_fighter.gd")
+const SmashBrainScript := preload("res://scripts/smash_brain.gd")
+const SmashStageScript := preload("res://scripts/smash_stage.gd")
+const FLOOR := 600.0
 const BrainScript := preload("res://scripts/brain.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const ItemScript := preload("res://scripts/item.gd")
@@ -38,6 +42,8 @@ var dim := 0.0           # Hintergrund abdunkeln (Super)
 var cam_punch := 0.0     # kurzer Zoom-Stoß bei harten Treffern
 var dimmer: Node2D
 var pct_mode := false     # Smash-Regeln
+var smash := false        # echtes 2D wie Smash (alle Modi außer Straße/Abenteuer)
+var stage = null          # SmashStage
 const PARTY_MODES := ["koth", "potato", "coins", "boss"]
 var party = null
 var scroller := false      # Straßen- und Abenteuer-Modus (seitlich scrollend)
@@ -117,9 +123,16 @@ func _ready() -> void:
 		stage_name = STAGES[randi() % STAGES.size()]
 	if scroller:
 		stage_name = "street"
-	open_edges = stage_name == "dach"
+	smash = not scroller
+	open_edges = stage_name == "dach" and not smash
 	pct_mode = mode in ["brawl", "team", "koth", "potato", "coins", "boss"] and Game.settings.get("rules", "percent") == "percent"
+	if smash:
+		pct_mode = Game.settings.get("rules", "percent") == "percent" or mode in ["arcade", "training"]
 	_build_bg()
+	if smash:
+		stage = SmashStageScript.new()
+		stage.setup(stage_name, aw * 0.5)
+		add_child(stage)
 	dimmer = Node2D.new()
 	dimmer.draw.connect(func():
 		if dim > 0.0:
@@ -184,6 +197,24 @@ func _ready() -> void:
 		phase = "intro"
 	else:
 		_start_intro()
+	if smash and Game.main and "--recover" in Game.main._args:
+		_recover_test = 1
+	if smash and Game.main and "--poses" in Game.main._args:
+		_pose_gallery()
+	if smash and Game.main and "--itest" in Game.main._args:
+		_itest = 0.0
+		var ia: Array = Game.main._args
+		var ii := ia.find("--itest")
+		if ii + 1 < ia.size() and ITESTS.has(str(ia[ii + 1]).trim_prefix("--")):
+			_itest_name = str(ia[ii + 1]).trim_prefix("--")
+		if _itest_name == "ledge":
+			fighters[0].position.x = stage.stage_l + 150.0
+		if _itest_name == "grab":
+			fighters[1].position.x = fighters[0].position.x + 130.0
+		fighters[0].brain = null
+		fighters[1].brain.dummy = "stand"
+		if _itest_name != "grab":
+			fighters[1].position.x = stage.stage_r - 100.0
 	Game.play_music("boss" if mode == "boss" else ("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2")))
 
 
@@ -210,11 +241,26 @@ func _build_bg() -> void:
 		ls = [["far", 0.6], ["mid", 0.3], ["anim", 0.3], ["crowd", 0.45], ["floor", 0.0]]
 	elif stage_name == "dach":
 		ls = [["far", 0.6], ["anim", 0.6], ["mid", 0.3], ["floor", 0.0]]
+	if smash:
+		ls = ls.filter(func(l): return l[0] != "floor")
+		var sky := Node2D.new()
+		var sc: Array = {"studio": [Color(0.02, 0.02, 0.06), Color(0.08, 0.06, 0.16)], "strasse": [Color(0.03, 0.04, 0.16), Color(0.1, 0.08, 0.18)],
+			"dach": [Color(0.25, 0.12, 0.38), Color(0.2, 0.08, 0.2)]}.get(stage_name, [Color(0.05, 0.05, 0.1), Color(0.05, 0.05, 0.1)])
+		sky.draw.connect(func():
+			sky.draw_rect(Rect2(-6000, -6000, 14000, 5200), sc[0])
+			sky.draw_rect(Rect2(-6000, -800, 14000, 9000), sc[1]))
+		sky.set_meta("sky", true)
+		add_child(sky)
+		bg_layers.append([sky, 0.9])
 	for l in ls:
 		var b = BgScript.new()
 		b.stage = stage_name
 		b.layer = l[0]
 		b.aw = aw
+		if smash:
+			b.set_meta("oy", {"far": 170.0, "mid": 150.0, "anim": 150.0, "crowd": 380.0}.get(l[0], 0.0))
+			# Hintergrund etwas zurücknehmen, damit Bühne und Kämpfer klar vorne stehen
+			b.modulate = Color(0.62, 0.6, 0.72) if l[0] in ["far", "mid", "anim"] else Color(0.55, 0.55, 0.65)
 		add_child(b)
 		bg_layers.append([b, l[1]])
 
@@ -243,7 +289,7 @@ func _spawn_players() -> void:
 		hp = 160.0
 	for i in n:
 		var p: Dictionary = plist[i]
-		var f = FighterScript.new()
+		var f = SmashFighterScript.new() if smash else FighterScript.new()
 		var team: int = p.get("team", i)
 		if scroller or (mode == "boss" and not p.get("boss", false)):
 			team = 0
@@ -253,6 +299,8 @@ func _spawn_players() -> void:
 		f.world = self
 		var c = ControlsScript.new()
 		c.device = p.get("device", "cpu") if not p.get("cpu", false) else "cpu"
+		c.smash_layout = smash
+		c.tap_jump = smash and Game.settings.get("tap_jump", true)
 		f.ctrl = c
 		if net_role == "client":
 			f.puppet = true
@@ -266,7 +314,7 @@ func _spawn_players() -> void:
 			if c.device == "net":
 				pid_fighter[int(p.get("pid", 0))] = f
 		if p.get("cpu", false) and net_role != "client":
-			var b = BrainScript.new()
+			var b = SmashBrainScript.new() if smash else BrainScript.new()
 			b.setup(p.get("level", Game.settings.cpu_level))
 			if mode == "training" and i == 1:
 				b.dummy = "stand"
@@ -280,6 +328,18 @@ func _spawn_players() -> void:
 			x = aw * 0.5 - 520.0 + i * 90.0
 		f.position = Vector2(x, 560.0 + (i % 3 - 1) * 50.0)
 		f.facing = 1 if x < aw * 0.5 else -1
+		if smash:
+			var span: float = stage.half * 1.4
+			x = stage.cx + (float(i) - (n - 1) * 0.5) * minf(260.0, span / maxf(n - 1, 1))
+			if p.get("boss", false):
+				x = stage.cx + stage.half * 0.45
+			elif mode == "boss":
+				x = stage.cx - stage.half * 0.6 + i * 70.0
+			f.position = Vector2(x, FLOOR)
+			f.facing = 1 if x < stage.cx else -1
+			f.stage = stage
+			if Game.main and "--hitboxes" in Game.main._args:
+				f.show_hb = true
 		f.died.connect(_on_died)
 		world.add_child(f)
 		fighters.append(f)
@@ -292,6 +352,8 @@ func pinfo(f) -> Dictionary:
 
 
 func layout_1v1() -> bool:
+	if smash:
+		return false
 	return mode in ["arcade", "training"] or (fighters.size() == 2 and not scroller and not pct_mode)
 
 
@@ -387,6 +449,10 @@ func _process(delta: float) -> void:
 						_time_up()
 				_update_items(delta)
 				_update_sequences(delta)
+				if _itest >= 0.0:
+					_itest_update(delta)
+				if _recover_test == 1 and phase_t > 0.05:
+					_apply_recover_test()
 				if Game.main and "--movelist" in Game.main._args and not _test_moves_done and phase_t > 1.0:
 					_test_moves_done = true
 					_open_pause()
@@ -411,6 +477,104 @@ func _process(delta: float) -> void:
 
 
 var _test_moves_done := false
+var _recover_test := 0
+var _itest := -1.0
+var _itest_log := ""
+## Eingabe-Tests: [Zeit, Bewegung, drücken, halten (Liste), halten bis]
+const ITESTS := {
+	"basic": [[0.3, Vector2.ZERO, "J", ["J"], 0.5], [1.4, Vector2.ZERO, "J", [], 0.0], [2.3, Vector2.ZERO, "J", ["J"], 2.5], [2.75, Vector2.ZERO, "J", [], 0.0]],
+	"macro": [[0.3, Vector2.ZERO, "J", ["J"], 0.4], [0.3, Vector2.ZERO, "P", [], 0.0]],
+	"smash": [[0.3, Vector2(1, 0), "K", ["K"], 1.0], [1.0, Vector2.ZERO, "", [], 0.0], [2.0, Vector2(0, -1), "K", [], 0.0], [3.0, Vector2(0, 1), "K", [], 0.0]],
+	"shield": [[0.3, Vector2.ZERO, "B", ["B"], 2.0], [0.8, Vector2(1, 0), "", ["B"], 1.0], [1.6, Vector2.ZERO, "", ["B"], 2.0], [2.2, Vector2.ZERO, "B", ["B"], 2.8], [2.4, Vector2(0, 1), "", ["B"], 2.8], [3.0, Vector2.ZERO, "", [], 0.0]],
+	"air": [[0.3, Vector2.ZERO, "J", ["J"], 0.5], [0.6, Vector2(1, -1), "B", [], 0.0], [1.6, Vector2.ZERO, "J", ["J"], 1.8], [1.9, Vector2(0, 1), "", [], 0.0], [2.0, Vector2.ZERO, "", [], 0.0]],
+	"plat": [[0.3, Vector2.ZERO, "J", ["J"], 0.5], [1.2, Vector2(0, 1), "", [], 0.0], [1.3, Vector2.ZERO, "", [], 0.0], [2.0, Vector2.ZERO, "J", ["J"], 2.2], [2.9, Vector2(0, 1), "", [], 0.0], [3.6, Vector2.ZERO, "", [], 0.0]],
+	"ledge": [[0.3, Vector2(-1, 0), "", [], 0.0], [0.7, Vector2.ZERO, "", [], 0.0], [1.5, Vector2(0, -1), "", [], 0.0], [1.6, Vector2.ZERO, "", [], 0.0], [2.4, Vector2(-1, 0), "", [], 0.0], [2.8, Vector2.ZERO, "", [], 0.0], [3.6, Vector2.ZERO, "J", [], 0.0], [4.6, Vector2(-1, 0), "", [], 0.0], [5.1, Vector2.ZERO, "", [], 0.0], [5.8, Vector2.ZERO, "B", [], 0.0], [6.8, Vector2(-1, 0), "", [], 0.0], [7.3, Vector2.ZERO, "", [], 0.0], [8.0, Vector2.ZERO, "P", [], 0.0]],
+	"grab": [[0.3, Vector2(1, 0), "", [], 0.0], [0.45, Vector2.ZERO, "G", [], 0.0], [0.9, Vector2(0, -1), "", [], 0.0], [1.0, Vector2.ZERO, "", [], 0.0], [2.5, Vector2.ZERO, "G", [], 0.0], [3.0, Vector2.ZERO, "P", [], 0.0], [3.3, Vector2.ZERO, "P", [], 0.0], [3.7, Vector2(-1, 0), "", [], 0.0], [3.8, Vector2.ZERO, "", [], 0.0]],
+}
+var _itest_name := "basic"
+
+
+func _itest_update(delta: float) -> void:
+	var f = fighters[0]
+	var c = f.ctrl
+	_itest += delta
+	c.cpu_held.clear()
+	var mv := Vector2.ZERO
+	for e in ITESTS[_itest_name]:
+		if _itest >= e[0]:
+			mv = e[1]
+			if e[4] > _itest:
+				for h in e[3]:
+					c.cpu_held[h] = true
+		if _itest >= e[0] and _itest - delta < e[0] and e[2] != "":
+			c.cpu_press(e[2])
+	c.cpu_move = mv
+	print("IT %.2f x=%d z=%d vx=%d vz=%d s=%s fl=%s a=%s d=%s pct2=%d" % [_itest, int(f.position.x), int(f.z), int(f.vel.x), int(f.vz), S.keys()[f.state], f.on_floor, f.attack_name if f.state == S.ATTACK else "", f.dodge_kind if f.state == S.DODGE else "", int(fighters[1].pct)])
+
+
+func _pose_gallery() -> void:
+	var states := [[S.IDLE, ""], [S.CROUCH, ""], [S.JSQUAT, ""], [S.BLOCK, ""], [S.DODGE, "air"], [S.AIR, "help"], [S.KNOCKDOWN, "tumble"], [S.LEDGE, ""]]
+	for i in states.size():
+		var f = fighters[i % fighters.size()] if i < fighters.size() else null
+		if f == null:
+			f = SmashFighterScript.new()
+			f.setup(fighters[0].idx, {"slot": i, "pct": true})
+			f.world = self
+			f.stage = stage
+			world.add_child(f)
+		f.brain = null
+		f.ctrl = null
+		var st_i: int = states[i][0]
+		f.state = st_i
+		f.st = 0.12
+		f.position = Vector2(stage.stage_l + 120.0 + i * 160.0, FLOOR)
+		f.z = 0.0
+		f.on_floor = true
+		f.facing = 1
+		match states[i][1]:
+			"air":
+				f.dodge_kind = "air"
+				f.on_floor = false
+				f.z = 120.0
+			"help":
+				f.helpless = true
+				f.on_floor = false
+				f.z = 150.0
+			"tumble":
+				f.tumble = true
+				f.hitstun = 1.0
+				f.on_floor = false
+				f.z = 150.0
+				f.st = 0.2
+		if st_i == S.LEDGE:
+			f.ledge_side = -1
+			f.position.x = stage.stage_l - 40.0
+			f.z = -168.0
+			f.facing = 1
+			f.on_floor = false
+		f.pose = f._target_pose()
+		f.set_process(false)
+		f.queue_redraw()
+
+
+func _apply_recover_test() -> void:
+	_recover_test = 2
+	var args: Array = Game.main._args
+	var i := args.find("--recover")
+	var dist := 450.0
+	var depth := 150.0
+	if i + 1 < args.size() and str(args[i + 1]).is_valid_float():
+		dist = float(args[i + 1])
+	if i + 2 < args.size() and str(args[i + 2]).is_valid_float():
+		depth = float(args[i + 2])
+	var rf = fighters[0]
+	rf.position.x = stage.stage_l - dist
+	rf.z = -depth
+	rf.on_floor = false
+	rf.plat = -2
+	rf.jumps_left = 1
+	rf.vz = 0.0
+	rf._set_state(S.AIR)
 
 
 func _open_pause() -> void:
@@ -420,6 +584,8 @@ func _open_pause() -> void:
 		return
 	world.process_mode = Node.PROCESS_MODE_DISABLED
 	fx.process_mode = Node.PROCESS_MODE_DISABLED
+	if stage:
+		stage.process_mode = Node.PROCESS_MODE_DISABLED
 	touch.release_all()
 	Game.play_sfx("select", -4.0)
 
@@ -430,6 +596,8 @@ func _close_overlay() -> void:
 		return
 	world.process_mode = Node.PROCESS_MODE_INHERIT
 	fx.process_mode = Node.PROCESS_MODE_INHERIT
+	if stage:
+		stage.process_mode = Node.PROCESS_MODE_INHERIT
 	for f in fighters:
 		if is_instance_valid(f) and f.ctrl:
 			f.ctrl.clear()
@@ -586,7 +754,7 @@ func _on_died(f) -> void:
 		"arcade":
 			_round_ko(f)
 		"training":
-			f.respawn(Vector2(aw * 0.5, 560))
+			f.respawn(_respawn_pos() if smash else Vector2(aw * 0.5, 560))
 		_:
 			if time_left >= 0.0 and not scroller:
 				# Zeitmodus: sofort wieder rein
@@ -603,6 +771,8 @@ func _on_died(f) -> void:
 
 
 func _respawn_pos() -> Vector2:
+	if smash:
+		return Vector2(stage.cx + randf_range(-220.0, 220.0), FLOOR)
 	if scroller:
 		return Vector2(cam.position.x - 200.0, 560)
 	return Vector2(clampf(cam.position.x, edge_l + 200.0, edge_r - 200.0) if open_edges else cam.position.x, 560)
@@ -654,6 +824,8 @@ func _time_up() -> void:
 		var a = fighters[0]
 		var b = fighters[1]
 		var li := 0 if a.hp / a.max_hp < b.hp / b.max_hp else 1
+		if pct_mode:
+			li = 0 if a.pct > b.pct else 1
 		round_wins[1 - li] += 1
 		phase = "ko"
 		phase_t = 0.0
@@ -691,6 +863,12 @@ func _next_round() -> void:
 		var f = fighters[i]
 		f.respawn(Vector2(aw * 0.5 + (i * 2 - 1) * 260.0, 560))
 		f.z = 0.0
+		if smash:
+			f.position = Vector2(stage.cx + (i * 2 - 1) * 300.0, FLOOR)
+			f.revive_t = 0.0
+			f.on_floor = true
+			f.plat = -1
+			f.pct = 0.0
 		f._set_state(S.IDLE)
 		f.invuln = 0.0
 		f.meter = minf(f.meter + 20.0, 100.0)
@@ -745,6 +923,9 @@ func _finish(title: String, arcade_next := false) -> void:
 # ------------------------------------------------------------------ Kamera
 
 func _update_camera(real: float) -> void:
+	if smash:
+		_smash_camera(real)
+		return
 	var pts := []
 	for f in fighters:
 		if is_instance_valid(f) and f.visible and f.state != S.FALLING and not pinfo(f).get("out", false):
@@ -807,6 +988,45 @@ func _update_camera(real: float) -> void:
 	cam.offset = Vector2(sin(tt * 47.0), sin(tt * 59.0 + 1.3)) * shake
 
 
+## Smash-Kamera: alle Kämpfer im Bild, Bühne bleibt sichtbar, nie über die Blast-Zones hinaus
+func _smash_camera(real: float) -> void:
+	var b: Dictionary = stage.blast
+	var pts := [Vector2(stage.cx - stage.half * 0.35, FLOOR + 40.0), Vector2(stage.cx + stage.half * 0.35, FLOOR + 40.0), Vector2(stage.cx, FLOOR - 300.0)]
+	for f in fighters:
+		if is_instance_valid(f) and f.visible and not pinfo(f).get("out", false) and not f.blasted:
+			var fx_ := clampf(f.position.x, b.l + 500.0, b.r - 500.0)
+			var fz := clampf(f.z, b.bottom + 300.0, b.top - 350.0)
+			pts.append(Vector2(fx_, FLOOR - fz - 110.0 * f.size_scale))
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		r = r.expand(p)
+	var need := r.size + Vector2(700, 480)
+	var zoom := clampf(minf(Game.W / need.x, Game.H / need.y), 0.4, 0.9)
+	if phase == "ko" or overlay == "results":
+		zoom = minf(zoom * 1.2, 1.1)
+	var zl := lerpf(cam.zoom.x / (1.0 + cam_punch), zoom, 1.0 - exp(-real * 3.5))
+	cam_punch = maxf(0.0, cam_punch - real * 0.4)
+	cam.zoom = Vector2(zl, zl) * (1.0 + cam_punch)
+	var c := r.get_center() + Vector2(0, 20.0)
+	var hw := Game.W * 0.5 / zl
+	var hh := Game.H * 0.5 / zl
+	c.x = clampf(c.x, b.l + hw * 0.6, b.r - hw * 0.6)
+	c.y = clampf(c.y, FLOOR - b.top + hh * 0.6, FLOOR - b.bottom - hh)
+	cam.position = cam.position.lerp(c, 1.0 - exp(-real * 5.0))
+	for l in bg_layers:
+		var k: float = l[1]
+		l[0].position = Vector2((cam.position.x - aw * 0.5) * k, (cam.position.y - 470.0) * k * 0.6 + float(l[0].get_meta("oy", 0.0)))
+		if l[0].has_meta("sky"):
+			l[0].position = Vector2.ZERO
+	shake = maxf(0.0, shake - real * 30.0)
+	if dim > 0.0 or dimmer.get_meta("was", false):
+		dim = maxf(0.0, dim - real * 1.6)
+		dimmer.set_meta("was", dim > 0.0)
+		dimmer.queue_redraw()
+	var tt := Time.get_ticks_msec() / 1000.0
+	cam.offset = Vector2(sin(tt * 47.0), sin(tt * 59.0 + 1.3)) * shake
+
+
 func world_to_screen(p: Vector2) -> Vector2:
 	return (p - cam.get_screen_center_position()) * cam.zoom + Vector2(Game.W * 0.5, Game.H * 0.5)
 
@@ -822,6 +1042,9 @@ func add_shake(a: float) -> void:
 # ------------------------------------------------------------------ Schnittstelle für Kämpfer
 
 func clamp_position(f, pos: Vector2) -> Vector2:
+	if smash:
+		pos.y = FLOOR
+		return pos
 	pos.y = clampf(pos.y, Y_MIN, Y_MAX)
 	if scroller:
 		var cx: float = cam.position.x
@@ -857,6 +1080,9 @@ func clamp_position(f, pos: Vector2) -> Vector2:
 
 func check_blast(f) -> void:
 	## Smash-K.O.: seitlich aus dem Bild oder in den Himmel geschleudert
+	if smash:
+		_check_blast_smash(f)
+		return
 	var bl := -420.0
 	var br := aw + 420.0
 	var kind := ""
@@ -881,7 +1107,50 @@ func check_blast(f) -> void:
 	f.blast_out()
 
 
+func _check_blast_smash(f) -> void:
+	if f.blasted or (f.state == S.DEAD and not f.visible):
+		return
+	var b: Dictionary = stage.blast
+	var kind := ""
+	if f.position.x < b.l or f.position.x > b.r:
+		kind = "side"
+	elif f.z < b.bottom:
+		kind = "bottom"
+	elif f.z > b.top:
+		kind = "star" if randf() < 0.6 else "side"
+	if kind == "":
+		return
+	var col: Color = f.col_accent
+	var vx := clampf(f.position.x, cam.position.x - 600.0, cam.position.x + 600.0)
+	var vy := clampf(FLOOR - f.z, cam.position.y - 300.0, cam.position.y + 300.0)
+	if kind == "star":
+		fx.star_ko(Vector2(f.position.x, FLOOR - f.z + 400.0), col)
+		Game.play_sfx("star", -2.0)
+		Game.play_sfx("crowd_ooh", -10.0)
+	else:
+		var dirx := -1 if f.position.x < stage.cx else 1
+		if kind == "bottom":
+			dirx = -1 if f.position.x < stage.cx else 1
+		fx.blast(Vector2(vx, vy), dirx, col)
+		add_shake(14.0)
+		Game.play_sfx("blast", 0.0)
+		Game.play_sfx("crowd_ooh", -9.0)
+	if f.dying:
+		# Ausdauer-K.O. fliegt raus
+		f.blasted = true
+		f.visible = false
+		f.kbv = Vector2.ZERO
+		f._set_state(S.DEAD)
+		f.st = 0.35
+	else:
+		f.blast_out()
+
+
 func clamp_item(pos: Vector2) -> Vector2:
+	if smash:
+		pos.y = FLOOR
+		pos.x = clampf(pos.x, stage.stage_l + 50.0, stage.stage_r - 50.0)
+		return pos
 	pos.y = clampf(pos.y, Y_MIN, Y_MAX)
 	if scroller:
 		pos.x = clampf(pos.x, cam.position.x - 620.0, cam.position.x + 620.0)
@@ -916,6 +1185,8 @@ func nearest_opponent(f, maxd: float):
 		if not _opponent(f, o) or o.dying or o.state == S.FALLING:
 			continue
 		var d := absf(o.position.x - f.position.x) + absf(o.position.y - f.position.y) * 1.5
+		if smash:
+			d = absf(o.position.x - f.position.x) + absf(o.z - f.z) * 0.8
 		if d < bd:
 			bd = d
 			best = o
@@ -938,7 +1209,7 @@ func threat_near(f, r: float):
 	for o in fighters:
 		if not _opponent(f, o):
 			continue
-		if o.state == S.ATTACK and o.st < o.attack.get("a0", 0.0) + 0.05 and absf(o.position.x - f.position.x) < r and absf(o.position.y - f.position.y) < 50.0:
+		if o.state == S.ATTACK and o.st < o.attack.get("a0", 0.0) + 0.05 and absf(o.position.x - f.position.x) < r and absf(o.position.y - f.position.y) < 50.0 and absf(o.z - f.z) < 200.0:
 			if signf(f.position.x - o.position.x) == o.facing:
 				return o
 	for p in world.get_children():
@@ -971,7 +1242,11 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 			fx.popup(tgt.position + Vector2(0, -220), "PARIERT!", Color(0.5, 0.9, 1.0))
 		_:
 			var strong := heavy or res == "counter"
-			_hitlag(att, tgt, (0.09 if strong else 0.045) + minf(float(info.get("dmg", 0.0)), 30.0) * 0.0015)
+			if smash:
+				strong = strong or float(info.get("dmg", 0.0)) >= 11.0 or (tgt is Fighter and tgt.state == S.KNOCKDOWN)
+				_hitlag(att, tgt, clampf((float(info.get("dmg", 0.0)) * 0.65 + 6.0) / 60.0, 0.06, 0.28))
+			else:
+				_hitlag(att, tgt, (0.09 if strong else 0.045) + minf(float(info.get("dmg", 0.0)), 30.0) * 0.0015)
 			if strong:
 				add_shake(6.0)
 				var ko: bool = tgt is Fighter and tgt.dying
@@ -1010,6 +1285,8 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 
 
 func _will_blast(f) -> bool:
+	if smash:
+		return f.has_method("predict_blast") and f.predict_blast()
 	var t_air: float = 2.0 * maxf(f.vz, 0.0) / 2000.0 + 0.3
 	var x: float = f.position.x + f.vel.x * t_air
 	var peak: float = f.z + maxf(f.vz, 0.0) * maxf(f.vz, 0.0) / 4000.0
@@ -1071,8 +1348,8 @@ func spawn_trap(f, a: Dictionary) -> void:
 	Game.play_sfx("item", -8.0, 0.6)
 
 
-func explosion(pos: Vector2, owner, dmg: float) -> void:
-	fx.explosion(pos)
+func explosion(pos: Vector2, owner, dmg: float, pz := 0.0) -> void:
+	fx.explosion(pos + Vector2(0, -pz) if smash else pos)
 	Game.play_sfx("explode", -2.0)
 	add_shake(10.0)
 	for o in fighters:
@@ -1080,7 +1357,10 @@ func explosion(pos: Vector2, owner, dmg: float) -> void:
 			continue
 		if owner and is_instance_valid(owner) and (o == owner or o.team == owner.team):
 			continue
-		if Vector2(o.position.x - pos.x, (o.position.y - pos.y) * 1.6).length() < 150.0:
+		var near := Vector2(o.position.x - pos.x, (o.position.y - pos.y) * 1.6).length() < 150.0
+		if smash:
+			near = Vector2(o.position.x - pos.x, o.z - pz).length() < 170.0
+		if near:
 			var d := 1 if o.position.x >= pos.x else -1
 			var info := {"dmg": dmg, "knock": 360.0, "launch": 640.0, "heavy": true, "unblockable": true}
 			o.take_hit(info, d, owner if owner and is_instance_valid(owner) else o)
@@ -1125,6 +1405,10 @@ func super_fire(f, t: String) -> void:
 			if tg:
 				f.position = clamp_position(f, tg.position + Vector2(-tg.facing * 70.0, 0))
 				f.facing = 1 if tg.position.x >= f.position.x else -1
+				if smash:
+					f.z = tg.z
+					f.on_floor = tg.on_floor
+					f.plat = tg.plat
 				f.ghost_t = 0.3
 				sequences.append({"f": f, "tg": tg, "n": 0, "t": 0.0})
 				tg._set_state(S.STUN)
@@ -1461,13 +1745,16 @@ var _log_t := 0.0
 
 func _bot_log(delta: float) -> void:
 	_log_t += delta
-	if _log_t < 3.0:
+	if _log_t < (0.2 if Game.main and "--recover" in Game.main._args else 3.0):
 		return
 	_log_t = 0.0
 	var s := "t mode=%s alive=%d " % [mode, _alive_sides().size()]
 	for f in fighters:
 		if is_instance_valid(f) and not pinfo(f).get("mob", false):
-			s += "[%s hp=%d pct=%d st=%d k=%d m=%d] " % [f.data.short, int(f.hp), int(f.pct), pinfo(f).stocks, f.stats.kos, int(f.meter)]
+			s += "[%s hp=%d pct=%d st=%d k=%d m=%d" % [f.data.short, int(f.hp), int(f.pct), pinfo(f).stocks, f.stats.kos, int(f.meter)]
+			if smash:
+				s += " x=%d z=%d s=%s" % [int(f.position.x), int(f.z), S.keys()[f.state]]
+			s += "] "
 	if scroller:
 		s += "wave=%d mobs=%d cam=%d" % [wave_idx, fighters.size(), int(cam.position.x)]
 		if boss and is_instance_valid(boss):
@@ -1566,6 +1853,7 @@ func _net_snapshot() -> PackedByteArray:
 	b.put_u8(clampi(int(screen_flash * 100.0), 0, 255))
 	b.put_u8(round_wins[0])
 	b.put_u8(round_wins[1])
+	b.put_float(stage.t if smash else 0.0)
 	b.put_u8(fighters.size())
 	for f in fighters:
 		f.net_write(b)
@@ -1672,6 +1960,9 @@ func _apply_snapshot(data: PackedByteArray) -> void:
 	time_left = b.get_16() / 10.0
 	screen_flash = maxf(screen_flash, b.get_u8() / 100.0)
 	round_wins = [b.get_u8(), b.get_u8()]
+	var stt := b.get_float()
+	if smash and absf(stage.t - stt) > 0.05:
+		stage.t = stt
 	var n := b.get_u8()
 	for i in n:
 		var slot := b.get_u8()

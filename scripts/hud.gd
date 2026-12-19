@@ -97,6 +97,8 @@ func _on_draw() -> void:
 		return
 	var c := canvas
 	_draw_tags()
+	if arena.smash:
+		_draw_offscreen()
 	if arena.layout_1v1():
 		_draw_1v1()
 	else:
@@ -197,6 +199,36 @@ func _meter(pos: Vector2, w: float, m: float, right := false) -> void:
 
 # ------------------------------------------------------------------ Panels (3-8 Spieler)
 
+## Smash: Lupen-Blasen für Kämpfer außerhalb des Bildes
+func _draw_offscreen() -> void:
+	var c := canvas
+	for f in arena.fighters:
+		if not is_instance_valid(f) or not f.visible or f.blasted or arena.pinfo(f).get("out", false):
+			continue
+		var wp := Vector2(f.position.x, 600.0 - f.z - 100.0 * f.size_scale)
+		var sp: Vector2 = arena.world_to_screen(wp)
+		var m := 46.0
+		if sp.x > -20.0 and sp.x < Game.W + 20.0 and sp.y > -40.0 and sp.y < Game.H + 20.0:
+			continue
+		var cp := Vector2(clampf(sp.x, m + 10.0, Game.W - m - 10.0), clampf(sp.y, m + 10.0, Game.H - 130.0))
+		var info: Dictionary = arena.pinfo(f)
+		var col: Color = PCOL[info.get("slot", 0) % PCOL.size()] if not info.get("cpu", true) else Color(0.7, 0.7, 0.76)
+		var d := (sp - cp)
+		var far := clampf(d.length() / 900.0, 0.0, 1.0)
+		var r := lerpf(40.0, 26.0, far)
+		var ang := d.angle()
+		var tip := cp + Vector2(cos(ang), sin(ang)) * (r + 16.0)
+		c.draw_colored_polygon(PackedVector2Array([tip, cp + Vector2(cos(ang + 0.5), sin(ang + 0.5)) * r, cp + Vector2(cos(ang - 0.5), sin(ang - 0.5)) * r]), col)
+		FD.circle(c, cp, r + 5.0, Color(0.03, 0.02, 0.08, 0.9))
+		FD.circle(c, cp, r + 2.0, col)
+		FD.circle(c, cp, r - 2.0, Color(0.12, 0.12, 0.2))
+		var tex: Texture2D = Game.cportrait(f.idx)
+		if tex:
+			c.draw_texture_rect(tex, Rect2(cp - Vector2(r - 5.0, r - 5.0), Vector2(r - 5.0, r - 5.0) * 2.0), false)
+		if arena.pct_mode:
+			Game.text(c, Vector2(cp.x - 50, cp.y + r + 24), "%d%%" % int(f.pct), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100, 5)
+
+
 func _draw_panels() -> void:
 	var c := canvas
 	var list: Array = []
@@ -245,6 +277,9 @@ func _draw_panels() -> void:
 		# Leben
 		var stocks: int = info.get("stocks", 0)
 		var ptxt: String = arena.party.panel_text(f) if arena.party else ""
+		if arena.mode == "arcade" and arena.fighters.find(f) in [0, 1]:
+			var rw: int = arena.round_wins[arena.fighters.find(f)]
+			ptxt = "RUNDEN " + "●".repeat(rw) + "○".repeat(maxi(arena.rounds_to_win - rw, 0))
 		if ptxt != "":
 			Game.text(c, Vector2(tx, Game.H - 26), ptxt, 18, Color(1, 0.9, 0.4), HORIZONTAL_ALIGNMENT_LEFT, tw, 4)
 		elif stocks > 0 and arena.uses_stocks():
@@ -368,7 +403,8 @@ func _draw_moves() -> void:
 		return
 	var d: Dictionary = f.data
 	Game.text(c, Vector2(60, 66), "BEFEHLSLISTE: " + str(d.name).to_upper(), 44, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
-	var ml: Array = load("res://scripts/moveset.gd").move_list(d, f.moves)
+	var ms = load("res://scripts/moveset.gd")
+	var ml: Array = ms.move_list_smash(d, f.moves) if arena.smash else ms.move_list(d, f.moves)
 	# zwei Spalten
 	for i in ml.size():
 		var col := 0 if i < 10 else 1
@@ -376,13 +412,18 @@ func _draw_moves() -> void:
 		var x := 50.0 + col * 610.0
 		var y := 116.0 + row * 46.0
 		var cat: String = ml[i][0]
-		var cc := Color(1, 0.55, 0.3) if cat in ["SPEZIAL", "SUPER"] else (Color(0.5, 0.9, 1.0) if cat == "SMASH" else Color(0.75, 0.75, 0.9))
+		var cc := Color(1, 0.55, 0.3) if cat in ["SPEZIAL", "SUPER", "FINAL"] else (Color(0.5, 0.9, 1.0) if cat == "SMASH" else Color(0.75, 0.75, 0.9))
 		Game.rrect(c, Rect2(x, y, 590, 40), Color(0.06, 0.06, 0.2, 0.85), 8)
 		Game.text(c, Vector2(x + 10, y + 28), cat, 15, cc, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 		Game.text(c, Vector2(x + 95, y + 29), str(ml[i][1]), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280, 4)
 		Game.text(c, Vector2(x + 380, y + 29), str(ml[i][2]), 18, Color(1, 0.82, 0.35), HORIZONTAL_ALIGNMENT_LEFT, 205, 4)
-	Game.text(c, Vector2(0, Game.H - 44), "Sprung: J (in der Luft nochmal = Doppelsprung, kurz tippen = kleiner Sprung) · Luft + runter tippen = Fast-Fall", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
-	Game.text(c, Vector2(0, Game.H - 18), "B halten = Block · B + Richtung = Ausweichen · P am Item = aufheben · Zurück mit Esc / B", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
+	if arena.smash:
+		Game.text(c, Vector2(0, Game.H - 66), "Tastatur: J Angriff · K Smash · L/Leertaste Sprung · U Spezial · I Schild · O Greifen   |   Gamepad: rechte Taste Angriff · untere Spezial · linke/obere Sprung · R Schild · L Greifen · rechter Stick Smash", 17, Color(1, 0.9, 0.6, 0.9), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
+		Game.text(c, Vector2(0, Game.H - 42), "Sprung kurz tippen = kleiner Sprung (oder Sprung + Angriff zusammen) · in der Luft nochmal = Doppelsprung · runter tippen = Fast-Fall · Plattform: runter tippen = durchfallen", 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
+		Game.text(c, Vector2(0, Game.H - 18), "Schild + Seite = Rolle · Schild + runter = Ausweichen · Schild in der Luft = Luftausweichen · Kante: hoch = hochziehen, Sprung, Schild = Rolle, Angriff · Zurück mit Esc", 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
+	else:
+		Game.text(c, Vector2(0, Game.H - 44), "Sprung: J (in der Luft nochmal = Doppelsprung, kurz tippen = kleiner Sprung) · Luft + runter tippen = Fast-Fall", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
+		Game.text(c, Vector2(0, Game.H - 18), "B halten = Block · B + Richtung = Ausweichen · P am Item = aufheben · Zurück mit Esc / B", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 
 
 func _draw_results() -> void:

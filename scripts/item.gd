@@ -108,7 +108,7 @@ func _check_flying_hits() -> void:
 
 
 func _explode() -> void:
-	world.explosion(position, thrower, 24.0)
+	world.explosion(position, thrower, 24.0, z)
 	queue_free()
 
 

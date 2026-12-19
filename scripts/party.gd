@@ -31,7 +31,7 @@ var bomb_wait := 2.5
 func setup(a, m: String) -> void:
 	arena = a
 	mode = m
-	zone = Vector2(a.aw * 0.5, 565.0)
+	zone = Vector2(a.aw * 0.5, 600.0 if a.smash else 565.0)
 	zone_to = zone
 	top = Node2D.new()
 	top.z_index = 45
@@ -83,6 +83,8 @@ func _update_koth(delta: float) -> void:
 	if zone_t <= 0.0:
 		zone_t = 18.0
 		zone_to = Vector2(randf_range(320.0, arena.aw - 320.0), randf_range(500.0, 640.0))
+		if arena.smash:
+			zone_to = Vector2(randf_range(arena.stage.stage_l + 220.0, arena.stage.stage_r - 220.0), 600.0)
 		if arena.open_edges:
 			zone_to.x = clampf(zone_to.x, arena.edge_l + 260.0, arena.edge_r - 260.0)
 		arena.hud.message("ZONE WANDERT!", "", 0.9)
@@ -109,21 +111,31 @@ func _update_koth(delta: float) -> void:
 func _update_coins(delta: float) -> void:
 	for c in coins:
 		c.life -= delta
-		if c.z > 0.0 or c.vz > 0.0:
+		var gz := 0.0
+		if arena.smash:
+			gz = arena.stage.surface_under(c.p.x, c.z)
+			if gz < -9000.0:
+				gz = -2000.0
+				if c.z < -700.0:
+					c.life = -1.0
+		if c.z > gz or c.vz > 0.0:
 			c.vz -= 1800.0 * delta
 			c.z += c.vz * delta
 			c.p += c.v * delta
-			if c.z <= 0.0:
-				c.z = 0.0
+			if c.z <= gz:
+				c.z = gz
 				if absf(c.vz) > 180.0:
 					c.vz = -c.vz * 0.4
 				else:
 					c.vz = 0.0
 				c.v *= 0.6
-		c.p = arena.clamp_item(c.p)
-		if c.z < 70.0:
+		if arena.smash:
+			c.p.y = 600.0
+		else:
+			c.p = arena.clamp_item(c.p)
+		if c.z < 70.0 or arena.smash:
 			for f in arena.fighters:
-				if _alive(f) and absf(f.position.x - c.p.x) < 48.0 and absf(f.position.y - c.p.y) < 34.0:
+				if _alive(f) and absf(f.position.x - c.p.x) < 48.0 and absf(f.position.y - c.p.y) < 34.0 and (not arena.smash or absf(f.z + 40.0 - c.z) < 90.0):
 					purse[f] = purse.get(f, 0) + (5 if c.big else 1)
 					c.life = -1.0
 					Game.play_sfx("coin", -9.0, 1.0 if not c.big else 0.8)
@@ -131,11 +143,11 @@ func _update_coins(delta: float) -> void:
 	coins = coins.filter(func(c): return c.life > 0.0)
 
 
-func spill(pos: Vector2, n: int) -> void:
+func spill(pos: Vector2, n: int, z0 := 0.0) -> void:
 	for i in n:
 		if coins.size() >= 60:
 			return
-		coins.append({"p": pos + Vector2(randf_range(-10, 10), randf_range(-6, 6)), "z": 60.0, "vz": randf_range(500.0, 800.0),
+		coins.append({"p": pos + Vector2(randf_range(-10, 10), 0.0 if arena.smash else randf_range(-6, 6)), "z": 60.0 + z0, "vz": randf_range(500.0, 800.0),
 			"v": Vector2(randf_range(-260, 260), randf_range(-90, 90)), "big": randf() < 0.08, "life": 12.0})
 
 
@@ -159,8 +171,9 @@ func _update_potato(delta: float) -> void:
 		Game.play_sfx("tick", -5.0, 1.0 + (5.0 - bomb_t) * 0.08)
 	if bomb_t <= 0.0:
 		var p: Vector2 = holder.position
-		arena.fx.explosion(p)
-		arena.fx.impact(p + Vector2(0, -120), Color(1, 0.5, 0.1), true)
+		var hz: float = holder.z if arena.smash else 0.0
+		arena.fx.explosion(p + Vector2(0, -hz))
+		arena.fx.impact(p + Vector2(0, -120 - hz), Color(1, 0.5, 0.1), true)
 		arena.add_shake(16.0)
 		arena.punch(0.08)
 		Game.play_sfx("explode", 0.0)
@@ -170,7 +183,7 @@ func _update_potato(delta: float) -> void:
 		bomb_wait = 2.5
 		h.last_attacker = null
 		h.blast_out()
-		arena.explosion(p, h, 18.0)
+		arena.explosion(p, h, 18.0, hz)
 
 
 ## Treffer-Ereignis aus der Arena
@@ -180,7 +193,7 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 	match mode:
 		"coins":
 			var n := clampi(int(float(info.get("dmg", 5.0)) / 5.0) + 1, 1, 4)
-			spill(tgt.position, n)
+			spill(tgt.position, n, tgt.z if arena.smash else 0.0)
 		"potato":
 			if att == holder and att is Fighter and _alive(tgt) and tgt != holder:
 				holder = tgt
