@@ -11,6 +11,11 @@ extends RefCounted
 const R_DISC := Rect2(0, 0, 128, 128)
 const R_BAR := Rect2(176, 0, 32, 128)
 const R_SOLID := Rect2(304, 48, 32, 32)
+const R_SDISC := Rect2(384, 0, 128, 128)     # Scheibe mit Volumen-Schattierung (Mitte hell, Rand dunkler)
+const R_SBAR := Rect2(560, 0, 32, 128)       # Balken mit Zylinder-Schattierung quer zur Länge
+const R_GLOW := Rect2(640, 0, 128, 128)      # weicher Lichtschein (Gauß)
+const R_VGRAD := Rect2(784, 2, 32, 124)      # Verlauf: oben deckend -> unten durchsichtig
+const R_RING := Rect2(832, 0, 128, 128)      # weicher Ring (Schockwellen)
 
 static var tex: ImageTexture = null
 static var _ci_id := 0
@@ -18,8 +23,13 @@ static var _frame := -1
 static var _base := Transform2D.IDENTITY
 
 
+static func _shade(t: float) -> float:
+	## Helligkeit über den Querschnitt (0 = Mitte, 1 = Rand): weich, mit leichtem Kantenschatten
+	return 1.0 - 0.26 * pow(t, 2.2) - 0.14 * pow(t, 10.0)
+
+
 static func _build() -> void:
-	var w := 384
+	var w := 960
 	var h := 128
 	var data := PackedByteArray()
 	data.resize(w * h * 4)
@@ -34,6 +44,27 @@ static func _build() -> void:
 				a = clampf(minf(y + 0.5, 127.5 - y) / 3.0, 0.0, 1.0)
 			elif x >= 264 and x < 376 and y >= 8 and y < 120:
 				a = 1.0
+			var v := 1.0
+			if x >= 384 and x < 512:
+				var d2 := Vector2(x - 384 + 0.5 - 64.0, y + 0.5 - 64.0).length()
+				a = clampf((61.0 - d2) / 2.0 + 0.5, 0.0, 1.0)
+				v = _shade(clampf(d2 / 61.0, 0.0, 1.0))
+			elif x >= 520 and x < 632:
+				a = clampf(minf(y + 0.5, 127.5 - y) / 3.0, 0.0, 1.0)
+				v = _shade(clampf(absf(y + 0.5 - 64.0) / 62.0, 0.0, 1.0))
+			elif x >= 640 and x < 768:
+				var d3 := Vector2(x - 640 + 0.5 - 64.0, y + 0.5 - 64.0).length() / 62.0
+				a = clampf(exp(-d3 * d3 * 3.2) - 0.04, 0.0, 1.0)
+			elif x >= 776 and x < 824:
+				a = clampf(1.0 - (y - 2.0) / 123.0, 0.0, 1.0)
+				a = a * a * (3.0 - 2.0 * a)
+			elif x >= 832:
+				var d4 := Vector2(x - 832 + 0.5 - 64.0, y + 0.5 - 64.0).length() / 62.0
+				a = clampf(exp(-pow((d4 - 0.82) / 0.09, 2.0)), 0.0, 1.0) if d4 < 1.0 else 0.0
+			var vi := int(v * 255.0)
+			data[(y * w + x) * 4 + 0] = vi
+			data[(y * w + x) * 4 + 1] = vi
+			data[(y * w + x) * 4 + 2] = vi
 			data[(y * w + x) * 4 + 3] = int(a * 255.0)
 	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
 	img.generate_mipmaps()
@@ -100,6 +131,70 @@ static func line(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, width := -1
 	ci.draw_set_transform_matrix(base)
 
 
+## Schattierter Kreis (Volumen)
+static func sdisc(ci: CanvasItem, p: Vector2, r: float, col: Color) -> void:
+	if tex == null:
+		_build()
+	ci.draw_texture_rect_region(tex, Rect2(p.x - r, p.y - r, r * 2.0, r * 2.0), R_SDISC, col)
+
+
+## Schattierter Balken (Zylinder)
+static func sline(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, width: float) -> void:
+	if tex == null:
+		_build()
+	var d := b - a
+	var l := d.length()
+	if l < 0.001:
+		return
+	var base := _b(ci)
+	ci.draw_set_transform_matrix(base * Transform2D(d.angle(), a))
+	ci.draw_texture_rect_region(tex, Rect2(0.0, -width * 0.5, l, width), R_SBAR, col)
+	ci.draw_set_transform_matrix(base)
+
+
+## Schattierte Kapsel (Arme, Beine)
+static func scapsule(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, width: float) -> void:
+	sline(ci, a, b, col, width)
+	sdisc(ci, a, width * 0.5, col)
+	sdisc(ci, b, width * 0.5, col)
+
+
+## Weicher Lichtschein
+static func glow(ci: CanvasItem, p: Vector2, r: float, col: Color) -> void:
+	if tex == null:
+		_build()
+	ci.draw_texture_rect_region(tex, Rect2(p.x - r, p.y - r, r * 2.0, r * 2.0), R_GLOW, col)
+
+
+## Weicher Lichtschein als Ellipse
+static func glow_e(ci: CanvasItem, p: Vector2, r: Vector2, col: Color) -> void:
+	if tex == null:
+		_build()
+	ci.draw_texture_rect_region(tex, Rect2(p - r, r * 2.0), R_GLOW, col)
+
+
+## Weicher Ring (Schockwelle)
+static func ring(ci: CanvasItem, p: Vector2, r: float, col: Color) -> void:
+	if tex == null:
+		_build()
+	ci.draw_texture_rect_region(tex, Rect2(p.x - r, p.y - r, r * 2.0, r * 2.0), R_RING, col)
+
+
+## Senkrechter Farbverlauf in einem Rechteck (oben -> unten)
+static func vgrad(ci: CanvasItem, r: Rect2, top: Color, bottom: Color) -> void:
+	if tex == null:
+		_build()
+	ci.draw_texture_rect_region(tex, r, R_SOLID, bottom)
+	ci.draw_texture_rect_region(tex, r, R_VGRAD, top)
+
+
+## Verlauf von deckend (oben) zu durchsichtig (unten), z. B. Lichtkegel, Schatten
+static func fade(ci: CanvasItem, r: Rect2, col: Color) -> void:
+	if tex == null:
+		_build()
+	ci.draw_texture_rect_region(tex, r, R_VGRAD, col)
+
+
 ## Linie mit runden Enden (Kapsel)
 static func capsule(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, width: float) -> void:
 	line(ci, a, b, col, width)
@@ -155,14 +250,17 @@ static func polys(ci: CanvasItem, shapes: Array) -> void:
 	var idx := PackedInt32Array()
 	for s in shapes:
 		var poly: PackedVector2Array = s[0]
-		var col: Color = s[1]
 		var tri := Geometry2D.triangulate_polygon(poly)
 		if tri.is_empty():
 			continue
 		var o := pts.size()
 		pts.append_array(poly)
-		for i in poly.size():
-			cols.append(col)
+		if s[1] is PackedColorArray:
+			cols.append_array(s[1])
+		else:
+			var col: Color = s[1]
+			for i in poly.size():
+				cols.append(col)
 		for t in tri:
 			idx.append(o + t)
 	if idx.size() > 0:

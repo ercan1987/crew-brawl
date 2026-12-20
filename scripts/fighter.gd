@@ -1740,12 +1740,29 @@ func _attack_pose(p: Dictionary) -> void:
 		p.lean += sin(tt2 * 55.0) * 2.0 * charge
 
 
+var pose_v := {}
+
+
+## Posen folgen dem Ziel über eine Feder (leichtes Nachschwingen wie in Nintendo-Animationen)
 func _update_pose(delta: float) -> void:
 	var target := _target_pose()
-	var rate := 50.0 if state in [S.ATTACK, S.DODGE] else 28.0
-	var k := minf(1.0, delta * rate)
+	var atk := state in [S.ATTACK, S.DODGE]
+	var w := 34.0 if atk else 19.0          # Eigenfrequenz
+	var zeta := 0.58 if atk else 0.72        # Dämpfung (< 1 = federt nach)
+	if state in [S.HURT, S.KNOCKDOWN, S.STUN]:
+		w = 26.0
+		zeta = 0.45
+	var n := clampi(int(ceil(delta / (1.0 / 60.0))), 1, 6)
+	var dt := delta / n
 	for key in target:
-		pose[key] = lerpf(pose.get(key, target[key]), target[key], k)
+		var x: float = pose.get(key, target[key])
+		var v: float = pose_v.get(key, 0.0)
+		var tg: float = target[key]
+		for i in n:
+			v += ((tg - x) * w * w - v * 2.0 * zeta * w) * dt
+			x += v * dt
+		pose[key] = x
+		pose_v[key] = v
 
 
 func _update_modulate() -> void:
@@ -1781,15 +1798,18 @@ func _c(c: Color) -> Color:
 func _seg(a: Vector2, b: Vector2, w: float, col: Color) -> void:
 	var o := _c(INK)
 	FD.capsule(self, a, b, o, w + 5.0)
-	FD.capsule(self, a, b, _c(col), w)
 	if not _detail:
+		FD.capsule(self, a, b, _c(col), w)
 		return
+	# Volumen: Zylinder-Schattierung, weiche Schattenkante, Glanzlicht und Randlicht
+	FD.scapsule(self, a, b, _c(col.lightened(0.06)), w)
 	var d := (b - a)
 	if d.length() > 1.0:
 		var n := Vector2(-d.y, d.x).normalized() * (w * 0.24)
-		FD.line(self, a + n, b + n, _c(col.darkened(0.3)), w * 0.38)
+		FD.line(self, a + n * 1.1, b + n * 1.1, _c(Color(col.darkened(0.35), 0.55)), w * 0.3)
+		FD.line(self, a - n * 0.55, b - n * 0.55, _c(Color(col.lightened(0.35), 0.35)), w * 0.14)
 		# Randlicht in der Signaturfarbe
-		FD.line(self, a - n * 1.25, b - n * 1.25, _c(Color(col.lerp(col_accent, 0.55).lightened(0.25), 0.75)), w * 0.16)
+		FD.line(self, a - n * 1.3, b - n * 1.3, _c(Color(col.lerp(col_accent, 0.55).lightened(0.3), 0.8)), w * 0.13)
 
 
 func _ellipse(c: Vector2, r: Vector2, col: Color, rot := 0.0, _seg_n := 18) -> void:
@@ -1852,8 +1872,11 @@ func _arm(sh: Vector2, s: float, e: float, near: bool) -> Vector2:
 		FD.circle(self, hand - (hand - elbow).normalized() * 5.0, 8.5 * b_w, _c(shirt.darkened(0.3)))
 	var hr := 11.5 * sqrt(b_w)
 	FD.circle(self, hand, hr + 2.5, _c(INK))
-	FD.circle(self, hand, hr, _c(skin))
-	FD.circle(self, hand + Vector2(-3, -3), hr * 0.38, _c(skin.lightened(0.25)))
+	if _detail:
+		FD.sdisc(self, hand, hr, _c(skin.lightened(0.06)))
+		FD.circle(self, hand + Vector2(-3, -3.5), hr * 0.34, _c(Color(1, 1, 1, 0.35)))
+	else:
+		FD.circle(self, hand, hr, _c(skin))
 	if near and _detail and "watch" in acc:
 		var wp := hand - (hand - elbow).normalized() * 11.0
 		FD.circle(self, wp, 6.0, _c(INK))
@@ -2000,6 +2023,9 @@ func _draw_body(p: Dictionary, off: Vector2, zz: float, fc: int) -> void:
 	# Kopf (stilisiertes Foto, groß wie bei Chibi-Figuren)
 	var head_ang := deg_to_rad(p.lean * 0.6 + p.head)
 	var chin := neck + up * 10.0
+	if _detail and head_tex:
+		# weicher Schatten, den der Kopf auf Hals und Brust wirft
+		FD.glow_e(self, neck - up * 6.0, Vector2(30.0 * b_w, 16.0), _c(Color(0.05, 0.02, 0.1, 0.55)))
 	if head_tex:
 		var tw := float(head_tex.get_width())
 		var th := float(head_tex.get_height())
@@ -2065,7 +2091,14 @@ func _draw_torso(hip: Vector2, neck: Vector2, up: Vector2, side: Vector2) -> voi
 	var base_col := col_inner if top_type == "vest" else col_shirt
 	var shade := PackedVector2Array([hip - side * hw, hip, neck + up * 6.0, neck - side * 13.0 + up * 6.0,
 		neck - side * sw + up * 1.0, hip - side * cw + up * (tl * 0.68), hip - side * (hw + 1.0) + up * (tl * 0.34)])
-	var shapes := [[torso, _c(base_col)], [shade, _c(Color(base_col.darkened(0.22), 1.0))]]
+	var tcols := PackedColorArray()
+	var tc := hip + up * (tl * 0.5)
+	var light := (up * 0.75 + side * 0.65).normalized()
+	for v in torso:
+		var k := (v - tc).normalized().dot(light)
+		var cc := base_col.lightened(0.14 * k) if k > 0.0 else base_col.darkened(-0.16 * k)
+		tcols.append(_c(Color(cc, 1.0)))
+	var shapes := [[torso, tcols] if _detail else [torso, _c(base_col)], [shade, _c(Color(base_col.darkened(0.24), 0.85 if _detail else 1.0))]]
 	var mid_lo := hip + up * 2.0
 	var mid_hi := neck + up * 4.0
 	if _detail:
