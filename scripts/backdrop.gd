@@ -4,14 +4,24 @@ extends Node2D
 var layer := "far"
 var length := 6400.0
 var rng := RandomNumberGenerator.new()
+var gl: Array = []
+var glo: Node2D
 
 
 func _ready() -> void:
+	glo = FD.add_layer(self, func(n): FD.glows(n, gl))
 	queue_redraw()
+
+
+func _g(k: String, p: Vector2, r, col: Color) -> void:
+	gl.append([k, p, r, col])
 
 
 func _draw() -> void:
 	rng.seed = hash(layer) + 7
+	gl.clear()
+	if glo:
+		glo.queue_redraw()
 	match layer:
 		"far":
 			_draw_far()
@@ -35,8 +45,10 @@ func _draw_far() -> void:
 		var p := Vector2(rng.randf_range(x0, x1), rng.randf_range(0, 260))
 		FD.circle(self, p, rng.randf_range(0.8, 2.0), Color(1, 1, 1, rng.randf_range(0.3, 0.9)))
 	# Mond
-	FD.circle(self, Vector2(520, 110), 46, Color(1, 0.96, 0.82, 0.15))
+	_g("glow", Vector2(520, 110), 260.0, Color(0.5, 0.55, 0.9, 0.45))
 	FD.circle(self, Vector2(520, 110), 34, Color(1, 0.96, 0.82))
+	FD.circle(self, Vector2(530, 102), 8, Color(0.86, 0.82, 0.72))
+	_g("ell", Vector2(800, 430), Vector2(2400, 180), Color(1, 0.45, 0.35, 0.28))
 	# ferne Skyline
 	var x := x0
 	while x < x1:
@@ -51,6 +63,7 @@ func _draw_far() -> void:
 				if rng.randf() < 0.18:
 					FD.rect(self, Rect2(wx, wy, 5, 7), Color(1, 0.85, 0.45, 0.55))
 		x += w + rng.randf_range(-10, 20)
+	FD.fade(self, Rect2(x0, 300, x1 - x0, 160), Color(0.32, 0.2, 0.45, 0.0))
 
 
 func _draw_mid() -> void:
@@ -66,6 +79,8 @@ func _draw_mid() -> void:
 		var c: Color = palette[i % palette.size()]
 		FD.rect(self, Rect2(x, top, w, h + 20), c)
 		FD.rect(self, Rect2(x, top, w, 10), c.lightened(0.15))
+		FD.fade(self, Rect2(x, top + 10, w, 110), Color(1, 1, 1, 0.07))
+		FD.rect(self, Rect2(x + w - 14, top + 10, 14, h + 10), Color(0, 0, 0, 0.18))
 		# Fenster
 		for wy in range(int(top + 30), 300, 48):
 			for wx in range(int(x + 22), int(x + w - 40), 56):
@@ -76,6 +91,7 @@ func _draw_mid() -> void:
 		var shop := Rect2(x + 20, 330, w - 40, 90)
 		FD.rect(self, shop, Color(0.08, 0.08, 0.14))
 		FD.rect(self, Rect2(shop.position.x + 10, 345, shop.size.x * 0.55, 75), Color(0.95, 0.85, 0.55, 0.35))
+		_g("ell", Vector2(shop.position.x + 10 + shop.size.x * 0.275, 385), Vector2(shop.size.x * 0.4, 55), Color(1, 0.75, 0.4, 0.3))
 		FD.rect(self, Rect2(shop.end.x - 60, 345, 44, 75), Color(0.18, 0.12, 0.1))
 		# Leuchtschild
 		var nc: Color = neon[i % neon.size()]
@@ -84,6 +100,7 @@ func _draw_mid() -> void:
 		FD.rect(self, sr.grow(4), nc * Color(1, 1, 1, 0.25))
 		FD.rect(self, sr, Color(0.06, 0.05, 0.1))
 		draw_string(Game.font, Vector2(sr.position.x, sr.position.y + 28), label, HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 30, nc)
+		_g("ell", sr.get_center(), Vector2(sr.size.x * 0.72, 55), Color(nc, 0.5))
 		x += w + 8
 		i += 1
 
@@ -98,8 +115,10 @@ func _draw_ground() -> void:
 		FD.line(self, Vector2(x, 418), Vector2(x - 20, 468), Color(0.34, 0.32, 0.38), 2)
 		x += 60
 	FD.rect(self, Rect2(x0, 466, x1 - x0, 10), Color(0.6, 0.58, 0.62))
+	FD.fade(self, Rect2(x0, 418, x1 - x0, 40), Color(0, 0, 0.05, 0.3))
 	# Straße
 	_grad_rect(Rect2(x0, 476, x1 - x0, 260), Color(0.17, 0.16, 0.22), Color(0.1, 0.09, 0.14))
+	FD.fade(self, Rect2(x0, 476, x1 - x0, 40), Color(0, 0, 0.05, 0.35))
 	x = x0
 	while x < x1:
 		FD.rect(self, Rect2(x, 600, 90, 8), Color(0.85, 0.8, 0.5, 0.7))
@@ -125,8 +144,9 @@ func _draw_ground() -> void:
 		FD.rect(self, Rect2(x - 4, 250, 8, 190), Color(0.12, 0.12, 0.16))
 		FD.rect(self, Rect2(x - 4, 250, 40, 6), Color(0.12, 0.12, 0.16))
 		FD.circle(self, Vector2(x + 36, 262), 10, Color(1, 0.9, 0.6))
-		var pts := PackedVector2Array([Vector2(x + 30, 268), Vector2(x + 42, 268), Vector2(x + 110, 470), Vector2(x - 40, 470)])
-		draw_colored_polygon(pts, Color(1, 0.9, 0.6, 0.07))
+		_g("cone", Vector2(x + 36, 266), Vector3(x - 70, x + 150, 520), Color(1, 0.85, 0.5, 0.32))
+		_g("glow", Vector2(x + 36, 262), 70.0, Color(1, 0.85, 0.5, 0.85))
+		_g("ell", Vector2(x + 40, 500), Vector2(160, 34), Color(1, 0.85, 0.5, 0.2))
 		x += 640.0
 	# Lagerhallentor am Ende
 	var gx := length - 260.0

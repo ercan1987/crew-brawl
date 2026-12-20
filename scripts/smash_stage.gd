@@ -13,6 +13,7 @@ var plats: Array = []     # {x0, x1, h, move_amp, move_spd, base_x0, base_x1, dx
 var blast := {"l": 0.0, "r": 0.0, "top": 1700.0, "bottom": -1200.0}
 var t := 0.0
 var plat_node: Node2D        # Plattformen eigener Knoten (die Bühne selbst wird nur einmal gezeichnet)
+var glow_node: Node2D        # additive Leuchtakzente
 
 var stage_l: float:
 	get: return cx - half
@@ -43,12 +44,20 @@ func setup(name: String, center: float) -> void:
 			half = 760.0
 	blast.l = stage_l - 1550.0
 	blast.r = stage_r + 1550.0
+	if glow_node == null:
+		glow_node = Node2D.new()
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		glow_node.material = m
+		glow_node.draw.connect(_draw_glow)
+		add_child(glow_node)
 	if plat_node == null:
 		plat_node = Node2D.new()
 		plat_node.draw.connect(_draw_plats)
 		add_child(plat_node)
 	queue_redraw()
 	plat_node.queue_redraw()
+	glow_node.queue_redraw()
 
 
 func _p(a: float, b: float, h: float) -> Dictionary:
@@ -73,6 +82,8 @@ func _process(delta: float) -> void:
 			moved = true
 	if moved:
 		plat_node.queue_redraw()
+	if stage == "studio":
+		glow_node.queue_redraw()
 
 
 ## Oberfläche, auf der man bei x landen kann, wenn man von z_old auf z_new fällt.
@@ -154,24 +165,54 @@ func _poly(pts: Array, col: Color) -> void:
 	draw_colored_polygon(PackedVector2Array(pts), col)
 
 
+func _gpoly(ci: CanvasItem, pts: Array, cols: Array) -> void:
+	ci.draw_polygon(PackedVector2Array(pts), PackedColorArray(cols))
+
+
+const INK := Color(0.03, 0.02, 0.06)
+
+
+## Hauptbühne als schwebende Insel mit Volumen: beleuchtete Oberseite, Fase vorne, schattierte Flanken
 func _body(top_col: Color, side_col: Color, under_col: Color, edge_col: Color, rim: Color) -> void:
 	var l := stage_l
 	var r := stage_r
 	var y := _y(0.0)
-	# schwebende Insel: nach unten zulaufend
-	var pts := [Vector2(l - 18, y + 26), Vector2(r + 18, y + 26), Vector2(r - 60, y + thick * 0.62), Vector2(r - 210, y + thick), Vector2(l + 210, y + thick), Vector2(l + 60, y + thick * 0.62)]
-	_poly(pts, Color(0.02, 0.02, 0.05))
-	var inner := [Vector2(l - 8, y + 26), Vector2(r + 8, y + 26), Vector2(r - 66, y + thick * 0.6 - 4), Vector2(r - 214, y + thick - 8), Vector2(l + 214, y + thick - 8), Vector2(l + 66, y + thick * 0.6 - 4)]
-	draw_polygon(PackedVector2Array(inner), PackedColorArray([side_col, side_col, under_col, under_col, under_col, under_col]))
-	# Oberfläche (leichte Perspektive)
-	_poly([Vector2(l - 20, y - 2), Vector2(r + 20, y - 2), Vector2(r + 26, y + 28), Vector2(l - 26, y + 28)], Color(0.02, 0.02, 0.05))
-	_poly([Vector2(l - 12, y + 2), Vector2(r + 12, y + 2), Vector2(r + 16, y + 24), Vector2(l - 16, y + 24)], top_col)
-	FD.rect(self, Rect2(l - 12, y, r - l + 24, 5), rim)
+	var th := thick
+	# Bodenschatten / Umgebungsverdeckung unter der Insel
+	FD.glow_e(self, Vector2(cx, y + th * 0.85), Vector2(half * 0.95, th * 0.55), Color(0, 0, 0, 0.55))
+	# Silhouette (Kontur)
+	var out := [Vector2(l - 30, y + 20), Vector2(r + 30, y + 20), Vector2(r + 6, y + th * 0.42), Vector2(r - 70, y + th * 0.72),
+		Vector2(r - 230, y + th + 6), Vector2(l + 230, y + th + 6), Vector2(l + 70, y + th * 0.72), Vector2(l - 6, y + th * 0.42)]
+	_poly(out, INK)
+	# Körper: drei Flächen (linke Flanke, Front, rechte Flanke) für Plastizität
+	var hi := side_col.lightened(0.12)
+	var lo := under_col
+	var fl := [Vector2(l - 20, y + 26), Vector2(l + 90, y + 26), Vector2(l + 250, y + th - 4), Vector2(l + 232, y + th - 2), Vector2(l + 76, y + th * 0.71), Vector2(l + 2, y + th * 0.42)]
+	_gpoly(self, fl, [side_col.darkened(0.25), side_col.darkened(0.2), lo.darkened(0.2), lo.darkened(0.3), lo.darkened(0.25), side_col.darkened(0.35)])
+	var fr := [Vector2(r - 90, y + 26), Vector2(r + 20, y + 26), Vector2(r - 2, y + th * 0.42), Vector2(r - 76, y + th * 0.71), Vector2(r - 232, y + th - 2), Vector2(r - 250, y + th - 4)]
+	_gpoly(self, fr, [side_col.darkened(0.3), side_col.darkened(0.42), side_col.darkened(0.5), lo.darkened(0.45), lo.darkened(0.5), lo.darkened(0.4)])
+	var fm := [Vector2(l + 90, y + 26), Vector2(r - 90, y + 26), Vector2(r - 250, y + th - 4), Vector2(l + 250, y + th - 4)]
+	_gpoly(self, fm, [hi, hi.darkened(0.08), lo, lo.lightened(0.04)])
+	# Kanten zwischen den Flächen
+	FD.line(self, Vector2(l + 90, y + 28), Vector2(l + 250, y + th - 6), Color(1, 1, 1, 0.08), 3.0)
+	FD.line(self, Vector2(r - 90, y + 28), Vector2(r - 250, y + th - 6), Color(0, 0, 0, 0.25), 3.0)
+	# Oberseite mit Perspektive (hinten dunkler, vorne heller) + Fase
+	_poly([Vector2(l - 26, y - 6), Vector2(r + 26, y - 6), Vector2(r + 34, y + 30), Vector2(l - 34, y + 30)], INK)
+	_gpoly(self, [Vector2(l - 18, y - 1), Vector2(r + 18, y - 1), Vector2(r + 22, y + 12), Vector2(l - 22, y + 12)],
+		[top_col.darkened(0.12), top_col.darkened(0.12), top_col.lightened(0.1), top_col.lightened(0.1)])
+	_gpoly(self, [Vector2(l - 22, y + 12), Vector2(r + 22, y + 12), Vector2(r + 26, y + 26), Vector2(l - 26, y + 26)],
+		[side_col.lightened(0.05), side_col.darkened(0.15), side_col.darkened(0.35), side_col.darkened(0.15)])
+	# Glanzkante + Lichtreflexe
+	FD.rect(self, Rect2(l - 20, y - 2, r - l + 40, 4), rim)
+	FD.rect(self, Rect2(l - 20, y + 11, r - l + 40, 2), Color(1, 1, 1, 0.22))
+	FD.fade(self, Rect2(l - 18, y + 2, r - l + 36, 10), Color(1, 1, 1, 0.08))
 	# Kanten zum Festhalten
 	for ex in [l, r]:
-		var s := -1.0 if ex == l else 1.0
-		FD.circle(self, Vector2(ex + s * 10.0, y + 12), 13.0, Color(0.02, 0.02, 0.05))
-		FD.circle(self, Vector2(ex + s * 10.0, y + 12), 9.0, edge_col)
+		var sgn := -1.0 if ex == l else 1.0
+		var c := Vector2(ex + sgn * 14.0, y + 12)
+		FD.circle(self, c, 15.0, INK)
+		FD.sdisc(self, c, 11.0, edge_col)
+		FD.circle(self, c + Vector2(-3, -4), 3.5, Color(1, 1, 1, 0.7))
 
 
 func _plat(p: Dictionary, col: Color, rim: Color, deco := "") -> void:
@@ -179,67 +220,123 @@ func _plat(p: Dictionary, col: Color, rim: Color, deco := "") -> void:
 	var y := _y(p.h)
 	var x0: float = p.x0
 	var x1: float = p.x1
-	# weicher Schein darunter, damit die Plattform vor jedem Hintergrund lesbar ist
-	FD.rect(ci, Rect2(x0 - 14, y - 10, x1 - x0 + 28, 44), Color(0, 0, 0, 0.35))
-	FD.rect(ci, Rect2(x0 - 7, y - 5, x1 - x0 + 14, 31), Color(0.02, 0.02, 0.05))
-	FD.rect(ci, Rect2(x0, y, x1 - x0, 22), col)
-	FD.rect(ci, Rect2(x0, y + 15, x1 - x0, 7), col.darkened(0.35))
-	FD.rect(ci, Rect2(x0, y, x1 - x0, 6), rim)
-	FD.rect(ci, Rect2(x0 + 6, y + 1, x1 - x0 - 12, 2), rim.lightened(0.5))
+	var w := x1 - x0
+	# weicher Schatten darunter, damit die Plattform vor jedem Hintergrund lesbar ist
+	FD.glow_e(ci, Vector2((x0 + x1) * 0.5, y + 30), Vector2(w * 0.62, 46), Color(0, 0, 0, 0.5))
+	match deco:
+		"gondola":
+			FD.line(ci, Vector2(x0 + 20, y), Vector2(x0 + 20, y - 900), INK, 5.0)
+			FD.line(ci, Vector2(x1 - 20, y), Vector2(x1 - 20, y - 900), INK, 5.0)
+			FD.line(ci, Vector2(x0 + 20, y), Vector2(x0 + 20, y - 900), Color(0.45, 0.45, 0.5), 2.0)
+			FD.line(ci, Vector2(x1 - 20, y), Vector2(x1 - 20, y - 900), Color(0.45, 0.45, 0.5), 2.0)
+	FD.rect(ci, Rect2(x0 - 7, y - 6, w + 14, 32), INK)
+	_gpoly(ci, [Vector2(x0, y), Vector2(x1, y), Vector2(x1, y + 9), Vector2(x0, y + 9)], [col.darkened(0.08), col.darkened(0.08), col.lightened(0.14), col.lightened(0.14)])
+	_gpoly(ci, [Vector2(x0, y + 9), Vector2(x1, y + 9), Vector2(x1, y + 22), Vector2(x0, y + 22)], [col.darkened(0.1), col.darkened(0.25), col.darkened(0.5), col.darkened(0.35)])
+	FD.rect(ci, Rect2(x0 - 3, y - 2, w + 6, 4), rim)
+	FD.rect(ci, Rect2(x0 + 6, y + 9, w - 12, 2), Color(1, 1, 1, 0.25))
 	match deco:
 		"truss":
+			var tc := Color(0.32, 0.32, 0.4)
+			FD.rect(ci, Rect2(x0 + 4, y + 20, w - 8, 26), INK)
 			var x := x0 + 16.0
 			while x < x1 - 10.0:
-				FD.line(ci, Vector2(x, y + 18), Vector2(x + 14, y + 40), Color(0.25, 0.25, 0.32), 4.0)
-				FD.line(ci, Vector2(x + 28, y + 18), Vector2(x + 14, y + 40), Color(0.25, 0.25, 0.32), 4.0)
+				FD.line(ci, Vector2(x, y + 24), Vector2(x + 14, y + 42), tc, 4.0)
+				FD.line(ci, Vector2(x + 28, y + 24), Vector2(x + 14, y + 42), tc, 4.0)
 				x += 28.0
-			FD.rect(ci, Rect2(x0, y + 38, x1 - x0, 5), Color(0.25, 0.25, 0.32))
+			FD.sline(ci, Vector2(x0 + 6, y + 44), Vector2(x1 - 6, y + 44), tc.lightened(0.2), 6.0)
+			FD.sline(ci, Vector2(x0 + 6, y + 23), Vector2(x1 - 6, y + 23), tc.lightened(0.2), 5.0)
 		"awning":
-			var n := int((x1 - x0) / 40.0)
+			var n := int(w / 40.0)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 4, y + 18), Vector2(x0 + n * 40.0 + 4, y + 18), Vector2(x0 + n * 40.0 - 2, y + 52), Vector2(x0 + 2, y + 52)]), INK)
 			for i in n:
 				var c := Color(0.85, 0.2, 0.25) if i % 2 == 0 else Color(0.95, 0.93, 0.88)
-				ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 + i * 40.0, y + 18), Vector2(x0 + (i + 1) * 40.0, y + 18), Vector2(x0 + (i + 1) * 40.0 - 6, y + 46), Vector2(x0 + i * 40.0 + 6, y + 46)]), c)
+				_gpoly(ci, [Vector2(x0 + i * 40.0, y + 20), Vector2(x0 + (i + 1) * 40.0, y + 20), Vector2(x0 + (i + 1) * 40.0 - 6, y + 48), Vector2(x0 + i * 40.0 + 6, y + 48)],
+					[c.lightened(0.1), c.lightened(0.1), c.darkened(0.3), c.darkened(0.3)])
+				FD.circle(ci, Vector2(x0 + i * 40.0 + 20, y + 49), 14.0, Color(c.darkened(0.3), 1.0))
 		"gondola":
-			FD.line(ci, Vector2(x0 + 20, y), Vector2(x0 + 20, y - 900), Color(0.1, 0.1, 0.12), 3.0)
-			FD.line(ci, Vector2(x1 - 20, y), Vector2(x1 - 20, y - 900), Color(0.1, 0.1, 0.12), 3.0)
-			FD.rect(ci, Rect2(x0, y + 18, x1 - x0, 34), Color(0.75, 0.75, 0.8))
-			FD.rect(ci, Rect2(x0 + 8, y + 24, x1 - x0 - 16, 10), Color(1, 0.75, 0.15))
-			Game.text(ci, Vector2(x0, y + 52), "FENSTERPUTZ GMBH", 18, Color(0.1, 0.1, 0.15), HORIZONTAL_ALIGNMENT_CENTER, x1 - x0, 0)
+			FD.rect(ci, Rect2(x0 - 3, y + 16, w + 6, 40), INK)
+			_gpoly(ci, [Vector2(x0, y + 19), Vector2(x1, y + 19), Vector2(x1, y + 53), Vector2(x0, y + 53)], [Color(0.85, 0.86, 0.9), Color(0.85, 0.86, 0.9), Color(0.5, 0.5, 0.58), Color(0.5, 0.5, 0.58)])
+			FD.rect(ci, Rect2(x0 + 8, y + 25, w - 16, 10), Color(1, 0.75, 0.15))
+			Game.text(ci, Vector2(x0, y + 53), "FENSTERPUTZ GMBH", 18, Color(0.1, 0.1, 0.15), HORIZONTAL_ALIGNMENT_CENTER, w, 0)
 
 
 func _draw_studio() -> void:
-	_body(Color(0.28, 0.24, 0.45), Color(0.16, 0.14, 0.3), Color(0.06, 0.05, 0.14), Color(1, 0.75, 0.2), Color(1, 0.7, 0.2, 0.9))
+	_body(Color(0.34, 0.3, 0.55), Color(0.2, 0.17, 0.36), Color(0.05, 0.04, 0.12), Color(1, 0.75, 0.2), Color(1, 0.78, 0.3))
 	var y := _y(0.0)
-	# LED-Streifen an der Front
-	for i in 24:
-		var x := stage_l + 40.0 + i * (half * 2.0 - 80.0) / 23.0
-		FD.circle(self, Vector2(x, y + 44), 5.0, Color.from_hsv(fmod(i / 24.0 + t * 0.15, 1.0), 0.6, 1.0, 0.85))
-	Game.text(self, Vector2(stage_l, y + 120), "CREW BRAWL", 64, Color(1, 0.78, 0.2, 0.55), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, 8)
+	# Metallplatten mit Nieten auf der Front
+	for i in 6:
+		var px := stage_l + 250.0 + i * (half * 2.0 - 500.0) / 5.0
+		FD.circle(self, Vector2(px, y + 60), 4.0, Color(1, 1, 1, 0.18))
+		FD.circle(self, Vector2(px, y + 150), 4.0, Color(1, 1, 1, 0.12))
+	FD.rect(self, Rect2(stage_l + 100, y + 38, half * 2.0 - 200, 14), INK)
+	Game.text(self, Vector2(stage_l, y + 130), "CREW BRAWL", 64, Color(1, 0.82, 0.3, 0.7), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, 10, INK)
 
 
 func _draw_strasse() -> void:
-	_body(Color(0.42, 0.4, 0.45), Color(0.2, 0.18, 0.26), Color(0.08, 0.07, 0.12), Color(0.95, 0.95, 0.95), Color(0.65, 0.63, 0.68))
+	_body(Color(0.46, 0.44, 0.5), Color(0.42, 0.24, 0.22), Color(0.12, 0.06, 0.08), Color(0.95, 0.95, 0.95), Color(0.75, 0.73, 0.8))
 	var y := _y(0.0)
 	var x := stage_l + 60.0
 	while x < stage_r - 60.0:
-		FD.rect(self, Rect2(x, y + 12, 60, 6), Color(0.9, 0.85, 0.5, 0.7))
+		FD.rect(self, Rect2(x, y + 3, 60, 6), Color(0.95, 0.88, 0.5, 0.8))
 		x += 130.0
+	# Ziegel in der Front
+	for row in 5:
+		var yy := y + 44.0 + row * 30.0
+		var off := 0.0 if row % 2 == 0 else 35.0
+		var bx := stage_l + 150.0 + row * 28.0 + off
+		while bx < stage_r - 150.0 - row * 28.0:
+			FD.line(self, Vector2(bx, yy), Vector2(bx, yy + 26), Color(0, 0, 0, 0.18), 2.0)
+			bx += 70.0
+		FD.line(self, Vector2(stage_l + 120.0 + row * 28.0, yy + 27), Vector2(stage_r - 120.0 - row * 28.0, yy + 27), Color(0, 0, 0, 0.2), 2.0)
 	# Gully-Deckel
-	FD.ellipse(self, Vector2(cx, y + 70), Vector2(60, 14), Color(0.12, 0.12, 0.15))
+	FD.ellipse(self, Vector2(cx, y + 5), Vector2(64, 7), INK)
+	FD.ellipse(self, Vector2(cx, y + 5), Vector2(58, 5), Color(0.25, 0.25, 0.3))
 
 
 func _draw_dach() -> void:
-	_body(Color(0.45, 0.4, 0.42), Color(0.22, 0.14, 0.22), Color(0.1, 0.06, 0.12), Color(1, 0.8, 0.1), Color(0.6, 0.55, 0.58))
+	_body(Color(0.5, 0.45, 0.48), Color(0.36, 0.22, 0.3), Color(0.1, 0.05, 0.12), Color(1, 0.8, 0.1), Color(0.8, 0.74, 0.78))
 	var y := _y(0.0)
 	# Warnstreifen an den Kanten
 	for ex in [stage_l, stage_r - 120.0]:
 		for k in 6:
-			_poly([Vector2(ex + k * 20.0, y + 30), Vector2(ex + k * 20.0 + 12, y + 30), Vector2(ex + k * 20.0 + 2, y + 58), Vector2(ex + k * 20.0 - 10, y + 58)], Color(1, 0.8, 0.1) if k % 2 == 0 else Color(0.08, 0.06, 0.1))
+			_poly([Vector2(ex + k * 20.0, y + 14), Vector2(ex + k * 20.0 + 12, y + 14), Vector2(ex + k * 20.0 + 9, y + 25), Vector2(ex + k * 20.0 - 3, y + 25)], Color(1, 0.8, 0.1) if k % 2 == 0 else INK)
 	# Fenster der Fassade
 	for row in 2:
-		for i in 10:
-			var wx := stage_l + 120.0 + i * (half * 2.0 - 240.0) / 9.0
-			FD.rect(self, Rect2(wx - 22, y + 80 + row * 56, 44, 34), Color(1, 0.8, 0.45, 0.55) if (i + row) % 3 != 0 else Color(0.12, 0.1, 0.18))
+		for i in 8:
+			var wx := stage_l + 290.0 + i * (half * 2.0 - 580.0) / 7.0
+			var lit := (i + row) % 3 != 0
+			FD.rect(self, Rect2(wx - 25, y + 62 + row * 58, 50, 40), INK)
+			if lit:
+				FD.vgrad(self, Rect2(wx - 21, y + 66 + row * 58, 42, 32), Color(1, 0.92, 0.6), Color(1, 0.62, 0.3))
+			else:
+				FD.vgrad(self, Rect2(wx - 21, y + 66 + row * 58, 42, 32), Color(0.3, 0.3, 0.45), Color(0.12, 0.1, 0.18))
+				FD.line(self, Vector2(wx - 14, y + 92 + row * 58), Vector2(wx + 2, y + 70 + row * 58), Color(1, 1, 1, 0.25), 3.0)
+
+
+## Leuchtende Akzente (additiv): Kantenlicht, LED-Leiste, Fensterschein
+func _draw_glow() -> void:
+	var g := glow_node
+	var y := _y(0.0)
+	var rimc: Color = {"studio": Color(1, 0.6, 0.15), "strasse": Color(0.5, 0.6, 1.0), "dach": Color(1, 0.55, 0.25)}.get(stage, Color(1, 0.6, 0.2))
+	FD.glow_e(g, Vector2(cx, y), Vector2(half + 60.0, 26.0), Color(rimc, 0.28))
+	match stage:
+		"studio":
+			FD.rect(g, Rect2(stage_l + 104, y + 41, half * 2.0 - 208, 8), Color(0.2, 0.1, 0.3))
+			for i in 24:
+				var x := stage_l + 120.0 + i * (half * 2.0 - 240.0) / 23.0
+				var c := Color.from_hsv(fmod(i / 24.0 + t * 0.15, 1.0), 0.65, 1.0)
+				FD.glow(g, Vector2(x, y + 45), 26.0, Color(c, 0.55))
+				FD.circle(g, Vector2(x, y + 45), 4.5, c)
+			for ex in [stage_l, stage_r]:
+				FD.glow(g, Vector2(ex + (-14.0 if ex == stage_l else 14.0), y + 12), 40.0 + sin(t * 4.0) * 6.0, Color(1, 0.7, 0.2, 0.55))
+		"dach":
+			for row in 2:
+				for i in 8:
+					if (i + row) % 3 != 0:
+						var wx := stage_l + 290.0 + i * (half * 2.0 - 580.0) / 7.0
+						FD.glow(g, Vector2(wx, y + 82 + row * 58), 50.0, Color(1, 0.6, 0.25, 0.35))
+		"strasse":
+			FD.glow_e(g, Vector2(cx, y + 2), Vector2(half * 0.7, 10.0), Color(0.6, 0.7, 1.0, 0.18))
 
 
 func _draw_plats() -> void:

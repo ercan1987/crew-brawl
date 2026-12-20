@@ -10,12 +10,40 @@ var t := 0.0
 var rng := RandomNumberGenerator.new()
 var hype := 0.0          # Publikum jubelt nach harten Treffern
 var rows: Array = []
+var gl: Array = []        # Leuchtquellen dieser Ebene, additiv gezeichnet (Bloom)
+var glo: Node2D
 
 
 func _ready() -> void:
 	if layer == "crowd":
 		_build_crowd()
+	glo = Node2D.new()
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glo.material = m
+	glo.draw.connect(_draw_glo)
+	add_child(glo)
 	queue_redraw()
+
+
+## Leuchtquelle merken: k = "glow" (r: float), "ell" (r: Vector2), "ring", "cone" (p = Spitze, r = Vector3(x links, x rechts, y unten))
+func _g(k: String, p: Vector2, r, col: Color) -> void:
+	gl.append([k, p, r, col])
+
+
+func _draw_glo() -> void:
+	for e in gl:
+		var col: Color = e[3]
+		match e[0]:
+			"glow":
+				FD.glow(glo, e[1], e[2], col)
+			"ell":
+				FD.glow_e(glo, e[1], e[2], col)
+			"ring":
+				FD.ring(glo, e[1], e[2], col)
+			"cone":
+				var b: Vector3 = e[2]
+				FD.cone(glo, e[1], b.x, b.y, b.z, col)
 
 
 func _process(delta: float) -> void:
@@ -69,6 +97,7 @@ func _grad(r: Rect2, top: Color, bottom: Color) -> void:
 
 func _draw() -> void:
 	rng.seed = hash(stage + layer)
+	gl.clear()
 	match stage:
 		"studio":
 			_studio()
@@ -76,6 +105,8 @@ func _draw() -> void:
 			_strasse()
 		"dach":
 			_dach()
+	if glo:
+		glo.queue_redraw()
 
 
 # ------------------------------------------------------------------ Studio
@@ -87,6 +118,7 @@ func _studio() -> void:
 		"far":
 			_grad(Rect2(L, -900, R - L, 1500), Color(0.02, 0.02, 0.06), Color(0.08, 0.06, 0.16))
 			# Publikumsränge im Dunkeln
+			_g("ell", Vector2(aw * 0.5, 260), Vector2(2200, 260), Color(0.35, 0.15, 0.55, 0.35))
 			for row in 4:
 				var y := 300.0 + row * 34.0
 				var x := L
@@ -106,12 +138,16 @@ func _studio() -> void:
 				FD.line(self, Vector2(wall.position.x, wall.position.y + i * 31.0), Vector2(wall.end.x, wall.position.y + i * 31.0), Color(0, 0, 0, 0.18), 2.0)
 			Game.text(self, Vector2(wall.position.x, wall.position.y + 210), "CREW BRAWL", 150, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_CENTER, wall.size.x, 16)
 			Game.text(self, Vector2(wall.position.x, wall.position.y + 280), "LIVE AUS DÜSSELDORF", 44, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, wall.size.x, 8)
+			FD.fade(self, Rect2(wall.position.x, wall.position.y, wall.size.x, 120), Color(1, 1, 1, 0.12))
+			_g("ell", wall.get_center(), wall.size * 0.75, Color(0.4, 0.25, 0.9, 0.5))
+			_g("ell", Vector2(wall.get_center().x, wall.position.y + 190), Vector2(520, 110), Color(1, 0.6, 0.15, 0.35))
 			# Seitliche Monitore
 			for side in [-1, 1]:
 				var cx: float = aw * 0.5 + side * 860.0
 				FD.rect(self, Rect2(cx - 120, -40, 240, 150).grow(10), Color(0.03, 0.03, 0.05))
 				_grad(Rect2(cx - 120, -40, 240, 150), Color(0.9, 0.3, 0.4), Color(0.3, 0.2, 0.7))
 				Game.text(self, Vector2(cx - 120, 50), "REC", 40, Color(1, 0.25, 0.25), HORIZONTAL_ALIGNMENT_CENTER, 240, 6)
+				_g("ell", Vector2(cx, 35), Vector2(230, 150), Color(0.8, 0.25, 0.6, 0.4))
 			# Traverse oben
 			FD.rect(self, Rect2(-400, -340, aw + 800, 26), Color(0.25, 0.25, 0.3))
 			for i in 60:
@@ -155,14 +191,20 @@ func _studio() -> void:
 			for i in 26:
 				var x := -500.0 + fmod(i * 197.0, aw + 1000.0)
 				var y := 330.0 + (i % 3) * 30.0 + sin(t * 3.0 + i) * 4.0
-				FD.circle(self, Vector2(x + sin(t * 1.5 + i) * 10.0, y), 4.0, Color(1, 1, 0.85, 0.5 + 0.4 * sin(t * 6.0 + i)))
+				var ph := 0.5 + 0.4 * sin(t * 6.0 + i)
+				FD.circle(self, Vector2(x + sin(t * 1.5 + i) * 10.0, y), 4.0, Color(1, 1, 0.85, ph))
+				_g("glow", Vector2(x + sin(t * 1.5 + i) * 10.0, y), 22.0, Color(1, 0.95, 0.7, ph * 0.6))
+			_g("ell", wall.get_center() + Vector2(0, 120), Vector2(640, 140), Color.from_hsv(fmod(t * 0.05, 1.0), 0.7, 1.0, 0.25 + hype * 0.3))
 		"lights":
 			for i in 6:
 				var x := aw * 0.5 + (i - 2.5) * 330.0
 				var sway := sin(t * 0.8 + i) * 160.0
-				var c := Color.from_hsv(fmod(i * 0.17 + t * 0.03, 1.0), 0.6, 1.0, 0.09)
-				draw_colored_polygon(PackedVector2Array([Vector2(x - 14, -320), Vector2(x + 14, -320), Vector2(x + sway + 150, y1), Vector2(x + sway - 150, y1)]), c)
-				FD.circle(self, Vector2(x, -316), 16.0, Color(1, 0.95, 0.8))
+				var c := Color.from_hsv(fmod(i * 0.17 + t * 0.03, 1.0), 0.55, 1.0, 0.3 + hype * 0.15)
+				_g("cone", Vector2(x, -316), Vector3(x + sway - 190, x + sway + 190, y1 + 40), c)
+				_g("ell", Vector2(x + sway, y1 - 60), Vector2(200, 40), Color(c, 0.25))
+				FD.circle(self, Vector2(x, -316), 18.0, Color(0.03, 0.03, 0.05))
+				FD.circle(self, Vector2(x, -316), 13.0, Color(1, 0.97, 0.88))
+				_g("glow", Vector2(x, -316), 70.0, Color(c, 0.9))
 
 
 func _camera_rig(p: Vector2) -> void:
@@ -174,6 +216,7 @@ func _camera_rig(p: Vector2) -> void:
 	FD.rect(self, Rect2(p.x - 60, p.y - 210, 110, 64), o)
 	FD.rect(self, Rect2(p.x + 50, p.y - 196, 30, 36), o)
 	FD.circle(self, Vector2(p.x - 40, p.y - 176), 8, Color(1, 0.2, 0.2))
+	_g("glow", Vector2(p.x - 40, p.y - 176), 40.0, Color(1, 0.2, 0.15, 0.8))
 
 
 func _walls(col: Color, accent: Color) -> void:
@@ -191,8 +234,11 @@ func _strasse() -> void:
 			_grad(Rect2(-1600, -900, aw + 3200, 1360), Color(0.03, 0.04, 0.16), Color(0.32, 0.2, 0.45))
 			for i in 160:
 				FD.circle(self, Vector2(rng.randf_range(-1600, aw + 1600), rng.randf_range(-900, 150)), rng.randf_range(0.8, 2.2), Color(1, 1, 1, rng.randf_range(0.3, 0.9)))
-			FD.circle(self, Vector2(aw * 0.3, -200), 70, Color(1, 0.96, 0.82, 0.15))
+			_g("glow", Vector2(aw * 0.3, -200), 320.0, Color(0.55, 0.6, 0.9, 0.45))
 			FD.circle(self, Vector2(aw * 0.3, -200), 52, Color(1, 0.96, 0.82))
+			FD.circle(self, Vector2(aw * 0.3 + 14, -212), 12, Color(0.85, 0.8, 0.7))
+			FD.circle(self, Vector2(aw * 0.3 - 18, -186), 8, Color(0.88, 0.84, 0.74))
+			_g("ell", Vector2(aw * 0.5, 400), Vector2(aw + 2400, 260), Color(1, 0.45, 0.35, 0.3))
 			var x := -1600.0
 			while x < aw + 1600.0:
 				var w := rng.randf_range(60, 150)
@@ -222,11 +268,14 @@ func _strasse() -> void:
 						FD.rect(self, Rect2(wx, wy, 30, 30), Color(1, 0.82, 0.45) if rng.randf() < 0.45 else Color(0.12, 0.12, 0.2))
 				FD.rect(self, Rect2(x + 20, 320, w - 40, 100), Color(0.08, 0.08, 0.14))
 				FD.rect(self, Rect2(x + 30, 336, (w - 60) * 0.55, 84), Color(0.95, 0.85, 0.55, 0.35))
+				_g("ell", Vector2(x + 30 + (w - 60) * 0.275, 378), Vector2((w - 60) * 0.4, 60), Color(1, 0.75, 0.4, 0.3))
+				FD.fade(self, Rect2(x, top, w, 140), Color(1, 1, 1, 0.07))
 				var nc: Color = neon[i % neon.size()]
 				var sr := Rect2(x + 26, 276, w - 52, 36)
 				FD.rect(self, sr.grow(5), Color(nc, 0.25))
 				FD.rect(self, sr, Color(0.06, 0.05, 0.1))
 				draw_string(Game.font, Vector2(sr.position.x, sr.position.y + 30), signs[i % signs.size()], HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 32, nc)
+				_g("ell", sr.get_center(), Vector2(sr.size.x * 0.75, 60), Color(nc, 0.55))
 				x += w + 8
 				i += 1
 		"floor":
@@ -252,10 +301,11 @@ func _strasse() -> void:
 				var bx := aw * (0.2 + i * 0.6)
 				var ang := -PI * 0.5 + sin(t * 0.35 + i * 2.0) * 0.5
 				var tip := Vector2(bx, 300) + Vector2(cos(ang), sin(ang)) * 1300.0
-				draw_colored_polygon(PackedVector2Array([Vector2(bx - 6, 300), Vector2(bx + 6, 300), tip + Vector2(70, 0), tip - Vector2(70, 0)]), Color(0.7, 0.8, 1.0, 0.06))
+				_g("cone", Vector2(bx, 300), Vector3(tip.x - 110, tip.x + 110, tip.y), Color(0.6, 0.7, 1.0, 0.16))
 			var px := fmod(t * 60.0, aw + 3000.0) - 1500.0
 			if fmod(t, 1.2) < 0.25:
 				FD.circle(self, Vector2(px, -420), 4.0, Color(1, 0.3, 0.3))
+				_g("glow", Vector2(px, -420), 30.0, Color(1, 0.3, 0.3, 0.8))
 			FD.circle(self, Vector2(px + 14, -420), 2.5, Color(1, 1, 1, 0.8))
 		"lights":
 			# leichter Regen
@@ -266,8 +316,12 @@ func _strasse() -> void:
 			for i in 4:
 				var x := 200.0 + i * 540.0
 				FD.rect(self, Rect2(x - 4, 200, 8, 230), Color(0.12, 0.12, 0.16))
-				FD.circle(self, Vector2(x + 30, 212), 11, Color(1, 0.9, 0.6))
-				draw_colored_polygon(PackedVector2Array([Vector2(x + 24, 220), Vector2(x + 36, 220), Vector2(x + 130, 700), Vector2(x - 70, 700)]), Color(1, 0.9, 0.6, 0.06 + sin(t * 3.0 + i) * 0.01))
+				FD.rect(self, Rect2(x - 4, 200, 40, 7), Color(0.12, 0.12, 0.16))
+				FD.circle(self, Vector2(x + 30, 212), 11, Color(1, 0.92, 0.65))
+				var fl := 0.32 + sin(t * 3.0 + i) * 0.02
+				_g("cone", Vector2(x + 30, 214), Vector3(x - 90, x + 150, 700), Color(1, 0.85, 0.5, fl))
+				_g("glow", Vector2(x + 30, 212), 80.0, Color(1, 0.85, 0.5, 0.8))
+				_g("ell", Vector2(x + 30, 660), Vector2(150, 30), Color(1, 0.85, 0.5, 0.18))
 
 
 func _barrier(x: float) -> void:
@@ -288,13 +342,16 @@ func _dach() -> void:
 		"far":
 			_grad(Rect2(-1600, -900, aw + 3200, 800), Color(0.25, 0.12, 0.38), Color(0.98, 0.55, 0.3))
 			_grad(Rect2(-1600, -100, aw + 3200, 1400), Color(0.98, 0.55, 0.3), Color(0.35, 0.15, 0.3))
-			FD.circle(self, Vector2(aw * 0.55, 120), 160, Color(1, 0.8, 0.4, 0.35))
-			FD.circle(self, Vector2(aw * 0.55, 120), 115, Color(1, 0.88, 0.55))
+			_g("glow", Vector2(aw * 0.55, 120), 700.0, Color(1, 0.55, 0.25, 0.55))
+			_g("glow", Vector2(aw * 0.55, 120), 260.0, Color(1, 0.8, 0.45, 0.7))
+			FD.circle(self, Vector2(aw * 0.55, 120), 115, Color(1, 0.9, 0.6))
+			FD.circle(self, Vector2(aw * 0.55, 120), 90, Color(1, 0.96, 0.8))
 			var x := -1600.0
 			while x < aw + 1600.0:
 				var w := rng.randf_range(80, 170)
 				var h := rng.randf_range(150, 380)
 				FD.rect(self, Rect2(x, 430 - h, w, h + 700), Color(0.22, 0.12, 0.28))
+				FD.rect(self, Rect2(x, 430 - h, 3, h + 700), Color(1, 0.6, 0.4, 0.25))
 				x += w + rng.randf_range(0, 25)
 		"mid":
 			var x := -1200.0
@@ -306,6 +363,8 @@ func _dach() -> void:
 					for wx in range(int(x + 10), int(x + w - 10), 22):
 						if rng.randf() < 0.25:
 							FD.rect(self, Rect2(wx, wy, 8, 10), Color(1, 0.8, 0.4, 0.6))
+							if rng.randf() < 0.3:
+								_g("glow", Vector2(wx + 4, wy + 5), 18.0, Color(1, 0.7, 0.35, 0.4))
 				x += w + rng.randf_range(10, 40)
 		"floor":
 			# Dachfläche
@@ -349,7 +408,8 @@ func _dach() -> void:
 				var ax := -900.0 + i * 700.0
 				if fmod(t + i * 0.4, 1.6) < 0.5:
 					FD.circle(self, Vector2(ax, 160.0 + (i % 2) * 60.0), 6.0, Color(1, 0.2, 0.2, 0.9))
+					_g("glow", Vector2(ax, 160.0 + (i % 2) * 60.0), 34.0, Color(1, 0.2, 0.15, 0.8))
 		"lights":
 			for i in 3:
 				var x := aw * 0.55 + (i - 1) * 300.0 + sin(t * 0.3 + i) * 40.0
-				draw_colored_polygon(PackedVector2Array([Vector2(aw * 0.55, 120), Vector2(x - 200, y1), Vector2(x + 200, y1)]), Color(1, 0.8, 0.5, 0.035))
+				_g("cone", Vector2(aw * 0.55, 120), Vector3(x - 300, x + 300, y1 + 100), Color(1, 0.75, 0.45, 0.07))

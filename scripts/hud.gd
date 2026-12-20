@@ -121,10 +121,25 @@ func _on_draw() -> void:
 		var age := msg_dur - msg_t
 		var s := 1.0 + maxf(0.0, 0.25 - age) * 3.0
 		var a := clampf(msg_t * 4.0, 0.0, 1.0)
-		FD.rect(c, Rect2(0, 300 - 70 * s, Game.W, 150 * s), Color(0, 0, 0, 0.35 * a))
-		Game.text(c, Vector2(0, 345), msg, int(96 * s), Color(1, 0.78, 0.2, a), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 14, Color(0.05, 0.03, 0.1, a))
+		var W := Game.W
+		var sl := clampf(age * 6.0, 0.0, 1.0)
+		var bh := 120.0
+		var y0 := 290.0
+		var xo := (1.0 - (1.0 - pow(1.0 - sl, 3.0))) * -W
+		c.draw_colored_polygon(PackedVector2Array([Vector2(xo, y0 + 20), Vector2(xo + W, y0 - 6), Vector2(xo + W, y0 + bh - 6), Vector2(xo, y0 + bh + 20)]), Color(0.02, 0.01, 0.08, 0.72 * a))
+		c.draw_colored_polygon(PackedVector2Array([Vector2(xo, y0 + 16), Vector2(xo + W, y0 - 10), Vector2(xo + W, y0 - 4), Vector2(xo, y0 + 22)]), Color(1, 0.55, 0.15, a))
+		c.draw_colored_polygon(PackedVector2Array([Vector2(xo, y0 + bh + 18), Vector2(xo + W, y0 + bh - 8), Vector2(xo + W, y0 + bh - 2), Vector2(xo, y0 + bh + 24)]), Color(1, 0.55, 0.15, a))
+		FD.glow_e(c, Vector2(W * 0.5, 330), Vector2(420, 90), Color(1, 0.7, 0.3, 0.3 * a))
+		c.draw_set_transform(Vector2(W * 0.5, 330), 0.0, Vector2(s, s))
+		var col := Color(1, 0.8, 0.2, a)
+		var f: Font = Game.font
+		c.draw_string_outline(f, Vector2(-W * 0.5 + 5, 40), msg, HORIZONTAL_ALIGNMENT_CENTER, W, 96, 26, Color(0, 0, 0.05, 0.5 * a))
+		c.draw_string_outline(f, Vector2(-W * 0.5, 34), msg, HORIZONTAL_ALIGNMENT_CENTER, W, 96, 24, Color(UI.INK, a))
+		c.draw_string_outline(f, Vector2(-W * 0.5, 34), msg, HORIZONTAL_ALIGNMENT_CENTER, W, 96, 11, Color(1, 1, 1, a))
+		c.draw_string(f, Vector2(-W * 0.5, 34), msg, HORIZONTAL_ALIGNMENT_CENTER, W, 96, col)
+		c.draw_set_transform(Vector2.ZERO)
 		if msg_sub != "":
-			Game.text(c, Vector2(0, 400), msg_sub, 36, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 7, Color(0.05, 0.03, 0.1, a))
+			Game.text(c, Vector2(0, 398), msg_sub, 34, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, W, 7, Color(0.05, 0.03, 0.1, a))
 	if arena.screen_flash > 0.0:
 		FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(1, 1, 0.92, minf(arena.screen_flash * 1.8, 0.85)))
 	match arena.overlay:
@@ -253,9 +268,17 @@ func _draw_panels() -> void:
 		if arena.mode == "team":
 			col = PCOL[f.team % PCOL.size()]
 		var out: bool = info.get("out", false)
-		Game.rrect(c, r, Color(0.04, 0.03, 0.1, 0.85), 12)
-		Game.rrect(c, Rect2(r.position, Vector2(pw, 6)), col, 3)
+		# Spielerplakette: schräge Platte mit Verlauf in der Spielerfarbe
+		var sk := 10.0
+		var pl := PackedVector2Array([r.position + Vector2(sk, 0), Vector2(r.end.x + sk, r.position.y), Vector2(r.end.x - sk, r.end.y), Vector2(r.position.x - sk, r.end.y)])
+		var plo := PackedVector2Array([pl[0] + Vector2(-1, -3), pl[1] + Vector2(3, -3), pl[2] + Vector2(1, 3), pl[3] + Vector2(-3, 3)])
+		c.draw_colored_polygon(plo, Color(UI.INK, 0.9))
+		c.draw_polygon(pl, PackedColorArray([Color(col.darkened(0.35), 0.92), Color(0.05, 0.04, 0.14, 0.9), Color(0.02, 0.02, 0.08, 0.92), Color(col.darkened(0.6), 0.92)]))
+		c.draw_colored_polygon(PackedVector2Array([pl[0], pl[1], pl[1] + Vector2(-2, 5), pl[0] + Vector2(-2, 5)]), col)
 		var bs := 62.0 if pw > 150 else 46.0
+		var pc0 := Vector2(x + 6 + bs * 0.5, Game.H - 86 + bs * 0.5)
+		FD.circle(c, pc0, bs * 0.5 + 3.0, UI.INK)
+		FD.sdisc(c, pc0, bs * 0.5, col.darkened(0.25))
 		c.draw_texture_rect(Game.cportrait(f.idx), Rect2(x + 6, Game.H - 86, bs, bs), false, Color(1, 1, 1, 0.35 if out else 1.0))
 		var tx := x + bs + 12
 		var tw := pw - bs - 18
@@ -271,7 +294,13 @@ func _draw_panels() -> void:
 			var shk := 0.0
 			if f.flash_t > 0.0:
 				shk = sin(t * 80.0) * 3.0
-			Game.text(c, Vector2(tx + shk, Game.H - 30), "%d%%" % int(pc), 40 if pw > 150 else 30, pcol, HORIZONTAL_ALIGNMENT_RIGHT, tw - 2, 8)
+			var fs := 44 if pw > 150 else 32
+			c.draw_set_transform(Vector2(tx + shk, Game.H - 28 + oy))
+			c.draw_string_outline(Game.font, Vector2(3, 3), "%d%%" % int(pc), HORIZONTAL_ALIGNMENT_RIGHT, tw - 2, fs, 12, Color(0, 0, 0.05, 0.6))
+			c.draw_string_outline(Game.font, Vector2.ZERO, "%d%%" % int(pc), HORIZONTAL_ALIGNMENT_RIGHT, tw - 2, fs, 10, UI.INK)
+			c.draw_string(Game.font, Vector2.ZERO, "%d%%" % int(pc), HORIZONTAL_ALIGNMENT_RIGHT, tw - 2, fs, pcol)
+			c.draw_set_transform(Vector2.ZERO)
+			FD.xf3(c, Vector2(0, oy))
 		else:
 			_bar(Vector2(tx, Game.H - 60), Vector2(tw, 12), f.hp / f.max_hp, f.hp_shown / f.max_hp, _hp_col(f))
 		# Leben
@@ -385,13 +414,14 @@ func _draw_training() -> void:
 
 func _draw_pause() -> void:
 	var c := canvas
-	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.65))
-	Game.text(c, Vector2(0, 170), "PAUSE", 96, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
+	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0, 0, 0.08, 0.6))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(Game.W * 0.5 - 330, 0), Vector2(Game.W * 0.5 + 330, 0), Vector2(Game.W * 0.5 + 250, Game.H), Vector2(Game.W * 0.5 - 410, Game.H)]), Color(0.04, 0.04, 0.18, 0.75))
+	UI.logo(c, Vector2(0, 172), "PAUSE", 96, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Game.W)
 	var opts: Array = arena.pause_options()
 	for i in opts.size():
 		var sel: bool = i == arena.pause_sel
-		var r := Rect2(Game.W * 0.5 - 220, 220 + i * 62, 440, 52)
-		Game.rrect(c, r, Color(1, 0.6, 0.2, 0.95) if sel else Color(0.1, 0.1, 0.25, 0.9), 12)
+		var r := Rect2(Game.W * 0.5 - 220 + (14.0 if sel else 0.0), 222 + i * 62, 440, 52)
+		UI.bar(c, r, sel, t)
 		Game.text(c, Vector2(r.position.x, r.position.y + 38), opts[i], 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
 
 
@@ -428,9 +458,11 @@ func _draw_moves() -> void:
 
 func _draw_results() -> void:
 	var c := canvas
-	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0.02, 0.02, 0.1, 0.8))
+	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0.02, 0.02, 0.1, 0.55))
+	UI.bg(c, t, Vector2(0.5, 0.42), 0.7)
 	var res: Dictionary = arena.results
-	Game.text(c, Vector2(0, 120), res.get("title", "ERGEBNIS"), 92, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 12)
+	UI.header(c, "", t)
+	UI.logo(c, Vector2(0, 150), res.get("title", "ERGEBNIS"), 88, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, Game.W)
 	var rank: Array = res.get("rank", [])
 	var n := rank.size()
 	var w := minf(200.0, (Game.W - 80.0) / maxf(n, 1))
@@ -441,8 +473,14 @@ func _draw_results() -> void:
 			continue
 		var x := x0 + i * w
 		var hgt := 220.0 if i == 0 else 160.0
-		var bust: Texture2D = Game.cportrait(f.idx)
-		c.draw_texture_rect(bust, Rect2(x + (w - hgt * 0.85) * 0.5, 380 - hgt, hgt * 0.85, hgt), false)
+		var bust: Texture2D = Game.cbust(f.idx)
+		if i == 0:
+			FD.glow(c, Vector2(x + w * 0.5, 380 - hgt * 0.5), 200.0, Color(1, 0.75, 0.3, 0.6))
+			FD.ring(c, Vector2(x + w * 0.5, 380 - hgt * 0.5), 150.0 + sin(t * 3.0) * 8.0, Color(1, 0.9, 0.5, 0.6))
+		var br := Rect2(x + (w - hgt) * 0.5, 380 - hgt, hgt, hgt)
+		Game.draw_fit(c, bust, Rect2(br.position + Vector2(8, 8), br.size), false, Color(0, 0, 0.1, 0.45))
+		Game.draw_fit(c, bust, br, false)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(x + 6, 388), Vector2(x + w - 6, 380), Vector2(x + w - 6, 500), Vector2(x + 6, 508)]), Color(0.02, 0.02, 0.1, 0.75))
 		Game.text(c, Vector2(x, 420), "#%d" % (i + 1), 40 if i == 0 else 30, Color(1, 0.8, 0.2) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6)
 		Game.text(c, Vector2(x, 452), str(f.data.get("short", "")).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 5)
 		Game.text(c, Vector2(x, 482), "K.O.s %d · Schaden %d" % [f.stats.kos, int(f.stats.dmg)], 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w, 4)
@@ -450,5 +488,5 @@ func _draw_results() -> void:
 	for i in opts.size():
 		var sel: bool = i == arena.pause_sel
 		var r := Rect2(Game.W * 0.5 - 600 + i * 410, 560, 380, 56)
-		Game.rrect(c, r, Color(1, 0.6, 0.2, 0.95) if sel else Color(0.1, 0.1, 0.25, 0.9), 12)
+		UI.bar(c, r, sel, t)
 		Game.text(c, Vector2(r.position.x, r.position.y + 40), opts[i], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)

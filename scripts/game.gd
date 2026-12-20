@@ -356,21 +356,10 @@ func text_wrapped(ci: CanvasItem, pos: Vector2, s: String, size: int, col: Color
 		text(ci, Vector2(pos.x, y), cur, size, col, HORIZONTAL_ALIGNMENT_LEFT, -1, outline)
 
 
-## Abgerundetes Rechteck
+## Abgerundetes Rechteck (Paneel mit Schatten, Glanz und Kante)
 func rrect(ci: CanvasItem, r: Rect2, col: Color, radius := 12.0) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(int(radius))
-	sb.anti_aliasing = true
-	ci.draw_style_box(sb, r)
+	UI.panel(ci, r, col, radius)
 
 
 func blue_bg(ci: CanvasItem, time: float) -> void:
-	var pts := PackedVector2Array([Vector2(0, 0), Vector2(W, 0), Vector2(W, H), Vector2(0, H)])
-	ci.draw_polygon(pts, PackedColorArray([Color(0.05, 0.06, 0.25), Color(0.2, 0.35, 0.9), Color(0.1, 0.2, 0.7), Color(0.02, 0.03, 0.15)]))
-	for i in 7:
-		var r := 120.0 + i * 110.0 + fmod(time * 40.0, 110.0)
-		ci.draw_arc(Vector2(W * 0.72, H * 0.5), r, 0, TAU, 64, Color(0.6, 0.8, 1, 0.07), 3.0)
-	for i in 18:
-		var y := fmod(i * 97.0 + time * 60.0 * (1 + i % 3), H + 40.0) - 20.0
-		ci.draw_line(Vector2(0, y), Vector2(W, y - 120), Color(1, 1, 1, 0.025), 14.0)
+	UI.bg(ci, time)

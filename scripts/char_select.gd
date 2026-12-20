@@ -18,6 +18,7 @@ var keys_prev := {}
 var pad_prev := {}
 var max_players := 8
 var start_ready := false
+var start_t := -1.0
 
 
 func setup(_args: Dictionary) -> void:
@@ -86,6 +87,11 @@ func _edge(name: String, now: bool) -> bool:
 
 func _process(delta: float) -> void:
 	t += delta
+	if _can_start():
+		if start_t < 0.0:
+			start_t = t
+	else:
+		start_t = -1.0
 	_join_checks()
 	for s in slots:
 		if s.cpu:
@@ -302,13 +308,17 @@ func _start() -> void:
 func _draw_info(i: int) -> void:
 	var c: Dictionary = Game.characters[i]
 	var box := Rect2(850, 86, 410, 404)
-	Game.rrect(self, box, Color(0.03, 0.03, 0.14, 0.88), 16)
+	Game.rrect(self, box, Color(0.03, 0.03, 0.14, 0.9), 16)
 	var acc := Game.color(c, "accent", "#ffaa33")
+	FD.fade(self, Rect2(box.position + Vector2(2, 2), Vector2(box.size.x - 4, 160)), Color(acc, 0.28))
 	Game.rrect(self, Rect2(box.position, Vector2(box.size.x, 6)), acc, 3)
 	var pr := Rect2(box.position.x + 14, box.position.y + 18, 128, 128)
-	Game.rrect(self, pr.grow(3), acc, 10)
-	Game.rrect(self, pr, Color(0.16, 0.22, 0.6), 8)
-	Game.draw_fit(self, Game.portraits[i], pr, true)
+	FD.rect(self, pr.grow(4), UI.INK)
+	FD.rect(self, pr.grow(2), Color.WHITE)
+	draw_polygon(PackedVector2Array([pr.position, Vector2(pr.end.x, pr.position.y), pr.end, Vector2(pr.position.x, pr.end.y)]),
+		PackedColorArray([acc.darkened(0.1), acc.darkened(0.4), acc.darkened(0.75), acc.darkened(0.5)]))
+	FD.glow(self, pr.get_center() - Vector2(0, 14), 80.0, Color(1, 1, 1, 0.25))
+	Game.draw_fit(self, Game.busts[i], pr.grow(-2), false)
 	var tx := box.position.x + 156
 	Game.text_wrapped(self, Vector2(tx, box.position.y + 48), str(c.name).to_upper(), 30, Color.WHITE, box.size.x - 168, 30, 6)
 	Game.text(self, Vector2(tx, box.position.y + 112), "\"" + str(c.get("nickname", "")) + "\"", 20, acc.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 168, 4)
@@ -336,34 +346,57 @@ func _draw_info(i: int) -> void:
 
 
 func _draw() -> void:
-	Game.blue_bg(self, t)
+	UI.bg(self, t, Vector2(0.35, 0.3))
 	var n := _n()
 	var title: String = str(Game.MODE_NAMES.get(mode, "")).to_upper()
-	Game.text(self, Vector2(180, 64), "KÄMPFERWAHL · " + title, 46, Color(1, 0.75, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
-	Game.rrect(self, Rect2(20, 20, 150, 50), Color(0.05, 0.05, 0.2, 0.8), 12)
-	Game.text(self, Vector2(20, 56), "< ZURÜCK", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 150, 5)
+	UI.header(self, "", t)
+	Game.text(self, Vector2(190, 56), "KÄMPFERWAHL", 44, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+	Game.text(self, Vector2(440, 56), title, 34, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 7)
+	UI.bar(self, Rect2(26, 18, 140, 44), false, t, 10.0)
+	Game.text(self, Vector2(26, 51), "< ZURÜCK", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 140, 5)
 	if mode in ["brawl", "team", "street", "koth", "potato", "coins", "boss", "adventure"]:
-		Game.rrect(self, Rect2(900, 20, 170, 50), Color(0.05, 0.05, 0.2, 0.8), 12)
-		Game.text(self, Vector2(900, 56), "+ CPU", 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 170, 5)
-	# Raster
+		UI.bar(self, Rect2(906, 18, 160, 44), false, t, 10.0, Color(0.1, 0.3, 0.55, 0.9))
+		Game.text(self, Vector2(906, 51), "+ CPU", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 160, 5)
+	# Raster: Kacheln mit Farbverlauf in der Signaturfarbe, Büste freigestellt
+	var hover := {}
+	for si in slots.size():
+		if not slots[si].cpu:
+			hover[slots[si].cursor] = true
 	for i in n + 1:
 		var r := _tile_rect(i)
-		Game.rrect(self, r.grow(4), Color(0.45, 0.5, 0.95), 10)
+		var on := hover.has(i)
+		if on:
+			r = r.grow(3)
+		FD.rect(self, Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0.05, 0.4))
+		FD.rect(self, r.grow(3), Color.WHITE if on else UI.INK)
 		if i < n:
-			Game.rrect(self, r, Color(0.16, 0.22, 0.6), 8)
-			Game.draw_fit(self, Game.portraits[i], r.grow(-2), true)
+			var acc := Game.color(Game.characters[i], "accent", "#ffaa33")
+			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+				PackedColorArray([acc.darkened(0.15), acc.darkened(0.45), acc.darkened(0.75), acc.darkened(0.55)]))
+			FD.glow(self, r.get_center() - Vector2(0, 10), r.size.x * 0.55, Color(1, 1, 1, 0.22))
+			Game.draw_fit(self, Game.busts[i], Rect2(r.position + Vector2(2, 4), r.size - Vector2(4, 4)), false)
+			draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, r.end.y - 18), Vector2(r.end.x, r.end.y - 24), r.end, Vector2(r.position.x, r.end.y)]), Color(0.02, 0.02, 0.08, 0.85))
+			Game.text(self, Vector2(r.position.x, r.end.y - 3), str(Game.characters[i].short).to_upper(), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 3)
+			if not on:
+				FD.rect(self, r, Color(0.05, 0.05, 0.2, 0.12))
 		else:
-			Game.rrect(self, r, Color(0.15, 0.15, 0.35), 8)
-			Game.text(self, r.position + Vector2(0, 60), "?", 56, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, TILE, 6)
-	# Cursor
+			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+				PackedColorArray([Color(0.3, 0.2, 0.6), Color(0.2, 0.1, 0.45), Color(0.1, 0.05, 0.25), Color(0.15, 0.1, 0.35)]))
+			Game.text(self, r.position + Vector2(0, 62), "?", 58, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
+	# Cursor: leuchtender Rahmen + Spielermarke
 	for si in slots.size():
 		var s: Dictionary = slots[si]
 		if s.cpu:
 			continue
-		var r := _tile_rect(s.cursor).grow(6 + (si % 3) * 3)
+		var r := _tile_rect(s.cursor).grow(7 + (si % 3) * 3)
 		var col: Color = PCOL[si % PCOL.size()]
+		FD.glow(self, r.get_center(), r.size.x * 0.9, Color(col, 0.35))
+		draw_rect(r.grow(2), UI.INK, false, 7.0)
 		draw_rect(r, col, false, 5.0)
-		Game.text(self, r.position + Vector2(4 + (si % 2) * 40, 20), "P%d" % (si + 1), 22, col, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		var bp := r.position + Vector2(-6 + (si % 2) * 46, -12)
+		var badge := Rect2(bp, Vector2(40, 24))
+		UI.panel(self, badge, col, 8)
+		Game.text(self, badge.position + Vector2(0, 20), "P%d" % (si + 1), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 40, 4)
 	# Info zum Charakter unter dem Cursor des ersten Spielers
 	var hum := _humans()
 	var info_i := -1
@@ -381,20 +414,33 @@ func _draw() -> void:
 		var col: Color = PCOL[i % PCOL.size()] if not s.cpu else Color(0.6, 0.6, 0.66)
 		if mode == "team":
 			col = PCOL[s.team % PCOL.size()]
-		Game.rrect(self, r, Color(0.03, 0.03, 0.12, 0.9), 14)
-		Game.rrect(self, Rect2(r.position, Vector2(r.size.x, 8)), col, 4)
+		# Spielerkarte: Farbverlauf der Spielerfarbe, große Büste, Namensband
+		FD.rect(self, Rect2(r.position + Vector2(5, 7), r.size), Color(0, 0, 0.05, 0.45))
+		FD.rect(self, r.grow(3), UI.INK)
+		draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+			PackedColorArray([col.darkened(0.1), col.darkened(0.45), col.darkened(0.8), col.darkened(0.6)]))
+		for k in 5:
+			var yy := r.position.y + 20.0 + k * 22.0
+			draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, yy + 30), Vector2(r.end.x, yy), Vector2(r.end.x, yy + 6), Vector2(r.position.x, yy + 36)]), Color(1, 1, 1, 0.05))
 		var ch: int = s.cursor
 		if ch < n:
-			var b: Texture2D = Game.portraits[ch]
-			var bh := minf(112.0, r.size.x - 12)
-			Game.draw_fit(self, b, Rect2(r.position.x + (r.size.x - bh) * 0.5, r.position.y + 14, bh, bh), true)
-			Game.text(self, Vector2(r.position.x, r.position.y + 146), str(Game.characters[ch].short).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
+			FD.glow(self, r.get_center() - Vector2(0, 30), r.size.x * 0.6, Color(1, 1, 1, 0.25))
+			var b: Texture2D = Game.busts[ch]
+			Game.draw_fit(self, b, Rect2(r.position.x + 4, r.position.y + 6, r.size.x - 8, 126), false)
 		else:
-			Game.text(self, Vector2(r.position.x, r.position.y + 90), "ZUFALL", 30, Color(1, 0.8, 0.2), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
+			Game.text(self, Vector2(r.position.x, r.position.y + 100), "?", 80, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 8)
+		draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, r.position.y + 128), Vector2(r.end.x, r.position.y + 118), r.end, Vector2(r.position.x, r.end.y)]), Color(0.02, 0.02, 0.08, 0.92))
+		draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, r.position.y + 128), Vector2(r.end.x, r.position.y + 118), Vector2(r.end.x, r.position.y + 122), Vector2(r.position.x, r.position.y + 132)]), col)
+		var nm := str(Game.characters[ch].short).to_upper() if ch < n else "ZUFALL"
+		Game.text(self, Vector2(r.position.x, r.position.y + 154), nm, 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
 		var who := ("P%d " % (i + 1)) + (Game.device_label(s.device) if not s.cpu else "CPU %d" % s.level)
-		Game.text(self, Vector2(r.position.x, r.position.y + 164), who, 16, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
+		Game.text(self, Vector2(r.position.x, r.position.y + 169), who, 15, col.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
+		Game.text(self, Vector2(r.position.x + 8, r.position.y + 26), "P%d" % (i + 1) if not s.cpu else "CPU", 24, Color(1, 1, 1, 0.9), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 		if s.ready and not s.cpu:
-			Game.text(self, Vector2(r.position.x, r.position.y + 60), "BEREIT", 30, Color(0.4, 1, 0.4), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+			var by := r.position.y + 70.0
+			draw_colored_polygon(PackedVector2Array([Vector2(r.position.x - 6, by + 8), Vector2(r.end.x + 6, by - 4), Vector2(r.end.x + 6, by + 30), Vector2(r.position.x - 6, by + 42)]), UI.INK)
+			draw_colored_polygon(PackedVector2Array([Vector2(r.position.x - 3, by + 10), Vector2(r.end.x + 3, by - 1), Vector2(r.end.x + 3, by + 27), Vector2(r.position.x - 3, by + 38)]), Color(0.25, 0.85, 0.35))
+			Game.text(self, Vector2(r.position.x, by + 29), "BEREIT!", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
 		if mode == "team":
 			Game.text(self, Vector2(r.position.x, r.position.y + 34), "TEAM %d" % (s.team + 1), 22, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
 	# Hinweise
@@ -405,6 +451,16 @@ func _draw() -> void:
 		Game.text(self, Vector2(0, 716 if not cards.is_empty() else 600), hint, 17 if not cards.is_empty() else 28, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 	if _can_start() and not (mode in ["arcade", "training"]):
 		var r := _start_rect()
-		var pulse := 0.85 + sin(t * 6.0) * 0.15
-		Game.rrect(self, r, Color(1, 0.55, 0.15, pulse), 14)
+		UI.bar(self, r, true, t, 10.0)
 		Game.text(self, Vector2(r.position.x, r.position.y + 37), "START!", 34, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
+		# Großes Band quer über den Bildschirm wie „Bereit zum Kampf“
+		var by := 464.0
+		var W := Game.W
+		var sl := clampf((t - start_t) * 4.0, 0.0, 1.0) if start_t >= 0.0 else 1.0
+		var x0 := -W + sl * W
+		draw_colored_polygon(PackedVector2Array([Vector2(x0, by + 4), Vector2(x0 + W, by - 14), Vector2(x0 + W, by + 46), Vector2(x0, by + 64)]), UI.INK)
+		draw_polygon(PackedVector2Array([Vector2(x0, by + 8), Vector2(x0 + W, by - 10), Vector2(x0 + W, by + 42), Vector2(x0, by + 60)]),
+			PackedColorArray([Color(0.95, 0.15, 0.2), Color(1, 0.5, 0.1), Color(0.8, 0.1, 0.15), Color(0.6, 0.05, 0.12)]))
+		var gx := fmod(t * 700.0, W + 400.0) - 200.0
+		draw_colored_polygon(PackedVector2Array([Vector2(x0 + gx, by - 6), Vector2(x0 + gx + 60, by - 8), Vector2(x0 + gx + 20, by + 56), Vector2(x0 + gx - 40, by + 58)]), Color(1, 1, 1, 0.25))
+		UI.logo(self, Vector2(x0, by + 42), "BEREIT ZUM KAMPF!  ·  START DRÜCKEN", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, W)

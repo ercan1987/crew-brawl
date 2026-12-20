@@ -186,15 +186,15 @@ func _pick_party(i: int) -> void:
 
 func _draw() -> void:
 	Game.blue_bg(self, t)
-	Game.text(self, Vector2(80, 110), "CREW BRAWL", 84, Color(1, 0.72, 0.15), HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+	UI.logo(self, Vector2(70, 112), "CREW BRAWL", 84, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
 	if in_party:
 		Game.text(self, Vector2(640, 110), "PARTY-MODI", 60, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 10)
 		for i in PARTY.size() + 1:
 			var r := Rect2(80, 170 + i * 80, 520, 66)
 			var on := i == psel
 			var x := r.position.x + (18.0 if on else 0.0)
-			Game.rrect(self, Rect2(x, r.position.y, r.size.x, r.size.y), Color(1, 0.55, 0.15, 0.97) if on else Color(0.04, 0.05, 0.2, 0.85), 16)
-			Game.text(self, Vector2(x + 26, r.position.y + 48), PARTY[i].name if i < PARTY.size() else "ZURÜCK", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+			UI.bar(self, Rect2(x, r.position.y, r.size.x, r.size.y), on, t)
+			Game.text(self, Vector2(x + 30, r.position.y + 48), PARTY[i].name if i < PARTY.size() else "ZURÜCK", 40, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
 		if psel < PARTY.size():
 			var info := Rect2(660, 170, 560, 320)
 			Game.rrect(self, info, Color(0.03, 0.03, 0.15, 0.75), 20)
@@ -207,18 +207,18 @@ func _draw() -> void:
 		var rows := _settings_rows()
 		for i in rows.size():
 			var r := Rect2(340, 128 + i * 41, 600, 37)
-			Game.rrect(self, r, Color(1, 0.6, 0.2, 0.95) if i == ssel else Color(0.05, 0.05, 0.2, 0.85), 12)
+			UI.bar(self, r, i == ssel, t, 10.0)
 			Game.text(self, Vector2(r.position.x + 24, r.position.y + 28), rows[i][0], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 			if rows[i][1] != "":
 				Game.text(self, Vector2(r.position.x, r.position.y + 28), "< " + rows[i][1] + " >", 24, Color(1, 0.9, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 24, 6)
-		Game.text(self, Vector2(0, Game.H - 24), "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück", 24, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+		UI.footer(self, "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück")
 		return
 	for i in MODES.size():
 		var r := Rect2(80, 150 + i * 58, 520, 50)
 		var on := i == sel
 		var x := r.position.x + (18.0 if on else 0.0)
-		Game.rrect(self, Rect2(x, r.position.y, r.size.x, r.size.y), Color(1, 0.55, 0.15, 0.97) if on else Color(0.04, 0.05, 0.2, 0.85), 16)
-		Game.text(self, Vector2(x + 26, r.position.y + 38), MODES[i].name, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		UI.bar(self, Rect2(x, r.position.y, r.size.x, r.size.y), on, t)
+		Game.text(self, Vector2(x + 30, r.position.y + 38), MODES[i].name, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
 	# Infobox rechts
 	var info := Rect2(660, 170, 560, 480)
 	Game.rrect(self, info, Color(0.03, 0.03, 0.15, 0.75), 20)
@@ -234,4 +234,4 @@ func _draw() -> void:
 	]
 	for i in lines.size():
 		Game.text(self, Vector2(info.position.x + 30, info.position.y + 210 + i * 40), lines[i], 24 if i > 0 else 30, Color(1, 0.85, 0.5) if i == 0 else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 50, 5)
-	Game.text(self, Vector2(0, Game.H - 20), "Hoch/Runter wählen · Enter/A bestätigen", 22, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+	UI.footer(self, "Hoch/Runter wählen · Enter/A bestätigen")

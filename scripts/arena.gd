@@ -163,6 +163,7 @@ func _ready() -> void:
 	cam.position = Vector2(aw * 0.5, 470)
 	add_child(cam)
 	cam.make_current()
+	add_child(load("res://scripts/vignette.gd").new())
 	hud = load("res://scripts/hud.gd").new()
 	hud.arena = self
 	add_child(hud)
@@ -459,6 +460,9 @@ func _process(delta: float) -> void:
 					_test_moves_done = true
 					_open_pause()
 					overlay = "moves"
+				if Game.main and "--results" in Game.main._args and not _test_moves_done and phase_t > 2.0:
+					_test_moves_done = true
+					_finish("SIEG!")
 				if party:
 					party.update(delta)
 				if hazards and net_role != "client":

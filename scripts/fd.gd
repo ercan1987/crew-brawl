@@ -16,6 +16,7 @@ const R_SBAR := Rect2(560, 0, 32, 128)       # Balken mit Zylinder-Schattierung 
 const R_GLOW := Rect2(640, 0, 128, 128)      # weicher Lichtschein (Gauß)
 const R_VGRAD := Rect2(784, 2, 32, 124)      # Verlauf: oben deckend -> unten durchsichtig
 const R_RING := Rect2(832, 0, 128, 128)      # weicher Ring (Schockwellen)
+const R_CONE := Rect2(962, 0, 124, 128)      # Lichtkegel: Spitze oben Mitte, weiche Ränder, nach unten schwächer
 
 static var tex: ImageTexture = null
 static var _ci_id := 0
@@ -29,7 +30,7 @@ static func _shade(t: float) -> float:
 
 
 static func _build() -> void:
-	var w := 960
+	var w := 1088
 	var h := 128
 	var data := PackedByteArray()
 	data.resize(w * h * 4)
@@ -58,9 +59,16 @@ static func _build() -> void:
 			elif x >= 776 and x < 824:
 				a = clampf(1.0 - (y - 2.0) / 123.0, 0.0, 1.0)
 				a = a * a * (3.0 - 2.0 * a)
-			elif x >= 832:
+			elif x >= 832 and x < 960:
 				var d4 := Vector2(x - 832 + 0.5 - 64.0, y + 0.5 - 64.0).length() / 62.0
 				a = clampf(exp(-pow((d4 - 0.82) / 0.09, 2.0)), 0.0, 1.0) if d4 < 1.0 else 0.0
+			elif x >= 962 and x < 1086:
+				var u := (x - 962 + 0.5) / 124.0 - 0.5
+				var vv := (y + 0.5) / 128.0
+				var hw := 0.03 + 0.47 * vv
+				var e := clampf((hw - absf(u)) / (hw * 0.7), 0.0, 1.0)
+				e = e * e * (3.0 - 2.0 * e)
+				a = e * (1.0 - 0.72 * vv) * clampf(vv * 12.0, 0.0, 1.0)
 			var vi := int(v * 255.0)
 			data[(y * w + x) * 4 + 0] = vi
 			data[(y * w + x) * 4 + 1] = vi
@@ -265,3 +273,41 @@ static func polys(ci: CanvasItem, shapes: Array) -> void:
 			idx.append(o + t)
 	if idx.size() > 0:
 		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
+
+## Additiver Kind-Knoten für Leuchteffekte (Bloom). draw_fn wird beim Zeichnen mit dem Knoten aufgerufen.
+static func add_layer(parent: Node, draw_fn: Callable) -> Node2D:
+	var n := Node2D.new()
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	n.material = m
+	n.draw.connect(func(): draw_fn.call(n))
+	parent.add_child(n)
+	return n
+
+
+## Weicher Lichtkegel von der Spitze a nach unten (Basis von bx0 bis bx1 auf Höhe by), Ränder laufen auf 0 aus
+static func cone(ci: CanvasItem, a: Vector2, bx0: float, bx1: float, by: float, col: Color) -> void:
+	if tex == null:
+		_build()
+	var mid := Vector2((bx0 + bx1) * 0.5, by)
+	var base := _b(ci)
+	ci.draw_set_transform_matrix(base * Transform2D(Vector2(bx1 - bx0, 0.0), mid - a, a))
+	ci.draw_texture_rect_region(tex, Rect2(-0.5, 0.0, 1.0, 1.0), R_CONE, col)
+	ci.draw_set_transform_matrix(base)
+
+
+## Liste von Leuchtquellen zeichnen: ["glow", p, r] / ["ell", p, Vector2] / ["ring", p, r] / ["cone", a, Vector3(x0, x1, y)], col
+static func glows(ci: CanvasItem, list: Array) -> void:
+	for e in list:
+		var col: Color = e[3]
+		match e[0]:
+			"glow":
+				glow(ci, e[1], e[2], col)
+			"ell":
+				glow_e(ci, e[1], e[2], col)
+			"ring":
+				ring(ci, e[1], e[2], col)
+			"cone":
+				var b: Vector3 = e[2]
+				cone(ci, e[1], b.x, b.y, b.z, col)

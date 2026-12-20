@@ -7,10 +7,17 @@ var layer := "far"
 var length := 6400.0
 var rng := RandomNumberGenerator.new()
 var t := 0.0
+var gl: Array = []
+var glo: Node2D
 
 
 func _ready() -> void:
+	glo = FD.add_layer(self, func(n): FD.glows(n, gl))
 	queue_redraw()
+
+
+func _g(k: String, p: Vector2, r, col: Color) -> void:
+	gl.append([k, p, r, col])
 
 
 func _process(delta: float) -> void:
@@ -26,7 +33,13 @@ func _grad(r: Rect2, top: Color, bottom: Color) -> void:
 
 func _draw() -> void:
 	rng.seed = hash(theme + layer) + 3
+	gl.clear()
 	call("_" + theme + "_" + layer)
+	if layer == "ground":
+		# Kontaktschatten an der Wand + Licht nach vorne
+		FD.fade(self, Rect2(-900, 426, length + 1800, 70), Color(0, 0, 0.05, 0.28))
+	if glo:
+		glo.queue_redraw()
 
 
 func _text(p: Vector2, s: String, size: int, col: Color, w := -1.0) -> void:
@@ -47,7 +60,9 @@ func _office_far() -> void:
 			for wx in range(int(x + 8), int(x + w - 8), 16):
 				FD.rect(self, Rect2(wx, wy, 7, 10), Color(0.85, 0.92, 1.0, 0.7))
 		x += w + rng.randf_range(4, 30)
-	FD.circle(self, Vector2(700, 60), 46, Color(1, 0.97, 0.75))
+	FD.fade(self, Rect2(-900, 250, 5000, 220), Color(0.9, 0.95, 1.0, 0.0))
+	_g("glow", Vector2(700, 60), 420.0, Color(1, 0.9, 0.6, 0.45))
+	FD.circle(self, Vector2(700, 60), 46, Color(1, 0.98, 0.85))
 
 
 func _office_anim() -> void:
@@ -136,8 +151,9 @@ func _backstage_anim() -> void:
 	for i in 5:
 		var x := -500.0 + i * 900.0
 		var sway := sin(t * 0.7 + i) * 220.0
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 10, -60), Vector2(x + 10, -60), Vector2(x + sway + 120, 440), Vector2(x + sway - 120, 440)]),
-			Color.from_hsv(fmod(i * 0.2 + t * 0.05, 1.0), 0.6, 1.0, 0.08))
+		var c := Color.from_hsv(fmod(i * 0.2 + t * 0.05, 1.0), 0.55, 1.0, 0.24)
+		_g("cone", Vector2(x, -60), Vector3(x + sway - 170, x + sway + 170, 460), c)
+		_g("ell", Vector2(x + sway, 430), Vector2(180, 36), Color(c, 0.3))
 
 
 func _backstage_mid() -> void:
@@ -165,6 +181,7 @@ func _backstage_mid() -> void:
 				FD.line(self, Vector2(x + 60, 430), Vector2(x + 100, 440), Color(0.1, 0.1, 0.12), 5)
 				FD.rect(self, Rect2(x + 30, 200, 60, 44), Color(0.1, 0.1, 0.12))
 				FD.circle(self, Vector2(x + 60, 222), 16, Color(1, 0.95, 0.7))
+				_g("glow", Vector2(x + 60, 222), 90.0, Color(1, 0.85, 0.55, 0.8))
 		x += rng.randf_range(300, 420)
 		i += 1
 
@@ -204,6 +221,7 @@ func _server_anim() -> void:
 		var x := fmod(i * 173.0, 4800.0) - 800.0
 		var y := fmod(t * (120.0 + i * 7.0) + i * 53.0, 480.0) - 40.0
 		FD.line(self, Vector2(x, y), Vector2(x, y + 30), Color(0.3, 1.0, 0.6, 0.35), 3)
+		_g("ell", Vector2(x, y + 15), Vector2(10, 34), Color(0.3, 1.0, 0.6, 0.5))
 
 
 func _server_mid() -> void:
@@ -216,7 +234,10 @@ func _server_mid() -> void:
 			var y := 184.0 + k * 24.0
 			FD.rect(self, Rect2(x + 12, y, 96, 16), Color(0.06, 0.07, 0.1))
 			for l in 3:
-				FD.circle(self, Vector2(x + 20 + l * 10, y + 8), 2.5, [Color(0.3, 1, 0.4), Color(1, 0.7, 0.2), Color(0.3, 0.7, 1)][rng.randi() % 3])
+				var lc: Color = [Color(0.3, 1, 0.4), Color(1, 0.7, 0.2), Color(0.3, 0.7, 1)][rng.randi() % 3]
+				FD.circle(self, Vector2(x + 20 + l * 10, y + 8), 2.5, lc)
+				if rng.randf() < 0.25:
+					_g("glow", Vector2(x + 20 + l * 10, y + 8), 12.0, Color(lc, 0.7))
 		x += 150.0
 	FD.rect(self, Rect2(-900, 140, 5300, 12), Color(0.35, 0.36, 0.42))
 
@@ -241,6 +262,7 @@ func _server_ground() -> void:
 	for k in 12:
 		FD.rect(self, Rect2(gx + 30, 130 + k * 24, 280, 14), Color(0.05, 0.06, 0.1))
 		FD.circle(self, Vector2(gx + 290, 137 + k * 24), 4, Color(1, 0.2, 0.2))
+		_g("glow", Vector2(gx + 290, 137 + k * 24), 20.0, Color(1, 0.2, 0.15, 0.7))
 	_text(Vector2(gx, 95), "HAUPTSERVER", 36, Color(0.4, 1, 0.6), 340)
 
 
@@ -249,8 +271,9 @@ func _server_ground() -> void:
 func _roof_far() -> void:
 	_grad(Rect2(-900, -300, 5000, 500), Color(0.22, 0.1, 0.35), Color(0.98, 0.5, 0.3))
 	_grad(Rect2(-900, 200, 5000, 300), Color(0.98, 0.5, 0.3), Color(0.6, 0.25, 0.35))
-	FD.circle(self, Vector2(1300, 260), 120, Color(1, 0.82, 0.45, 0.35))
-	FD.circle(self, Vector2(1300, 260), 86, Color(1, 0.88, 0.55))
+	_g("glow", Vector2(1300, 260), 620.0, Color(1, 0.55, 0.25, 0.5))
+	_g("glow", Vector2(1300, 260), 240.0, Color(1, 0.8, 0.45, 0.6))
+	FD.circle(self, Vector2(1300, 260), 86, Color(1, 0.92, 0.65))
 	var x := -900.0
 	while x < 4100.0:
 		var w := rng.randf_range(80, 170)
@@ -280,6 +303,7 @@ func _roof_mid() -> void:
 		if rng.randf() < 0.4:
 			FD.line(self, Vector2(x + w - 40, 440 - h), Vector2(x + w - 40, 440 - h - 120), Color(0.2, 0.1, 0.24), 4)
 			FD.circle(self, Vector2(x + w - 40, 440 - h - 122), 5, Color(1, 0.25, 0.2))
+			_g("glow", Vector2(x + w - 40, 440 - h - 122), 26.0, Color(1, 0.2, 0.15, 0.7))
 		x += w + rng.randf_range(20, 80)
 
 
