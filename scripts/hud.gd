@@ -537,6 +537,13 @@ func _draw_results() -> void:
 		Game.text(c, Vector2(x, 420), "#%d" % (i + 1), 40 if i == 0 else 30, Color(1, 0.8, 0.2) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6)
 		Game.text(c, Vector2(x, 452), str(f.data.get("short", "")).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 5)
 		Game.text(c, Vector2(x, 482), "K.O.s %d · Schaden %d" % [f.stats.kos, int(f.stats.dmg)], 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, w, 4)
+	# Siegerspruch
+	if n > 0 and is_instance_valid(rank[0]) and str(rank[0].data.get("quote", "")) != "":
+		var q := "„" + str(rank[0].data.quote) + "“"
+		var qa := clampf((t - 0.6) * 3.0, 0.0, 1.0)
+		if qa > 0.0:
+			UI.panel(c, Rect2(Game.W * 0.5 - 420, 512, 840, 40), Color(0.03, 0.03, 0.14, 0.8 * qa), 12)
+			Game.text(c, Vector2(0, 540), q, 24, Color(1, 0.92, 0.6, qa), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
 	var opts: Array = arena.result_options()
 	for i in opts.size():
 		var sel: bool = i == arena.pause_sel

@@ -40,6 +40,24 @@ func setup(name: String, center: float) -> void:
 			m.move_amp = 380.0
 			m.move_spd = 0.33
 			plats = [m]
+		"rhein":
+			# Kaimauer am Rhein, ein Ausflugsschiff treibt hin und her
+			half = 780.0
+			var boat := _p(140, 520, 290)
+			boat.move_amp = 260.0
+			boat.move_spd = 0.16
+			plats = [_p(-560, -220, 250), boat]
+		"karneval":
+			# Karnevalswagen fährt durch die Altstadt, zwei Tribünen
+			half = 820.0
+			var w := _p(-190, 190, 310)
+			w.move_amp = 430.0
+			w.move_spd = 0.14
+			plats = [_p(-720, -470, 210), _p(470, 720, 210), w]
+		"server":
+			# Serverraum: drei Gitterböden wie ein Schlachtfeld
+			half = 760.0
+			plats = [_p(-520, -170, 260), _p(170, 520, 260), _p(-160, 160, 520)]
 		_:
 			half = 760.0
 	blast.l = stage_l - 1550.0
@@ -82,7 +100,7 @@ func _process(delta: float) -> void:
 			moved = true
 	if moved:
 		plat_node.queue_redraw()
-	if stage == "studio":
+	if stage in ["studio", "server", "karneval"]:
 		glow_node.queue_redraw()
 
 
@@ -157,6 +175,12 @@ func _draw() -> void:
 			_draw_strasse()
 		"dach":
 			_draw_dach()
+		"rhein":
+			_draw_rhein()
+		"karneval":
+			_draw_karneval()
+		"server":
+			_draw_server()
 		_:
 			_draw_studio()
 
@@ -253,6 +277,41 @@ func _plat(p: Dictionary, col: Color, rim: Color, deco := "") -> void:
 				_gpoly(ci, [Vector2(x0 + i * 40.0, y + 20), Vector2(x0 + (i + 1) * 40.0, y + 20), Vector2(x0 + (i + 1) * 40.0 - 6, y + 48), Vector2(x0 + i * 40.0 + 6, y + 48)],
 					[c.lightened(0.1), c.lightened(0.1), c.darkened(0.3), c.darkened(0.3)])
 				FD.circle(ci, Vector2(x0 + i * 40.0 + 20, y + 49), 14.0, Color(c.darkened(0.3), 1.0))
+		"boat":
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 30, y + 18), Vector2(x1 + 50, y + 18), Vector2(x1 + 10, y + 70), Vector2(x0 + 10, y + 70)]), INK)
+			_gpoly(ci, [Vector2(x0 - 24, y + 22), Vector2(x1 + 42, y + 22), Vector2(x1 + 6, y + 66), Vector2(x0 + 14, y + 66)], [Color(0.95, 0.95, 1), Color(0.95, 0.95, 1), Color(0.6, 0.62, 0.7), Color(0.6, 0.62, 0.7)])
+			FD.rect(ci, Rect2(x0 - 10, y + 48, w + 40, 8), Color(0.15, 0.3, 0.65))
+			for k in int(w / 46.0):
+				FD.circle(ci, Vector2(x0 + 24 + k * 46.0, y + 36), 7.0, Color(0.3, 0.45, 0.7))
+			Game.text(ci, Vector2(x0, y + 46), "MS RHEINPERLE", 14, Color(0.15, 0.2, 0.4), HORIZONTAL_ALIGNMENT_CENTER, w, 0)
+		"pier":
+			for k in int(w / 70.0) + 1:
+				var px: float = minf(x0 + 20 + k * 70.0, x1 - 20)
+				FD.rect(ci, Rect2(px - 8, y + 20, 16, 180), INK)
+				FD.rect(ci, Rect2(px - 5, y + 20, 10, 180), Color(0.4, 0.28, 0.18))
+		"float":
+			# Karnevalswagen
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 10, y + 18), Vector2(x1 + 10, y + 18), Vector2(x1 - 10, y + 90), Vector2(x0 + 10, y + 90)]), INK)
+			for k in 6:
+				var c: Color = [Color(0.9, 0.2, 0.25), Color(1, 0.8, 0.2), Color(0.2, 0.6, 0.95)][k % 3]
+				ci.draw_colored_polygon(PackedVector2Array([Vector2(x0 - 4 + k * (w + 8) / 6.0, y + 22), Vector2(x0 - 4 + (k + 1) * (w + 8) / 6.0, y + 22), Vector2(x0 + 4 + (k + 1) * (w - 8) / 6.0, y + 86), Vector2(x0 + 4 + k * (w - 8) / 6.0, y + 86)]), c)
+			for side: float in [x0 + 30, x1 - 30]:
+				FD.circle(ci, Vector2(side, y + 96), 20.0, INK)
+				FD.sdisc(ci, Vector2(side, y + 96), 15.0, Color(0.3, 0.3, 0.35))
+			Game.text(ci, Vector2(x0, y + 62), "HELAU!", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6, INK)
+		"stand":
+			FD.rect(ci, Rect2(x0 + 10, y + 20, 10, 190), INK)
+			FD.rect(ci, Rect2(x1 - 20, y + 20, 10, 190), INK)
+			for k in 4:
+				FD.line(ci, Vector2(x0 + 15, y + 30 + k * 45), Vector2(x1 - 15, y + 52 + k * 45), Color(0.4, 0.35, 0.5), 4.0)
+		"grate":
+			FD.rect(ci, Rect2(x0 + 6, y + 20, w - 12, 14), INK)
+			var gx := x0 + 10.0
+			while gx < x1 - 10.0:
+				FD.line(ci, Vector2(gx, y + 22), Vector2(gx, y + 32), Color(0.45, 0.5, 0.58), 2.0)
+				gx += 12.0
+			FD.rect(ci, Rect2(x0 + 30, y + 34, 10, 120), INK)
+			FD.rect(ci, Rect2(x1 - 40, y + 34, 10, 120), INK)
 		"gondola":
 			FD.rect(ci, Rect2(x0 - 3, y + 16, w + 6, 40), INK)
 			_gpoly(ci, [Vector2(x0, y + 19), Vector2(x1, y + 19), Vector2(x1, y + 53), Vector2(x0, y + 53)], [Color(0.85, 0.86, 0.9), Color(0.85, 0.86, 0.9), Color(0.5, 0.5, 0.58), Color(0.5, 0.5, 0.58)])
@@ -313,13 +372,75 @@ func _draw_dach() -> void:
 				FD.line(self, Vector2(wx - 14, y + 92 + row * 58), Vector2(wx + 2, y + 70 + row * 58), Color(1, 1, 1, 0.25), 3.0)
 
 
+func _draw_rhein() -> void:
+	_body(Color(0.72, 0.68, 0.62), Color(0.5, 0.42, 0.38), Color(0.18, 0.14, 0.2), Color(0.85, 0.85, 0.9), Color(0.9, 0.86, 0.8))
+	var y := _y(0.0)
+	# Quader der Kaimauer
+	for row in 5:
+		var yy := y + 44.0 + row * 34.0
+		var off := 0.0 if row % 2 == 0 else 45.0
+		var bx := stage_l + 140.0 + row * 28.0 + off
+		while bx < stage_r - 140.0 - row * 28.0:
+			FD.line(self, Vector2(bx, yy), Vector2(bx, yy + 30), Color(0, 0, 0, 0.2), 2.0)
+			bx += 90.0
+		FD.line(self, Vector2(stage_l + 120.0 + row * 28.0, yy + 31), Vector2(stage_r - 120.0 - row * 28.0, yy + 31), Color(0, 0, 0, 0.22), 2.0)
+	# Poller und Rettungsring
+	for px: float in [stage_l + 60.0, stage_r - 60.0]:
+		FD.rect(self, Rect2(px - 14, y - 26, 28, 26), INK)
+		FD.rect(self, Rect2(px - 10, y - 22, 20, 22), Color(0.25, 0.25, 0.3))
+	FD.circle(self, Vector2(cx + 300, y + 110), 30.0, INK)
+	FD.circle(self, Vector2(cx + 300, y + 110), 25.0, Color(1, 0.45, 0.2))
+	FD.circle(self, Vector2(cx + 300, y + 110), 12.0, Color(0.45, 0.38, 0.35))
+
+
+func _draw_karneval() -> void:
+	_body(Color(0.52, 0.48, 0.5), Color(0.45, 0.2, 0.28), Color(0.14, 0.06, 0.12), Color(1, 0.85, 0.2), Color(0.85, 0.8, 0.85))
+	var y := _y(0.0)
+	# Kopfsteinpflaster
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	for k in 90:
+		var px := stage_l + 20.0 + r.randf() * (half * 2.0 - 40.0)
+		FD.ellipse(self, Vector2(px, y + 4 + r.randf() * 6.0), Vector2(14, 3), Color(0, 0, 0, 0.18))
+	# bunte Girlande an der Front
+	var cols := [Color(0.9, 0.2, 0.25), Color(1, 0.8, 0.2), Color(0.2, 0.6, 0.95), Color(0.3, 0.8, 0.4)]
+	var gx := stage_l + 110.0
+	var i := 0
+	while gx < stage_r - 110.0:
+		draw_colored_polygon(PackedVector2Array([Vector2(gx, y + 40), Vector2(gx + 34, y + 40), Vector2(gx + 17, y + 76)]), cols[i % cols.size()])
+		gx += 40.0
+		i += 1
+	Game.text(self, Vector2(stage_l, y + 150), "ALAAF? HELAU!", 52, Color(1, 0.85, 0.3, 0.75), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, 10, INK)
+
+
+func _draw_server() -> void:
+	_body(Color(0.36, 0.4, 0.46), Color(0.16, 0.2, 0.26), Color(0.03, 0.05, 0.08), Color(0.4, 0.85, 1.0), Color(0.6, 0.9, 1.0))
+	var y := _y(0.0)
+	# Bodenplatten mit Lüftungsgittern
+	var x := stage_l + 20.0
+	while x < stage_r - 60.0:
+		FD.line(self, Vector2(x, y + 1), Vector2(x, y + 11), Color(0, 0, 0, 0.3), 2.0)
+		x += 120.0
+	for k in 4:
+		var vx := stage_l + 250.0 + k * (half * 2.0 - 500.0) / 3.0
+		FD.rect(self, Rect2(vx - 40, y + 2, 80, 8), Color(0.1, 0.12, 0.16))
+	# Rack-Front im Bühnenkörper
+	for k in 5:
+		var rx := stage_l + 230.0 + k * (half * 2.0 - 460.0) / 5.0
+		FD.rect(self, Rect2(rx, y + 40, 150, 120), INK)
+		FD.rect(self, Rect2(rx + 4, y + 44, 142, 112), Color(0.1, 0.12, 0.16))
+		for row in 5:
+			FD.rect(self, Rect2(rx + 10, y + 52 + row * 21, 130, 14), Color(0.05, 0.06, 0.08))
+
+
 ## Leuchtende Akzente (additiv): Kantenlicht, LED-Leiste, Fensterschein
 func _draw_glow() -> void:
 	var g := glow_node
 	if Game.gfx_level == 0:
 		return
 	var y := _y(0.0)
-	var rimc: Color = {"studio": Color(1, 0.6, 0.15), "strasse": Color(0.5, 0.6, 1.0), "dach": Color(1, 0.55, 0.25)}.get(stage, Color(1, 0.6, 0.2))
+	var rimc: Color = {"studio": Color(1, 0.6, 0.15), "strasse": Color(0.5, 0.6, 1.0), "dach": Color(1, 0.55, 0.25),
+		"rhein": Color(1, 0.65, 0.4), "karneval": Color(1, 0.5, 0.7), "server": Color(0.3, 0.8, 1.0)}.get(stage, Color(1, 0.6, 0.2))
 	FD.glow_e(g, Vector2(cx, y), Vector2(half + 60.0, 26.0), Color(rimc, 0.28))
 	match stage:
 		"studio":
@@ -339,6 +460,24 @@ func _draw_glow() -> void:
 						FD.glow(g, Vector2(wx, y + 82 + row * 58), 50.0, Color(1, 0.6, 0.25, 0.35))
 		"strasse":
 			FD.glow_e(g, Vector2(cx, y + 2), Vector2(half * 0.7, 10.0), Color(0.6, 0.7, 1.0, 0.18))
+		"server":
+			for k in 5:
+				var rx := stage_l + 230.0 + k * (half * 2.0 - 460.0) / 5.0
+				for row in 5:
+					var on := fmod(t * (1.2 + k * 0.3) + row * 0.7 + k, 1.0) < 0.6
+					if on:
+						FD.rect(g, Rect2(rx + 120, y + 56 + row * 21, 6, 6), Color(0.3, 1, 0.5))
+						FD.glow(g, Vector2(rx + 123, y + 59 + row * 21), 12.0, Color(0.3, 1, 0.5, 0.5))
+			FD.rect(g, Rect2(stage_l - 18, y + 12, half * 2.0 + 36, 3), Color(0.3, 0.8, 1.0, 0.9))
+		"karneval":
+			var cols := [Color(0.9, 0.2, 0.25), Color(1, 0.8, 0.2), Color(0.2, 0.6, 0.95), Color(0.3, 0.8, 0.4)]
+			for k in 14:
+				var lx := stage_l + 60.0 + k * (half * 2.0 - 120.0) / 13.0
+				var c: Color = cols[(k + int(t * 3.0)) % cols.size()]
+				FD.glow(g, Vector2(lx, y + 30), 22.0, Color(c, 0.6))
+				FD.circle(g, Vector2(lx, y + 30), 5.0, c)
+		"rhein":
+			FD.glow_e(g, Vector2(cx, y + thick + 40), Vector2(half, 40.0), Color(1, 0.6, 0.35, 0.18))
 
 
 func _draw_plats() -> void:
@@ -348,5 +487,17 @@ func _draw_plats() -> void:
 				_plat(p, Color(0.25, 0.22, 0.28), Color(0.5, 0.48, 0.55), "awning")
 			"dach":
 				_plat(p, Color(0.55, 0.55, 0.6), Color(0.85, 0.85, 0.9), "gondola")
+			"rhein":
+				if p.move_amp > 0.0:
+					_plat(p, Color(0.92, 0.92, 0.96), Color(1, 1, 1), "boat")
+				else:
+					_plat(p, Color(0.55, 0.38, 0.25), Color(0.8, 0.6, 0.4), "pier")
+			"karneval":
+				if p.move_amp > 0.0:
+					_plat(p, Color(0.9, 0.2, 0.3), Color(1, 0.85, 0.3), "float")
+				else:
+					_plat(p, Color(0.35, 0.3, 0.5), Color(0.9, 0.9, 1.0), "stand")
+			"server":
+				_plat(p, Color(0.3, 0.34, 0.4), Color(0.4, 0.85, 1.0), "grate")
 			_:
 				_plat(p, Color(0.3, 0.3, 0.4), Color(1, 0.7, 0.2), "truss")

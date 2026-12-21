@@ -22,8 +22,9 @@ const MODE_NAMES := {"brawl": "Brawl", "team": "Team-Brawl", "koth": "King of th
 	"coins": "Münzjagd", "boss": "Chef-Kampf", "arcade": "Arcade", "street": "Straßen-Modus", "training": "Training", "adventure": "Abenteuer"}
 
 ## Kampf-Arenen (Smash-Modi). Neue Arenen hier eintragen.
-const STAGES := ["studio", "strasse", "dach"]
-const STAGE_NAMES := {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)"}
+const STAGES := ["studio", "strasse", "dach", "rhein", "karneval", "server"]
+const STAGE_NAMES := {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)",
+	"rhein": "Rheinufer", "karneval": "Altstadt (Karneval)", "server": "Serverraum"}
 
 ## Einstellungen (im Menü änderbar, werden gespeichert)
 var settings := {
@@ -73,6 +74,35 @@ func save_settings() -> void:
 	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
+
+
+# ------------------------------------------------------------------ Rekorde (lokal gespeichert)
+
+var stats := {"matches": 0, "chars": {}}
+
+
+func load_stats() -> void:
+	var f := FileAccess.open("user://stats.json", FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary and d.get("chars") is Dictionary:
+		stats = d
+
+
+func save_stats() -> void:
+	var f := FileAccess.open("user://stats.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(stats))
+
+
+## Ein Kampf eines menschlichen Spielers: gespielt, gewonnen?, KOs
+func record_fight(cid: String, won: bool, kos: int) -> void:
+	var c: Dictionary = stats.chars.get(cid, {"p": 0, "w": 0, "ko": 0})
+	c.p = int(c.p) + 1
+	c.w = int(c.w) + (1 if won else 0)
+	c.ko = int(c.ko) + kos
+	stats.chars[cid] = c
 
 
 func load_settings() -> void:
@@ -151,6 +181,7 @@ func _ready() -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
 	load_settings()
+	load_stats()
 	apply_gfx()
 	_load_characters()
 	for n in SFX_NAMES:

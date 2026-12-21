@@ -105,6 +105,12 @@ func _draw() -> void:
 			_strasse()
 		"dach":
 			_dach()
+		"rhein":
+			_rhein()
+		"karneval":
+			_karneval()
+		"server":
+			_server()
 	if glo:
 		glo.visible = Game.gfx_level >= 2 or (Game.gfx_level == 1 and layer != "lights")
 		glo.queue_redraw()
@@ -414,3 +420,199 @@ func _dach() -> void:
 			for i in 3:
 				var x := aw * 0.55 + (i - 1) * 300.0 + sin(t * 0.3 + i) * 40.0
 				_g("cone", Vector2(aw * 0.55, 120), Vector3(x - 300, x + 300, y1 + 100), Color(1, 0.75, 0.45, 0.07))
+
+
+# ------------------------------------------------------------------ Rheinufer (Abendstimmung, Rheinturm, Brücke, Wasser)
+
+func _rhein() -> void:
+	match layer:
+		"far":
+			_grad(Rect2(-1600, -900, aw + 3200, 900), Color(0.12, 0.1, 0.32), Color(0.95, 0.45, 0.35))
+			_grad(Rect2(-1600, 0, aw + 3200, 440), Color(0.95, 0.45, 0.35), Color(1, 0.72, 0.45))
+			_g("glow", Vector2(aw * 0.3, 360), 620.0, Color(1, 0.5, 0.25, 0.55))
+			FD.circle(self, Vector2(aw * 0.3, 380), 90, Color(1, 0.8, 0.5))
+			# Skyline mit Rheinturm
+			var x := -1600.0
+			while x < aw + 1600.0:
+				var w := rng.randf_range(70, 150)
+				var h := rng.randf_range(60, 190)
+				FD.rect(self, Rect2(x, 440 - h, w, h + 10), Color(0.24, 0.14, 0.3))
+				x += w + rng.randf_range(5, 40)
+			var tx := aw * 0.62
+			FD.rect(self, Rect2(tx - 14, 0, 28, 440), Color(0.2, 0.12, 0.26))
+			FD.ellipse(self, Vector2(tx, 70), Vector2(46, 26), Color(0.2, 0.12, 0.26))
+			FD.rect(self, Rect2(tx - 4, -150, 8, 150), Color(0.2, 0.12, 0.26))
+			for k in 6:
+				FD.circle(self, Vector2(tx, 120 + k * 50), 4, Color(1, 0.85, 0.5, 0.9))
+				_g("glow", Vector2(tx, 120 + k * 50), 18.0, Color(1, 0.7, 0.3, 0.6))
+			# Brücke (Schrägseil)
+			var bx := aw * 0.95
+			FD.rect(self, Rect2(-1600, 372, aw + 3200, 12), Color(0.18, 0.1, 0.24))
+			for side: int in [-1, 1]:
+				var px: float = bx + side * 600.0
+				FD.rect(self, Rect2(px - 8, 180, 16, 200), Color(0.18, 0.1, 0.24))
+				for k in 6:
+					FD.line(self, Vector2(px, 190), Vector2(px + (k - 2.5) * 90.0, 375), Color(0.25, 0.15, 0.3), 2.0)
+			# Wasser mit Spiegelung
+			_grad(Rect2(-1600, 440, aw + 3200, 900), Color(0.55, 0.32, 0.45), Color(0.12, 0.1, 0.3))
+			for k in 14:
+				var yy := 450.0 + k * 22.0
+				FD.rect(self, Rect2(aw * 0.3 - 120 + k * 4, yy, 240 - k * 8, 4), Color(1, 0.8, 0.5, 0.35 - k * 0.02))
+			FD.fade(self, Rect2(-1600, 300, aw + 3200, 160), Color(1, 0.7, 0.55, 0.0))
+		"mid":
+			# Rheinpromenade: Bäume und Laternen
+			var x := -1200.0
+			while x < aw + 1200.0:
+				var tr := rng.randf_range(60, 95)
+				FD.rect(self, Rect2(x - 6, 380, 12, 90), Color(0.12, 0.08, 0.14))
+				FD.circle(self, Vector2(x, 360), tr, Color(0.16, 0.12, 0.2))
+				FD.circle(self, Vector2(x - tr * 0.4, 330), tr * 0.7, Color(0.2, 0.14, 0.24))
+				x += rng.randf_range(260, 380)
+			for i in 9:
+				var lx := -800.0 + i * 420.0
+				FD.rect(self, Rect2(lx - 3, 300, 6, 170), Color(0.1, 0.07, 0.12))
+				FD.circle(self, Vector2(lx, 300), 9, Color(1, 0.9, 0.6))
+				_g("glow", Vector2(lx, 300), 60.0, Color(1, 0.8, 0.45, 0.6))
+			FD.rect(self, Rect2(-1200, 466, aw + 2400, 12), Color(0.35, 0.3, 0.38))
+		"anim":
+			# Ausflugsschiff und Möwen
+			var sx := fmod(t * 40.0, aw + 2600.0) - 1300.0
+			var sy := 470.0
+			FD.rect(self, Rect2(sx - 150, sy - 18, 300, 26), Color(0.92, 0.92, 0.96))
+			FD.rect(self, Rect2(sx - 150, sy + 4, 300, 10), Color(0.2, 0.3, 0.6))
+			FD.rect(self, Rect2(sx - 90, sy - 46, 160, 30), Color(0.85, 0.87, 0.92))
+			for k in 6:
+				FD.rect(self, Rect2(sx - 80 + k * 25, sy - 40, 14, 12), Color(1, 0.85, 0.5))
+			_g("ell", Vector2(sx, sy - 30), Vector2(170, 40), Color(1, 0.8, 0.4, 0.25))
+			for i in 7:
+				var mx := fmod(i * 330.0 + t * 55.0, aw + 2000.0) - 1000.0
+				var my := 60.0 + sin(t * 0.8 + i) * 30.0 + (i % 3) * 30.0
+				var w := sin(t * 9.0 + i) * 8.0
+				FD.line(self, Vector2(mx - 11, my - w), Vector2(mx, my), Color(1, 1, 1, 0.8), 2.5)
+				FD.line(self, Vector2(mx, my), Vector2(mx + 11, my - w), Color(1, 1, 1, 0.8), 2.5)
+			# Glitzern auf dem Wasser
+			for i in 24:
+				var gx := fmod(i * 173.0, aw + 2400.0) - 1200.0
+				var a := 0.5 + 0.5 * sin(t * 3.0 + i * 1.7)
+				FD.rect(self, Rect2(gx, 500.0 + (i % 5) * 26.0, 18, 3), Color(1, 0.85, 0.6, 0.4 * a))
+		"lights":
+			_g("cone", Vector2(aw * 0.3, 380), Vector3(aw * 0.3 - 500, aw * 0.3 + 500, y1 + 60), Color(1, 0.6, 0.35, 0.08))
+
+
+# ------------------------------------------------------------------ Altstadt an Karneval
+
+func _karneval() -> void:
+	var cols := [Color(0.85, 0.2, 0.25), Color(0.95, 0.75, 0.2), Color(0.2, 0.6, 0.95), Color(0.3, 0.8, 0.4), Color(0.9, 0.4, 0.8)]
+	match layer:
+		"far":
+			_grad(Rect2(-1600, -900, aw + 3200, 1000), Color(0.05, 0.06, 0.2), Color(0.25, 0.15, 0.4))
+			_grad(Rect2(-1600, 100, aw + 3200, 1200), Color(0.25, 0.15, 0.4), Color(0.08, 0.05, 0.15))
+			# Altstadthäuser mit Giebeln
+			var x := -1600.0
+			while x < aw + 1600.0:
+				var w := rng.randf_range(120, 190)
+				var h := rng.randf_range(220, 340)
+				var c: Color = [Color(0.55, 0.35, 0.3), Color(0.45, 0.4, 0.35), Color(0.6, 0.5, 0.4), Color(0.4, 0.3, 0.32)][rng.randi() % 4].darkened(0.45)
+				FD.rect(self, Rect2(x, 460 - h, w, h + 600), c)
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 4, 460 - h), Vector2(x + w * 0.5, 460 - h - 70), Vector2(x + w + 4, 460 - h)]), c.darkened(0.2))
+				for wy in range(int(460 - h + 30), 440, 60):
+					for wx in range(int(x + 18), int(x + w - 30), 42):
+						var lit := rng.randf() < 0.55
+						FD.rect(self, Rect2(wx, wy, 22, 30), Color(1, 0.78, 0.45, 0.85) if lit else Color(0.1, 0.08, 0.15))
+						if lit and rng.randf() < 0.25:
+							_g("glow", Vector2(wx + 11, wy + 15), 26.0, Color(1, 0.7, 0.35, 0.4))
+				x += w + rng.randf_range(0, 12)
+			# Wimpelketten
+			for k in 4:
+				var y := 120.0 + k * 70.0
+				var px := -1600.0
+				while px < aw + 1600.0:
+					var c2: Color = cols[int(px / 40.0 + k + 4000) % cols.size()]
+					draw_colored_polygon(PackedVector2Array([Vector2(px, y + sin(px * 0.004) * 20), Vector2(px + 28, y + sin((px + 28) * 0.004) * 20), Vector2(px + 14, y + 26 + sin(px * 0.004) * 20)]), c2.darkened(0.2))
+					px += 40.0
+		"mid":
+			# Zuschauer mit Pappnasen und Hüten am Straßenrand
+			var x := -1200.0
+			while x < aw + 1200.0:
+				var c: Color = cols[rng.randi() % cols.size()].darkened(0.35)
+				var h := rng.randf_range(0, 20)
+				FD.rect(self, Rect2(x - 16, 400 - h, 32, 80), c)
+				FD.circle(self, Vector2(x, 388 - h), 15, Color(0.85, 0.65, 0.55).darkened(0.3))
+				FD.circle(self, Vector2(x, 390 - h), 4, Color(0.9, 0.15, 0.15))
+				if rng.randf() < 0.5:
+					draw_colored_polygon(PackedVector2Array([Vector2(x - 14, 378 - h), Vector2(x + 14, 378 - h), Vector2(x, 340 - h)]), cols[rng.randi() % cols.size()].darkened(0.2))
+				x += rng.randf_range(30, 46)
+			FD.rect(self, Rect2(-1200, 470, aw + 2400, 14), Color(0.3, 0.25, 0.3))
+		"anim":
+			# Konfetti und Kamelle
+			for i in 70:
+				var cx := fmod(i * 97.0 + sin(t * 0.7 + i) * 40.0, aw + 2400.0) - 1200.0
+				var cy := fmod(i * 61.0 + t * (60.0 + (i % 5) * 18.0), 900.0) - 300.0
+				var c: Color = cols[i % cols.size()]
+				FD.xf3(self, Vector2(cx, cy), t * (2.0 + i % 3))
+				FD.rect(self, Rect2(-5, -3, 10, 6), c)
+				FD.xf3(self, Vector2.ZERO)
+			# Scheinwerfer der Wagen
+			for i in 3:
+				var lx := aw * 0.5 + (i - 1) * 700.0
+				_g("glow", Vector2(lx, 200), 90.0, Color(cols[i], 0.4))
+		"lights":
+			for i in 4:
+				var x := aw * 0.5 + (i - 1.5) * 420.0
+				var sway := sin(t * 0.9 + i * 1.3) * 200.0
+				var c: Color = cols[(i + int(t * 0.5)) % cols.size()]
+				_g("cone", Vector2(x, -300), Vector3(x + sway - 170, x + sway + 170, y1 + 40), Color(c, 0.22))
+
+
+# ------------------------------------------------------------------ Serverraum
+
+func _server() -> void:
+	match layer:
+		"far":
+			_grad(Rect2(-1600, -900, aw + 3200, 2200), Color(0.02, 0.04, 0.08), Color(0.03, 0.08, 0.12))
+			# Rack-Reihen hinten
+			var x := -1600.0
+			while x < aw + 1600.0:
+				FD.rect(self, Rect2(x, 40, 120, 440), Color(0.06, 0.08, 0.11))
+				FD.rect(self, Rect2(x + 4, 44, 112, 432), Color(0.09, 0.11, 0.15))
+				for k in 18:
+					var yy := 56.0 + k * 23.0
+					FD.rect(self, Rect2(x + 10, yy, 100, 16), Color(0.05, 0.06, 0.08))
+					if rng.randf() < 0.6:
+						var lc := Color(0.2, 1, 0.5) if rng.randf() < 0.7 else Color(0.3, 0.6, 1)
+						FD.rect(self, Rect2(x + 16, yy + 6, 4, 4), lc)
+				x += 150.0
+			FD.fade(self, Rect2(-1600, 300, aw + 3200, 200), Color(0.1, 0.4, 0.6, 0.0))
+			_g("ell", Vector2(aw * 0.5, 300), Vector2(2200, 300), Color(0.1, 0.5, 0.8, 0.25))
+		"mid":
+			# vordere Racks mit Kabeln, Kaltgang-Boden
+			var x := -1200.0
+			while x < aw + 1200.0:
+				FD.rect(self, Rect2(x, 180, 150, 300), Color(0.04, 0.05, 0.07))
+				FD.rect(self, Rect2(x + 5, 185, 140, 290), Color(0.12, 0.14, 0.18))
+				for k in 11:
+					FD.rect(self, Rect2(x + 12, 196 + k * 25, 126, 18), Color(0.07, 0.08, 0.1))
+				FD.line(self, Vector2(x + 150, 200), Vector2(x + 190, 480), Color(0.9, 0.3, 0.2, 0.8), 4.0)
+				FD.line(self, Vector2(x + 152, 220), Vector2(x + 200, 480), Color(0.2, 0.6, 1.0, 0.8), 4.0)
+				x += 230.0
+			FD.rect(self, Rect2(-1200, 475, aw + 2400, 10), Color(0.25, 0.3, 0.35))
+		"anim":
+			# blinkende LEDs und Datenpakete auf den Kabeltrassen
+			for i in 90:
+				var lx := -1200.0 + (i % 18) * 230.0 + 20.0 + (i / 18) * 22.0
+				var ly := 200.0 + (i * 37 % 11) * 25.0
+				var on := fmod(t * (1.5 + (i % 7) * 0.4) + i * 0.37, 1.0) < 0.5
+				if on:
+					var c := Color(0.2, 1, 0.5) if i % 4 != 0 else Color(1, 0.6, 0.15)
+					FD.rect(self, Rect2(lx, ly + 7, 5, 5), c)
+					if i % 3 == 0:
+						_g("glow", Vector2(lx + 2, ly + 9), 14.0, Color(c, 0.6))
+			for i in 8:
+				var px := fmod(i * 410.0 + t * 380.0, aw + 2400.0) - 1200.0
+				FD.rect(self, Rect2(px, 20, 30, 6), Color(0.3, 0.8, 1, 0.9))
+				_g("glow", Vector2(px + 15, 23), 30.0, Color(0.3, 0.8, 1, 0.5))
+			FD.rect(self, Rect2(-1600, 16, aw + 3200, 3), Color(0.2, 0.3, 0.4))
+		"lights":
+			for i in 5:
+				var x := aw * 0.5 + (i - 2) * 380.0
+				_g("cone", Vector2(x, -260), Vector3(x - 130, x + 130, y1 + 20), Color(0.5, 0.85, 1.0, 0.1 + 0.02 * sin(t * 2.0 + i)))

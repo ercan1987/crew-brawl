@@ -21,9 +21,9 @@
    "skin": "#ce9e7c",
    "hair": "#977059",
    "sleeves": "long",
-   "power": 1.14,
+   "power": 1.059,
    "speed": 0.84,
-   "weight": 1.25,
+   "weight": 1.188,
    "accent": "#ff4b2b",
    "specials": {
     "n": {
@@ -45,6 +45,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Vorstandsbeschluss"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Firmenaufstieg",
+     "dmg": 9
     }
    },
    "super": {
@@ -68,7 +73,8 @@
     "prop": "",
     "stance": "boss",
     "victory": "crossarms"
-   }
+   },
+   "quote": "Seit 1994 im Geschäft – und immer noch der Chef im Ring."
   },
   {
    "id": "UR",
@@ -90,9 +96,9 @@
    "skin": "#be8f72",
    "hair": "#e0c5ac",
    "sleeves": "long",
-   "power": 1.2,
+   "power": 1.098,
    "speed": 0.84,
-   "weight": 1.25,
+   "weight": 1.188,
    "accent": "#2fb8ff",
    "specials": {
     "n": {
@@ -119,6 +125,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Ankerwurf"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Kurs nach oben",
+     "dmg": 9
     }
    },
    "super": {
@@ -143,7 +154,8 @@
     "prop": "coffee",
     "stance": "boss",
     "victory": "wave"
-   }
+   },
+   "quote": "Volle Kraft voraus! Der Kapitän bleibt an Deck."
   },
   {
    "id": "MI",
@@ -165,9 +177,9 @@
    "skin": "#ad8576",
    "hair": "#afa283",
    "sleeves": "long",
-   "power": 1.01,
+   "power": 1.029,
    "speed": 1.06,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#ffd23f",
    "specials": {
     "n": {
@@ -193,6 +205,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Prüfungsangst"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Mützen-Propeller",
+     "dmg": 9
     }
    },
    "super": {
@@ -217,7 +234,8 @@
     "prop": "",
     "stance": "casual",
     "victory": "dance"
-   }
+   },
+   "quote": "Erst Vorlesung, dann Sieg. Läuft."
   },
   {
    "id": "SD",
@@ -239,7 +257,7 @@
    "skin": "#b58669",
    "hair": "#5c4f3b",
    "sleeves": "long",
-   "power": 1.02,
+   "power": 1.034,
    "speed": 0.89,
    "weight": 1.0,
    "accent": "#55e07a",
@@ -267,6 +285,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Aktenlawine"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Ordner-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -290,7 +313,8 @@
     "prop": "clipboard",
     "stance": "karate",
     "victory": "bow"
-   }
+   },
+   "quote": "Abgelegt. Abgeheftet. Abgefertigt."
   },
   {
    "id": "RE",
@@ -312,9 +336,9 @@
    "skin": "#b58e81",
    "hair": "#554539",
    "sleeves": "long",
-   "power": 0.98,
+   "power": 0.96,
    "speed": 1.06,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#ff4fd8",
    "specials": {
     "n": {
@@ -337,6 +361,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Drohnenflug"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Ebenen-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -360,7 +389,8 @@
     "prop": "tablet",
     "stance": "dancer",
     "victory": "dance"
-   }
+   },
+   "quote": "Pixelgenau. Wie immer."
   },
   {
    "id": "PH",
@@ -382,9 +412,9 @@
    "skin": "#c5957d",
    "hair": "#31261d",
    "sleeves": "short",
-   "power": 0.89,
+   "power": 0.956,
    "speed": 0.99,
-   "weight": 0.95,
+   "weight": 0.962,
    "accent": "#a06bff",
    "specials": {
     "n": {
@@ -410,6 +440,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Stack Overflow"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Stack-Push",
+     "dmg": 9
     }
    },
    "super": {
@@ -433,7 +468,8 @@
     "prop": "coffee",
     "stance": "nerd",
     "victory": "point"
-   }
+   },
+   "quote": "Bug gefunden. Bug gefixt. Gegner auch."
   },
   {
    "id": "MT",
@@ -455,7 +491,7 @@
    "skin": "#c2977e",
    "hair": "#534032",
    "sleeves": "short",
-   "power": 1.0,
+   "power": 1.011,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff9f1c",
@@ -480,6 +516,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Drohnenflug"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Schnauzer-Schwung",
+     "dmg": 9
     }
    },
    "super": {
@@ -503,7 +544,8 @@
     "prop": "",
     "stance": "brawler",
     "victory": "flex"
-   }
+   },
+   "quote": "Der Bart sitzt. Der Sieg auch."
   },
   {
    "id": "MS",
@@ -525,9 +567,9 @@
    "skin": "#ae8c71",
    "hair": "#45362a",
    "sleeves": "long",
-   "power": 1.01,
+   "power": 1.035,
    "speed": 1.04,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#2ee6d6",
    "specials": {
     "n": {
@@ -553,6 +595,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Budgetsturz"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Eisberg-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -576,7 +623,8 @@
     "prop": "",
     "stance": "karate",
     "victory": "peace"
-   }
+   },
+   "quote": "Eiskalt kalkuliert."
   },
   {
    "id": "JK",
@@ -598,7 +646,7 @@
    "skin": "#a37962",
    "hair": "#362a21",
    "sleeves": "long",
-   "power": 0.97,
+   "power": 0.955,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff3b5c",
@@ -626,6 +674,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Kranfahrt"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Kapuzen-Rakete",
+     "dmg": 9
     }
    },
    "super": {
@@ -649,7 +702,8 @@
     "prop": "",
     "stance": "boxer",
     "victory": "fistpump"
-   }
+   },
+   "quote": "Hoodie hoch, Gegner runter."
   },
   {
    "id": "MR",
@@ -671,9 +725,9 @@
    "skin": "#b78c76",
    "hair": "#4c3d30",
    "sleeves": "long",
-   "power": 1.08,
+   "power": 1.06,
    "speed": 0.99,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#3aa0ff",
    "specials": {
     "n": {
@@ -700,6 +754,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Go-Live"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Meilenstein",
+     "dmg": 9
     }
    },
    "super": {
@@ -723,7 +782,8 @@
     "prop": "clipboard",
     "stance": "boxer",
     "victory": "point"
-   }
+   },
+   "quote": "Pünktlich geliefert – wie im Zeitplan."
   },
   {
    "id": "NW",
@@ -745,9 +805,9 @@
    "skin": "#d1ad92",
    "hair": "#5c483b",
    "sleeves": "long",
-   "power": 0.89,
+   "power": 0.944,
    "speed": 1.04,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#ffb627",
    "specials": {
     "n": {
@@ -773,6 +833,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Kursrutsch"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Budget-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -796,7 +861,8 @@
     "prop": "tablet",
     "stance": "boss",
     "victory": "crossarms"
-   }
+   },
+   "quote": "Unterm Strich: ein klarer Gewinn."
   },
   {
    "id": "AS",
@@ -818,7 +884,7 @@
    "skin": "#b98c6f",
    "hair": "#37291f",
    "sleeves": "long",
-   "power": 1.0,
+   "power": 1.03,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#8bd450",
@@ -843,6 +909,11 @@
      "dmg": 12,
      "type": "dive",
      "name": "Schwenk"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Scharfstellen",
+     "dmg": 9
     }
    },
    "super": {
@@ -866,7 +937,8 @@
     "prop": "",
     "stance": "casual",
     "victory": "thumbs"
-   }
+   },
+   "quote": "Alles im Fokus."
   },
   {
    "id": "CH",
@@ -888,9 +960,9 @@
    "skin": "#cca388",
    "hair": "#e9d3bf",
    "sleeves": "short",
-   "power": 1.01,
+   "power": 0.997,
    "speed": 1.06,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#e84cff",
    "specials": {
     "n": {
@@ -917,6 +989,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Mensa-Sturm"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Glanz-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -940,7 +1017,8 @@
     "prop": "",
     "stance": "karate",
     "victory": "flex"
-   }
+   },
+   "quote": "Kahl, schnell, unaufhaltsam."
   },
   {
    "id": "NB",
@@ -962,9 +1040,9 @@
    "skin": "#c0937e",
    "hair": "#a9805c",
    "sleeves": "short",
-   "power": 1.02,
+   "power": 1.04,
    "speed": 0.94,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#c070ff",
    "specials": {
     "n": {
@@ -988,6 +1066,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Rack-Sturz"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Kappen-Kick",
+     "dmg": 9
     }
    },
    "super": {
@@ -1011,7 +1094,8 @@
     "prop": "",
     "stance": "brawler",
     "victory": "flex"
-   }
+   },
+   "quote": "Netzwerk stabil, Gegner nicht."
   },
   {
    "id": "LJ",
@@ -1033,9 +1117,9 @@
    "skin": "#ccad9a",
    "hair": "#8d5631",
    "sleeves": "long",
-   "power": 0.98,
+   "power": 0.985,
    "speed": 1.04,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#ff6a00",
    "specials": {
     "n": {
@@ -1057,6 +1141,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Steilflug"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Feuersäule",
+     "dmg": 9
     }
    },
    "super": {
@@ -1080,7 +1169,8 @@
     "prop": "",
     "stance": "dancer",
     "victory": "peace"
-   }
+   },
+   "quote": "Rot ist die Farbe der Sieger."
   },
   {
    "id": "EB",
@@ -1102,9 +1192,9 @@
    "skin": "#bb8d6c",
    "hair": "#d4af89",
    "sleeves": "short",
-   "power": 1.04,
+   "power": 1.025,
    "speed": 0.94,
-   "weight": 1.1,
+   "weight": 1.075,
    "accent": "#00e0c6",
    "specials": {
     "n": {
@@ -1127,6 +1217,11 @@
      "dmg": 15,
      "type": "dive",
      "name": "Stagedive"
+    },
+    "u": {
+     "type": "rising",
+     "name": "On-Air-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -1150,7 +1245,8 @@
     "prop": "mic",
     "stance": "dancer",
     "victory": "point"
-   }
+   },
+   "quote": "Und das war live!"
   },
   {
    "id": "NI",
@@ -1172,9 +1268,9 @@
    "skin": "#bf9c85",
    "hair": "#857157",
    "sleeves": "long",
-   "power": 1.05,
+   "power": 1.031,
    "speed": 0.94,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#3d7bff",
    "specials": {
     "n": {
@@ -1196,6 +1292,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Kabelsprung"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Sternschnuppe",
+     "dmg": 9
     }
    },
    "super": {
@@ -1219,7 +1320,8 @@
     "prop": "",
     "stance": "casual",
     "victory": "peace"
-   }
+   },
+   "quote": "Ein Stern ist geboren."
   },
   {
    "id": "DS",
@@ -1241,7 +1343,7 @@
    "skin": "#c2947e",
    "hair": "#8b654c",
    "sleeves": "long",
-   "power": 1.06,
+   "power": 1.042,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ffe14d",
@@ -1266,6 +1368,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Totale"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Saidajin-Aufstieg",
+     "dmg": 9
     }
    },
    "super": {
@@ -1289,7 +1396,8 @@
     "prop": "",
     "stance": "brawler",
     "victory": "flex"
-   }
+   },
+   "quote": "Das war noch nicht mal meine volle Kraft!"
   },
   {
    "id": "PN",
@@ -1311,9 +1419,9 @@
    "skin": "#c39e8f",
    "hair": "#876d58",
    "sleeves": "long",
-   "power": 1.02,
+   "power": 0.98,
    "speed": 0.94,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#2bd96b",
    "specials": {
     "n": {
@@ -1336,6 +1444,11 @@
      "dmg": 14,
      "type": "dive",
      "name": "Serverabsturz"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Stachel-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -1360,7 +1473,8 @@
     "prop": "",
     "stance": "boxer",
     "victory": "fistpump"
-   }
+   },
+   "quote": "Igel gewinnen immer. Immer."
   },
   {
    "id": "LT",
@@ -1382,7 +1496,7 @@
    "skin": "#a9826c",
    "hair": "#211912",
    "sleeves": "short",
-   "power": 1.03,
+   "power": 1.045,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#c6ff3d",
@@ -1410,6 +1524,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Vogelperspektive"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Brillen-Blitz",
+     "dmg": 9
     }
    },
    "super": {
@@ -1431,7 +1550,8 @@
     "prop": "clapper",
     "stance": "nerd",
     "victory": "bow"
-   }
+   },
+   "quote": "Klarer Durchblick, klarer Sieg."
   },
   {
    "id": "SB",
@@ -1453,7 +1573,7 @@
    "skin": "#b18875",
    "hair": "#ba9d78",
    "sleeves": "long",
-   "power": 0.94,
+   "power": 0.97,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff7a59",
@@ -1478,6 +1598,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Drohnenflug"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Rotbart-Rakete",
+     "dmg": 9
     }
    },
    "super": {
@@ -1501,7 +1626,8 @@
     "prop": "",
     "stance": "tank",
     "victory": "crossarms"
-   }
+   },
+   "quote": "Wer hat Angst vorm roten Bart?"
   },
   {
    "id": "TD",
@@ -1523,9 +1649,9 @@
    "skin": "#bd978a",
    "hair": "#645142",
    "sleeves": "short",
-   "power": 0.95,
+   "power": 0.947,
    "speed": 0.99,
-   "weight": 0.95,
+   "weight": 0.962,
    "accent": "#9a6bff",
    "specials": {
     "n": {
@@ -1548,6 +1674,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Null-Pointer"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Bärensprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -1571,7 +1702,8 @@
     "prop": "coffee",
     "stance": "tank",
     "victory": "flex"
-   }
+   },
+   "quote": "Brumm. Gewonnen."
   },
   {
    "id": "SM",
@@ -1593,7 +1725,7 @@
    "skin": "#b59075",
    "hair": "#564735",
    "sleeves": "long",
-   "power": 1.06,
+   "power": 1.019,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff9f1c",
@@ -1621,6 +1753,11 @@
      "dmg": 13,
      "type": "dive",
      "name": "Kranfahrt"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Mähnen-Wirbel",
+     "dmg": 9
     }
    },
    "super": {
@@ -1644,7 +1781,8 @@
     "prop": "",
     "stance": "dancer",
     "victory": "dance"
-   }
+   },
+   "quote": "Haare sitzen, Gegner liegen."
   },
   {
    "id": "V01",
@@ -1666,7 +1804,7 @@
    "skin": "#e3b5a6",
    "hair": null,
    "sleeves": "short",
-   "power": 1.0,
+   "power": 0.974,
    "speed": 1.0,
    "weight": 1.0,
    "accent": "#e040fb",
@@ -1690,6 +1828,11 @@
     "a": {
      "type": "teleport",
      "name": "Seitenwechsel"
+    },
+    "u": {
+     "type": "rising",
+     "name": "Seitenwechsel",
+     "dmg": 9
     }
    },
    "super": {
@@ -1713,7 +1856,8 @@
     "prop": "tablet",
     "stance": "karate",
     "victory": "thumbs"
-   }
+   },
+   "quote": "Ich war nie auf eurer Seite."
   },
   {
    "id": "V04",
@@ -1735,9 +1879,9 @@
    "skin": "#ddb2a0",
    "hair": null,
    "sleeves": "long",
-   "power": 1.25,
+   "power": 1.118,
    "speed": 0.85,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#26c6da",
    "specials": {
     "n": {
@@ -1763,6 +1907,11 @@
      "type": "dive",
      "name": "Nachschlag",
      "dmg": 15
+    },
+    "u": {
+     "type": "rising",
+     "name": "Nachschlag",
+     "dmg": 9
     }
    },
    "super": {
@@ -1784,7 +1933,8 @@
     "prop": "",
     "stance": "tank",
     "victory": "dance"
-   }
+   },
+   "quote": "Haha! Und jetzt gibt's Essen!"
   },
   {
    "id": "V07",
@@ -1806,9 +1956,9 @@
    "skin": "#ab8d8c",
    "hair": null,
    "sleeves": "short",
-   "power": 0.9,
+   "power": 0.971,
    "speed": 1.2,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#ffe066",
    "specials": {
     "n": {
@@ -1834,6 +1984,11 @@
      "type": "dive",
      "name": "Selbstbeteiligung",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Rundum-Absicherung",
+     "dmg": 9
     }
    },
    "super": {
@@ -1858,7 +2013,8 @@
     "prop": "clipboard",
     "stance": "casual",
     "victory": "peace"
-   }
+   },
+   "quote": "Gut versichert ist halb gewonnen."
   },
   {
    "id": "V08",
@@ -1880,9 +2036,9 @@
    "skin": "#c99f89",
    "hair": null,
    "sleeves": "short",
-   "power": 1.0,
+   "power": 1.008,
    "speed": 1.1,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#76ff03",
    "specials": {
     "n": {
@@ -1910,6 +2066,11 @@
      "type": "dive",
      "name": "Helau-Sprung",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Konfetti-Kanone",
+     "dmg": 9
     }
    },
    "super": {
@@ -1931,7 +2092,8 @@
     "prop": "",
     "stance": "dancer",
     "victory": "dance"
-   }
+   },
+   "quote": "Helau! Der Zug rollt weiter!"
   },
   {
    "id": "V09",
@@ -1953,9 +2115,9 @@
    "skin": "#ddac95",
    "hair": null,
    "sleeves": "long",
-   "power": 1.05,
+   "power": 1.021,
    "speed": 0.95,
-   "weight": 0.95,
+   "weight": 0.962,
    "accent": "#ff4081",
    "specials": {
     "n": {
@@ -1977,6 +2139,11 @@
      "type": "dive",
      "name": "Streifenflug",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Streifenflug",
+     "dmg": 9
     }
    },
    "super": {
@@ -2000,7 +2167,8 @@
     "prop": "",
     "stance": "boxer",
     "victory": "point"
-   }
+   },
+   "quote": "Sie haben das Recht zu verlieren."
   },
   {
    "id": "V10",
@@ -2022,9 +2190,9 @@
    "skin": "#b69b93",
    "hair": null,
    "sleeves": "long",
-   "power": 1.1,
+   "power": 1.048,
    "speed": 1.0,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#b388ff",
    "specials": {
     "n": {
@@ -2045,6 +2213,11 @@
      "type": "rising",
      "name": "Aufrichten",
      "dmg": 14
+    },
+    "u": {
+     "type": "rising",
+     "name": "Aufrichten",
+     "dmg": 9
     }
    },
    "super": {
@@ -2066,7 +2239,8 @@
     "prop": "",
     "stance": "brawler",
     "victory": "crossarms"
-   }
+   },
+   "quote": "Alle wieder heile? Gut."
   },
   {
    "id": "V12",
@@ -2088,9 +2262,9 @@
    "skin": "#b98579",
    "hair": null,
    "sleeves": "long",
-   "power": 1.15,
+   "power": 1.053,
    "speed": 0.9,
-   "weight": 1.1,
+   "weight": 1.075,
    "accent": "#3f7bff",
    "specials": {
     "n": {
@@ -2113,6 +2287,11 @@
      "type": "dive",
      "name": "Rathaus-Sprung",
      "dmg": 15
+    },
+    "u": {
+     "type": "rising",
+     "name": "Rathaus-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -2137,7 +2316,8 @@
     "prop": "",
     "stance": "boss",
     "victory": "wave"
-   }
+   },
+   "quote": "Ein schöner Tag für Düsseldorf."
   },
   {
    "id": "TL",
@@ -2159,7 +2339,7 @@
    "skin": "#c58569",
    "accent": "#ffb020",
    "sleeves": "long",
-   "power": 1.0,
+   "power": 0.99,
    "speed": 1.05,
    "weight": 1.0,
    "specials": {
@@ -2182,6 +2362,11 @@
      "type": "dive",
      "name": "Fünf Sterne",
      "dmg": 11
+    },
+    "u": {
+     "type": "rising",
+     "name": "Fünf Sterne",
+     "dmg": 9
     }
    },
    "super": {
@@ -2205,7 +2390,8 @@
     "prop": "coffee",
     "stance": "boxer",
     "victory": "thumbs"
-   }
+   },
+   "quote": "Super Zusammenarbeit – gerne wieder!"
   },
   {
    "id": "DI",
@@ -2227,9 +2413,9 @@
    "skin": "#daaa9c",
    "accent": "#d9c27a",
    "sleeves": "short",
-   "power": 1.15,
+   "power": 1.086,
    "speed": 0.92,
-   "weight": 1.2,
+   "weight": 1.15,
    "specials": {
     "n": {
      "type": "flash",
@@ -2250,6 +2436,11 @@
      "type": "dive",
      "name": "Absperrung",
      "dmg": 14
+    },
+    "u": {
+     "type": "rising",
+     "name": "Absperrung",
+     "dmg": 9
     }
    },
    "super": {
@@ -2273,7 +2464,8 @@
     "prop": "",
     "stance": "tank",
     "victory": "crossarms"
-   }
+   },
+   "quote": "Du kommst hier nicht rein."
   },
   {
    "id": "MA",
@@ -2295,9 +2487,9 @@
    "skin": "#db8d82",
    "accent": "#c77dff",
    "sleeves": "long",
-   "power": 1.05,
+   "power": 1.003,
    "speed": 1.08,
-   "weight": 0.95,
+   "weight": 0.962,
    "specials": {
     "n": {
      "type": "wave",
@@ -2318,6 +2510,11 @@
      "type": "dive",
      "name": "Gentleman-Sturz",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Fliegen-Flug",
+     "dmg": 9
     }
    },
    "super": {
@@ -2342,7 +2539,8 @@
     "prop": "mic",
     "stance": "dancer",
     "victory": "bow"
-   }
+   },
+   "quote": "Mit Stil gewonnen."
   },
   {
    "id": "N01",
@@ -2358,9 +2556,9 @@
    "skin": "#bc876f",
    "hair": "#34241b",
    "sleeves": "long",
-   "power": 1.1,
+   "power": 1.05,
    "speed": 0.9,
-   "weight": 1.15,
+   "weight": 1.112,
    "accent": "#ff6d00",
    "specials": {
     "n": {
@@ -2388,6 +2586,11 @@
      "type": "dive",
      "name": "Freigabe verweigert",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Eskalation",
+     "dmg": 9
     }
    },
    "super": {
@@ -2418,7 +2621,8 @@
     "face_cx": 0.39941760790641395,
     "chin": 0.7774809966216217,
     "eye": 0.4819784628378379
-   }
+   },
+   "quote": "Das muss nochmal überarbeitet werden – ach nein, gewonnen."
   },
   {
    "id": "N02",
@@ -2434,9 +2638,9 @@
    "skin": "#e99b7d",
    "hair": "#6b533f",
    "sleeves": "long",
-   "power": 0.95,
+   "power": 0.975,
    "speed": 1.12,
-   "weight": 0.92,
+   "weight": 0.94,
    "accent": "#00b8d4",
    "specials": {
     "n": {
@@ -2458,6 +2662,11 @@
      "type": "dive",
      "name": "Halbe Schicht",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Halbe Schicht",
+     "dmg": 9
     }
    },
    "super": {
@@ -2487,7 +2696,8 @@
     "face_cx": 0.5009218005838071,
     "chin": 0.7795605123674912,
     "eye": 0.49234761484098943
-   }
+   },
+   "quote": "Feierabend! War ja nur halbtags."
   },
   {
    "id": "N03",
@@ -2503,9 +2713,9 @@
    "skin": "#dc9a7b",
    "hair": "#7d5842",
    "sleeves": "long",
-   "power": 0.95,
+   "power": 0.945,
    "speed": 1.1,
-   "weight": 0.95,
+   "weight": 0.962,
    "accent": "#76ff03",
    "specials": {
     "n": {
@@ -2533,6 +2743,11 @@
      "type": "dive",
      "name": "Lehrjahr-Sprung",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Lehrjahr-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -2562,7 +2777,8 @@
     "face_cx": 0.46623587812393014,
     "chin": 0.8318953804347826,
     "eye": 0.4538383152173913
-   }
+   },
+   "quote": "Hab ich in der Berufsschule gelernt."
   },
   {
    "id": "N04",
@@ -2578,7 +2794,7 @@
    "skin": "#e0b89b",
    "hair": "#4e4033",
    "sleeves": "long",
-   "power": 1.08,
+   "power": 1.01,
    "speed": 0.98,
    "weight": 1.0,
    "accent": "#2979ff",
@@ -2604,6 +2820,11 @@
      "type": "dive",
      "name": "Deployment",
      "dmg": 14
+    },
+    "u": {
+     "type": "rising",
+     "name": "Deployment",
+     "dmg": 9
     }
    },
    "super": {
@@ -2633,7 +2854,8 @@
     "face_cx": 0.6051902654414996,
     "chin": 0.7697650812064964,
     "eye": 0.47481148491879355
-   }
+   },
+   "quote": "Merged, deployed, gewonnen."
   },
   {
    "id": "N05",
@@ -2649,9 +2871,9 @@
    "skin": "#dca889",
    "hair": "#80623f",
    "sleeves": "long",
-   "power": 0.9,
+   "power": 0.942,
    "speed": 1.18,
-   "weight": 0.85,
+   "weight": 0.887,
    "accent": "#ff4081",
    "specials": {
     "n": {
@@ -2674,6 +2896,11 @@
      "type": "dive",
      "name": "Ebene nach oben",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Ebene nach oben",
+     "dmg": 9
     }
    },
    "super": {
@@ -2703,7 +2930,8 @@
     "face_cx": 0.44249190026764335,
     "chin": 0.7653729838709677,
     "eye": 0.4591733870967742
-   }
+   },
+   "quote": "Kreativ gelöst."
   },
   {
    "id": "N06",
@@ -2719,9 +2947,9 @@
    "skin": "#d39c71",
    "hair": "#67533b",
    "sleeves": "long",
-   "power": 1.0,
+   "power": 0.985,
    "speed": 1.05,
-   "weight": 0.95,
+   "weight": 0.962,
    "accent": "#00c853",
    "specials": {
     "n": {
@@ -2747,6 +2975,11 @@
      "type": "dive",
      "name": "Frisch gewischt",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Frisch gewischt",
+     "dmg": 9
     }
    },
    "super": {
@@ -2774,7 +3007,8 @@
     "face_cx": 0.5001733880015503,
     "chin": 0.7492541766109785,
     "eye": 0.42034606205250585
-   }
+   },
+   "quote": "Jetzt ist hier wieder alles sauber."
   },
   {
    "id": "N07",
@@ -2790,9 +3024,9 @@
    "skin": "#d9b2a9",
    "hair": "#6d574b",
    "sleeves": "short",
-   "power": 1.02,
+   "power": 1.004,
    "speed": 1.02,
-   "weight": 1.02,
+   "weight": 1.015,
    "accent": "#ffab00",
    "specials": {
     "n": {
@@ -2817,6 +3051,11 @@
      "type": "dive",
      "name": "Keyframe",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Keyframe",
+     "dmg": 9
     }
    },
    "super": {
@@ -2846,7 +3085,8 @@
     "face_cx": 0.41854480695984114,
     "chin": 0.7702611218568666,
     "eye": 0.4688829787234042
-   }
+   },
+   "quote": "Gerendert in Rekordzeit."
   },
   {
    "id": "N08",
@@ -2862,9 +3102,9 @@
    "skin": "#af8377",
    "hair": "#31312e",
    "sleeves": "long",
-   "power": 0.95,
+   "power": 0.962,
    "speed": 1.12,
-   "weight": 0.92,
+   "weight": 0.94,
    "accent": "#651fff",
    "specials": {
     "n": {
@@ -2886,6 +3126,11 @@
      "type": "dive",
      "name": "Hochfahren",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Hochfahren",
+     "dmg": 9
     }
    },
    "super": {
@@ -2915,7 +3160,8 @@
     "face_cx": 0.5231847707248053,
     "chin": 0.7582746478873239,
     "eye": 0.4374119718309859
-   }
+   },
+   "quote": "Locker übertaktet."
   },
   {
    "id": "N09",
@@ -2931,9 +3177,9 @@
    "skin": "#f5c4b4",
    "hair": "#594d46",
    "sleeves": "long",
-   "power": 1.05,
+   "power": 1.055,
    "speed": 1.0,
-   "weight": 1.05,
+   "weight": 1.038,
    "accent": "#ff1744",
    "specials": {
     "n": {
@@ -2954,6 +3200,11 @@
      "type": "dive",
      "name": "Kranfahrt",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Kranfahrt",
+     "dmg": 9
     }
    },
    "super": {
@@ -2983,7 +3234,8 @@
     "face_cx": 0.34963650759375225,
     "chin": 0.7524346793349169,
     "eye": 0.4277612826603326
-   }
+   },
+   "quote": "Und wir sind wieder auf Sendung."
   },
   {
    "id": "N10",
@@ -2999,9 +3251,9 @@
    "skin": "#d6b296",
    "hair": "#8e6840",
    "sleeves": "long",
-   "power": 0.92,
+   "power": 0.984,
    "speed": 1.12,
-   "weight": 0.88,
+   "weight": 0.91,
    "accent": "#ff9e80",
    "specials": {
     "n": {
@@ -3028,6 +3280,11 @@
      "type": "dive",
      "name": "Letzter Arbeitstag",
      "dmg": 12
+    },
+    "u": {
+     "type": "rising",
+     "name": "Comeback-Sprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -3057,7 +3314,8 @@
     "face_cx": 0.5012531328320802,
     "chin": 0.7919868421052632,
     "eye": 0.48073684210526313
-   }
+   },
+   "quote": "Ich war nie wirklich weg."
   },
   {
    "id": "N11",
@@ -3073,9 +3331,9 @@
    "skin": "#cb9788",
    "hair": "#695a4b",
    "sleeves": "short",
-   "power": 1.1,
+   "power": 1.08,
    "speed": 0.95,
-   "weight": 1.12,
+   "weight": 1.09,
    "accent": "#40c4ff",
    "specials": {
     "n": {
@@ -3099,6 +3357,11 @@
      "type": "dive",
      "name": "Ausgelernt",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Ausgelernt",
+     "dmg": 9
     }
    },
    "super": {
@@ -3128,13 +3391,14 @@
     "face_cx": 0.5168611269208878,
     "chin": 0.7632700892857143,
     "eye": 0.4488727678571429
-   }
+   },
+   "quote": "Gesellenstück: bestanden."
   },
   {
    "id": "N12",
    "name": "Johannes",
    "short": "Johannes",
-   "nickname": "Die Mütze",
+   "nickname": "Der Bühnenbauer",
    "role": "Eventtechniker",
    "head": "res://assets/heads/N12.png",
    "bust": "res://assets/busts/N12.png",
@@ -3144,9 +3408,9 @@
    "skin": "#fbeaec",
    "hair": "#a06581",
    "sleeves": "long",
-   "power": 1.12,
+   "power": 1.09,
    "speed": 0.95,
-   "weight": 1.1,
+   "weight": 1.075,
    "accent": "#c2185b",
    "specials": {
     "n": {
@@ -3169,6 +3433,11 @@
      "type": "dive",
      "name": "Traverse",
      "dmg": 14
+    },
+    "u": {
+     "type": "rising",
+     "name": "Traverse",
+     "dmg": 9
     }
    },
    "super": {
@@ -3198,7 +3467,8 @@
     "face_cx": 0.4808612440191387,
     "chin": 0.76375,
     "eye": 0.44993421052631577
-   }
+   },
+   "quote": "Aufgebaut, abgebaut, gewonnen."
   },
   {
    "id": "N13",
@@ -3214,9 +3484,9 @@
    "skin": "#d5ae8f",
    "hair": "#8e7e68",
    "sleeves": "long",
-   "power": 1.2,
+   "power": 1.094,
    "speed": 0.86,
-   "weight": 1.25,
+   "weight": 1.188,
    "accent": "#8d6e63",
    "specials": {
     "n": {
@@ -3239,6 +3509,11 @@
      "type": "dive",
      "name": "Server-Rack",
      "dmg": 16
+    },
+    "u": {
+     "type": "rising",
+     "name": "Server-Rack",
+     "dmg": 9
     }
    },
    "super": {
@@ -3268,7 +3543,8 @@
     "face_cx": 0.6454326923076923,
     "chin": 0.8449609375,
     "eye": 0.42191406249999996
-   }
+   },
+   "quote": "Kernel stabil. Bart auch."
   },
   {
    "id": "N14",
@@ -3284,9 +3560,9 @@
    "skin": "#eebbb0",
    "hair": "#2b2521",
    "sleeves": "long",
-   "power": 1.0,
+   "power": 1.007,
    "speed": 1.08,
-   "weight": 0.98,
+   "weight": 0.985,
    "accent": "#1e88e5",
    "specials": {
     "n": {
@@ -3311,6 +3587,11 @@
      "type": "dive",
      "name": "Karrieresprung",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Karrieresprung",
+     "dmg": 9
     }
    },
    "super": {
@@ -3340,7 +3621,8 @@
     "face_cx": 0.5202873228499321,
     "chin": 0.7450980392156864,
     "eye": 0.40808823529411764
-   }
+   },
+   "quote": "Neuer Job, neuer Sieg."
   },
   {
    "id": "N15",
@@ -3356,7 +3638,7 @@
    "skin": "#e4b8ab",
    "hair": "#3f3733",
    "sleeves": "long",
-   "power": 1.02,
+   "power": 0.991,
    "speed": 1.04,
    "weight": 1.0,
    "accent": "#ad1457",
@@ -3381,6 +3663,11 @@
      "type": "dive",
      "name": "Uplink",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Uplink",
+     "dmg": 9
     }
    },
    "super": {
@@ -3410,7 +3697,8 @@
     "face_cx": 0.5329064678229859,
     "chin": 0.7722681451612903,
     "eye": 0.4520060483870968
-   }
+   },
+   "quote": "Uptime: 100 Prozent."
   },
   {
    "id": "N16",
@@ -3426,7 +3714,7 @@
    "skin": "#c69781",
    "hair": "#2f2727",
    "sleeves": "short",
-   "power": 1.05,
+   "power": 1.025,
    "speed": 1.05,
    "weight": 1.0,
    "accent": "#ffd600",
@@ -3450,6 +3738,11 @@
      "type": "dive",
      "name": "Hebebühne",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Hebebühne",
+     "dmg": 9
     }
    },
    "super": {
@@ -3480,7 +3773,8 @@
     "face_cx": 0.4883346741753822,
     "chin": 0.7446460176991151,
     "eye": 0.39918141592920353
-   }
+   },
+   "quote": "Check, eins, zwei – Sieg."
   },
   {
    "id": "N17",
@@ -3496,9 +3790,9 @@
    "skin": "#dca797",
    "hair": "#56422e",
    "sleeves": "short",
-   "power": 0.92,
+   "power": 0.99,
    "speed": 1.1,
-   "weight": 0.9,
+   "weight": 0.925,
    "accent": "#ea80fc",
    "specials": {
     "n": {
@@ -3522,6 +3816,11 @@
      "type": "dive",
      "name": "Cliffhanger",
      "dmg": 13
+    },
+    "u": {
+     "type": "rising",
+     "name": "Cliffhanger",
+     "dmg": 9
     }
    },
    "super": {
@@ -3551,7 +3850,8 @@
     "face_cx": 0.47933219350296696,
     "chin": 0.7734279141104294,
     "eye": 0.4789493865030675
-   }
+   },
+   "quote": "Ende. Oder doch nicht?"
   }
  ]
 }

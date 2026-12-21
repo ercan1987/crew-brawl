@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/MOB_CLOCK.png-2bc0bbc8f61e124dc5fb7cb9b699c4f
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

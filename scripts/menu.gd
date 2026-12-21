@@ -11,6 +11,7 @@ const MODES := [
 	{"id": "arcade", "name": "ARCADE", "desc": "1 gegen 1 im Tekken-Stil · Runden · Leiter bis zum Boss"},
 	{"id": "street", "name": "STRASSEN-MODUS", "desc": "Koop bis 4 · Gegnerwellen auf der Straße · Endboss"},
 	{"id": "training", "name": "TRAINING", "desc": "Moves üben · Eingabeanzeige · Dummy einstellbar"},
+	{"id": "records", "name": "REKORDE", "desc": "Deine Kämpfe auf diesem Gerät · Lieblingskämpfer · Siegquoten"},
 	{"id": "settings", "name": "EINSTELLUNGEN", "desc": "Leben, Zeit, Items, CPU-Stärke, Arena, Vibration, Lautstärke"},
 ]
 
@@ -18,6 +19,7 @@ var t := 0.0
 var sel := 0
 var in_settings := false
 var in_party := false
+var in_records := false
 var psel := 0
 const PARTY := [
 	{"id": "koth", "name": "KING OF THE HILL", "desc": "Bleib allein in der Zone. Wer zuerst 45 Sekunden schafft, gewinnt. Die Zone wandert!"},
@@ -104,6 +106,11 @@ func _change(i: int, d: int) -> void:
 func _process(delta: float) -> void:
 	t += delta
 	var m = Game.menu_ctrl
+	if in_records:
+		if m.accept or m.back:
+			in_records = false
+		queue_redraw()
+		return
 	if in_party:
 		if m.nav.y != 0:
 			psel = wrapi(psel + m.nav.y, 0, PARTY.size() + 1)
@@ -143,6 +150,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not ((event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed):
 		return
 	var p: Vector2 = event.position
+	if in_records:
+		in_records = false
+		return
 	if in_party:
 		for i in PARTY.size() + 1:
 			if Rect2(80, 170 + i * 80, 520, 66).has_point(p):
@@ -163,7 +173,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_change(i, 1)
 		return
 	for i in MODES.size():
-		if Rect2(80, 144 + i * 50, 520, 44).has_point(p):
+		if Rect2(80, 140 + i * 46, 520, 42).has_point(p):
 			if sel == i:
 				_pick(i)
 			else:
@@ -174,6 +184,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _pick(i: int) -> void:
 	var id: String = MODES[i].id
 	Game.play_sfx("confirm", -2.0)
+	if id == "records":
+		in_records = true
+		return
 	if id == "settings":
 		in_settings = true
 		ssel = 0
@@ -198,7 +211,7 @@ func _pick(i: int) -> void:
 ## Tutorial direkt starten: Gerät erkennen, zufälliger Kämpfer, Dummy daneben
 static func start_tutorial() -> void:
 	var dev := "kb_solo"
-	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
+	if DisplayServer.is_touchscreen_available() and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
 		dev = "touch"
 	elif Input.get_connected_joypads().size() > 0 and Game.last_device.begins_with("pad"):
 		dev = "pad:%d" % Input.get_connected_joypads()[0]
@@ -237,6 +250,9 @@ func _draw() -> void:
 			Game.text_wrapped(self, Vector2(info.position.x + 30, info.position.y + 125), PARTY[psel].desc, 28, Color.WHITE, info.size.x - 60, 34)
 			Game.text(self, Vector2(info.position.x + 30, info.position.y + 280), "Regeln: " + ("Prozent (Smash)" if Game.settings.rules == "percent" else "Lebensbalken") + " · änderbar in den Einstellungen", 20, Color(1, 1, 1, 0.65), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 60, 4)
 		return
+	if in_records:
+		_draw_records()
+		return
 	if in_settings:
 		Game.text(self, Vector2(0, 108), "EINSTELLUNGEN", 54, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 10)
 		var rows := _settings_rows()
@@ -249,15 +265,15 @@ func _draw() -> void:
 		UI.footer(self, "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück")
 		return
 	for i in MODES.size():
-		var r := Rect2(80, 144 + i * 50, 520, 44)
+		var r := Rect2(80, 140 + i * 46, 520, 42)
 		var on := i == sel
 		var x := r.position.x + (18.0 if on else 0.0)
 		UI.bar(self, Rect2(x, r.position.y, r.size.x, r.size.y), on, t)
-		Game.text(self, Vector2(x + 30, r.position.y + 35), MODES[i].name, 32, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		Game.text(self, Vector2(x + 30, r.position.y + 33), MODES[i].name, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
 		if MODES[i].id == "tutorial" and not Game.settings.tutorial_done:
 			var bx := x + 300.0
-			UI.panel(self, Rect2(bx, r.position.y + 8, 92, 28), Color(0.25, 0.85, 0.35), 8)
-			Game.text(self, Vector2(bx, r.position.y + 31), "NEU HIER?", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 92, 4)
+			UI.panel(self, Rect2(bx, r.position.y + 7, 92, 28), Color(0.25, 0.85, 0.35), 8)
+			Game.text(self, Vector2(bx, r.position.y + 30), "NEU HIER?", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 92, 4)
 	# Infobox rechts
 	var info := Rect2(660, 170, 560, 480)
 	Game.rrect(self, info, Color(0.03, 0.03, 0.15, 0.75), 20)
@@ -270,7 +286,7 @@ func _draw() -> void:
 			k.shield + " Schild · + " + k.attack + " = Greifen", k.super + " = Super (Leiste voll)"]
 		for i in rows.size():
 			UI.prompt(self, info.position.x + 30, info.position.y + 258 + i * 42, rows[i], 22, Color.WHITE, true)
-		Game.text(self, Vector2(info.position.x + 30, info.position.y + 470), "Profi-Belegung wie Smash: Einstellungen → Steuerung", 18, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		Game.text(self, Vector2(info.position.x + 30, info.position.y + 470), "Profi-Belegung wie Smash: Einstellungen > Steuerung", 18, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 	else:
 		var lines := [
 			"STEUERUNG (PROFI, WIE SMASH)",
@@ -283,3 +299,44 @@ func _draw() -> void:
 		for i in lines.size():
 			Game.text(self, Vector2(info.position.x + 30, info.position.y + 210 + i * 40), lines[i], 24 if i > 0 else 30, Color(1, 0.85, 0.5) if i == 0 else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 50, 5)
 	UI.footer(self, "Hoch/Runter wählen · Enter/A bestätigen")
+
+
+func _draw_records() -> void:
+	Game.text(self, Vector2(0, 108), "REKORDE", 54, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 10)
+	var st: Dictionary = Game.stats
+	var list := []
+	var tot_w := 0
+	var tot_ko := 0
+	for cid in st.chars:
+		var c: Dictionary = st.chars[cid]
+		var idx := Game.char_index(cid)
+		if idx < 0:
+			continue
+		list.append([idx, int(c.p), int(c.w), int(c.ko)])
+		tot_w += int(c.w)
+		tot_ko += int(c.ko)
+	list.sort_custom(func(a, b): return a[1] > b[1] or (a[1] == b[1] and a[2] > b[2]))
+	var box := Rect2(180, 140, 920, 500)
+	Game.rrect(self, box, Color(0.03, 0.03, 0.15, 0.78), 20)
+	var sums := ["KÄMPFE  %d" % int(st.matches), "SIEGE  %d" % tot_w, "KOs  %d" % tot_ko]
+	for i in 3:
+		Game.text(self, Vector2(box.position.x + 40 + i * 290, box.position.y + 54), sums[i], 34, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 7)
+	if list.is_empty():
+		Game.text_wrapped(self, Vector2(box.position.x + 40, box.position.y + 160), "Noch keine Kämpfe gespeichert. Spiel eine Runde Brawl, Team, Party oder Arcade – deine Ergebnisse landen hier.", 28, Color.WHITE, box.size.x - 80, 36)
+	else:
+		Game.text(self, Vector2(box.position.x + 40, box.position.y + 104), "LIEBLINGSKÄMPFER", 22, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		var hx := [470.0, 590.0, 700.0, 800.0]
+		var hs := ["GESPIELT", "SIEGE", "QUOTE", "KOs"]
+		for i in 4:
+			Game.text(self, Vector2(box.position.x + hx[i], box.position.y + 104), hs[i], 22, Color(1, 1, 1, 0.6), HORIZONTAL_ALIGNMENT_CENTER, 100, 4)
+		for i in mini(list.size(), 8):
+			var e: Array = list[i]
+			var y := box.position.y + 120 + i * 46
+			var ch: Dictionary = Game.characters[e[0]]
+			UI.bar(self, Rect2(box.position.x + 30, y, box.size.x - 60, 40), i == 0, t, 10.0)
+			Game.draw_fit(self, Game.chead(e[0]), Rect2(box.position.x + 44, y + 2, 36, 36))
+			Game.text(self, Vector2(box.position.x + 92, y + 30), "%d. %s" % [i + 1, str(ch.get("name", ch.get("short", "?")))], 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 330, 6)
+			var vals := [str(e[1]), str(e[2]), "%d%%" % roundi(100.0 * e[2] / maxf(1.0, e[1])), str(e[3])]
+			for k in 4:
+				Game.text(self, Vector2(box.position.x + hx[k], y + 30), vals[k], 26, Color(1, 0.9, 0.5) if k == 2 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100, 6)
+	UI.footer(self, "Enter/A oder Esc/B zurück · Rekorde werden nur auf diesem Gerät gespeichert")

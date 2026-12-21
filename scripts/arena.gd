@@ -245,11 +245,14 @@ func _build_bg() -> void:
 		ls = [["far", 0.6], ["mid", 0.3], ["anim", 0.3], ["crowd", 0.45], ["floor", 0.0]]
 	elif stage_name == "dach":
 		ls = [["far", 0.6], ["anim", 0.6], ["mid", 0.3], ["floor", 0.0]]
+	elif stage_name in ["rhein", "server"]:
+		ls = [["far", 0.6], ["anim", 0.6], ["mid", 0.3]]
 	if smash:
 		ls = ls.filter(func(l): return l[0] != "floor")
 		var sky := Node2D.new()
 		var sc: Array = {"studio": [Color(0.02, 0.02, 0.06), Color(0.08, 0.06, 0.16)], "strasse": [Color(0.03, 0.04, 0.16), Color(0.1, 0.08, 0.18)],
-			"dach": [Color(0.25, 0.12, 0.38), Color(0.2, 0.08, 0.2)]}.get(stage_name, [Color(0.05, 0.05, 0.1), Color(0.05, 0.05, 0.1)])
+			"dach": [Color(0.25, 0.12, 0.38), Color(0.2, 0.08, 0.2)], "rhein": [Color(0.12, 0.1, 0.32), Color(0.12, 0.1, 0.3)],
+			"karneval": [Color(0.05, 0.06, 0.2), Color(0.08, 0.05, 0.15)], "server": [Color(0.02, 0.04, 0.08), Color(0.03, 0.08, 0.12)]}.get(stage_name, [Color(0.05, 0.05, 0.1), Color(0.05, 0.05, 0.1)])
 		sky.draw.connect(func():
 			sky.draw_rect(Rect2(-6000, -6000, 14000, 5200), sc[0])
 			sky.draw_rect(Rect2(-6000, -800, 14000, 9000), sc[1]))
@@ -399,7 +402,7 @@ func _start_intro() -> void:
 
 
 func _stage_label() -> String:
-	return {"studio": "H+R STUDIO", "strasse": "STRASSE", "dach": "DACH (RING-OUT!)", "street": "STRASSE"}.get(stage_name, "")
+	return str(Game.STAGE_NAMES.get(stage_name, "STRASSE")).to_upper()
 
 
 func accepts_input(f) -> bool:
@@ -972,10 +975,28 @@ func _finish(title: String, arcade_next := false) -> void:
 			f.victory()
 	if scroller:
 		Game.high_score = maxi(Game.high_score, score)
+	if net_role != "client" and not (mode == "training" or Game.match.get("balance", false)) and not bot:
+		var any := false
+		for f in fighters:
+			if is_instance_valid(f) and f.ctrl and f.ctrl.device != "cpu" and not pinfo(f).get("mob", false):
+				var won: bool = f == winner or (mode == "team" and winner and f.team == winner.team)
+				Game.record_fight(str(f.data.id), won, int(f.stats.kos))
+				any = true
+		if any:
+			Game.stats.matches = int(Game.stats.matches) + 1
+			Game.save_stats()
 	overlay = "results"
 	pause_sel = 0
 	if bot:
 		print("RESULT ", t)
+	if Game.match.get("balance", false):
+		var wid := str(winner.data.id) if winner and is_instance_valid(winner) else "-"
+		var lid := "-"
+		for f in fighters:
+			if is_instance_valid(f) and f != winner and not pinfo(f).get("mob", false):
+				lid = str(f.data.id)
+		print("BAL ", wid, " ", lid)
+		Game.main.call_deferred("next_balance")
 	Game.results_audio(t, str(winner.data.get("id", "")) if winner and is_instance_valid(winner) and t.ends_with(" GEWINNT!") else "")
 
 

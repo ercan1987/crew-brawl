@@ -10,7 +10,7 @@ const BUTTONS := [
 	{"b": "B", "label": "BLOCK", "pos": Vector2(1070, 470), "r": 44.0, "col": Color(0.7, 0.7, 0.8)},
 	{"b": "G", "label": "GRIFF", "pos": Vector2(945, 530), "r": 42.0, "col": Color(0.95, 0.45, 0.6)},
 	{"b": "X", "label": "SUPER", "pos": Vector2(1200, 400), "r": 40.0, "col": Color(1, 0.4, 0.95)},
-	{"b": "pause", "label": "II", "pos": Vector2(640, 36), "r": 28.0, "col": Color(1, 1, 1)},
+	{"b": "pause", "label": "II", "pos": Vector2(46, 134), "r": 30.0, "col": Color(1, 1, 1)},
 ]
 ## Einfache Belegung: 4 große Knöpfe im Bogen um den Daumen + Super, wenn die Leiste voll ist
 const BUTTONS_SIMPLE := [
@@ -19,7 +19,7 @@ const BUTTONS_SIMPLE := [
 	{"b": "S", "label": "SPEZIAL", "pos": Vector2(935, 655), "r": 54.0, "col": Color(1, 0.85, 0.2)},
 	{"b": "B", "label": "SCHILD", "pos": Vector2(1200, 650), "r": 46.0, "col": Color(0.6, 0.75, 1.0)},
 	{"b": "X", "label": "SUPER", "pos": Vector2(1060, 440), "r": 44.0, "col": Color(1, 0.4, 0.95)},
-	{"b": "pause", "label": "II", "pos": Vector2(640, 36), "r": 28.0, "col": Color(1, 1, 1)},
+	{"b": "pause", "label": "II", "pos": Vector2(46, 134), "r": 30.0, "col": Color(1, 1, 1)},
 ]
 const STICK_R := 90.0
 var buttons: Array = BUTTONS

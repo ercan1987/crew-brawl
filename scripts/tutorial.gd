@@ -236,7 +236,7 @@ func draw(c: CanvasItem, time: float) -> void:
 	if finished:
 		var k: Dictionary = Game.keys(dev)
 		UI.panel(c, Rect2(Game.W * 0.5 - 330, 96, 660, 64), Color(0.03, 0.03, 0.14, 0.86), 14)
-		UI.prompt(c, Game.W * 0.5, 128, "Weiter üben oder " + k.pause + " → Hauptmenü", 26)
+		UI.prompt(c, Game.W * 0.5, 128, "Weiter üben oder " + k.pause + " = Hauptmenü", 26)
 		return
 	var st: Dictionary = STEPS[step]
 	var y := 92.0

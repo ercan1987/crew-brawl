@@ -35,6 +35,18 @@ func _ready() -> void:
 		Game.match = {"mode": "brawl", "players": [], "stage": "studio"}
 		goto("select")
 		return
+	if "--menu" in args:
+		goto("menu")
+		return
+	if "--records" in args:
+		Game.stats = {"matches": 0, "chars": {}}
+		for i in 12:
+			for k in 3 + i % 5:
+				Game.record_fight(str(Game.characters[(i * 7) % Game.characters.size()].id), k % 2 == 0, k)
+			Game.stats.matches += 3
+		goto("menu")
+		current.in_records = true
+		return
 	if "--advmap" in args:
 		goto("adventure")
 		return
@@ -53,6 +65,14 @@ func _ready() -> void:
 			else:
 				goto("arena")
 			return
+		if a == "--balance":
+			_bal_left = int(_args[_args.find("--balance") + 1].trim_prefix("--")) if _args.find("--balance") + 1 < _args.size() else 100
+			Game.settings.items = false
+			Game.settings.stocks = 2
+			Game.settings.time = 150
+			Game.settings.events = false
+			next_balance()
+			return
 		if a == "--tutorial":
 			load("res://scripts/menu.gd").start_tutorial()
 			return
@@ -60,6 +80,13 @@ func _ready() -> void:
 			_test_match(a)
 			return
 	goto("title")
+
+
+func _test_stage() -> String:
+	for st in Game.STAGES:
+		if "--" + st in _args:
+			return st
+	return "studio"
 
 
 func _test_match(a: String) -> void:
@@ -73,15 +100,15 @@ func _test_match(a: String) -> void:
 					off = int(x.substr(6))
 			for i in 8:
 				players.append({"char": ((i * 5) % n) if off < 0 else (off + i) % n, "cpu": true, "level": 3 + i % 3, "team": (i % 2) if a == "--team" else i})
-			Game.match = {"mode": "team" if a == "--team" else "brawl", "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
+			Game.match = {"mode": "team" if a == "--team" else "brawl", "players": players, "stage": _test_stage()}
 		"--duel":
 			players = [{"char": 15, "cpu": true, "level": 5, "team": 0}, {"char": 23, "cpu": true, "level": 4, "team": 1}]
-			Game.match = {"mode": "brawl", "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
+			Game.match = {"mode": "brawl", "players": players, "stage": _test_stage()}
 		"--koth", "--potato", "--coins", "--boss":
 			var cnt := 4 if a == "--boss" else 6
 			for i in cnt:
 				players.append({"char": (i * 7 + 3) % n, "cpu": true, "level": 3 + i % 3, "team": i})
-			Game.match = {"mode": a.substr(2), "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
+			Game.match = {"mode": a.substr(2), "players": players, "stage": _test_stage()}
 		"--arcade":
 			Game.arcade = {"ladder": [3, 8, 12], "round": 0, "wins": 0, "char": 17, "device": "cpu"}
 			Game.match = {"mode": "arcade", "players": [{"char": 17, "cpu": true, "level": 5}, {"char": 3, "cpu": true, "level": 3}], "stage": "strasse"}
@@ -89,6 +116,26 @@ func _test_match(a: String) -> void:
 			Game.match = {"mode": "street", "players": [{"char": 17, "cpu": true, "level": 5}, {"char": 0, "cpu": true, "level": 5}], "stage": "street"}
 		"--training":
 			Game.match = {"mode": "training", "players": [{"char": 17, "cpu": true, "level": 4}, {"char": 5, "cpu": true, "level": 3}], "stage": "studio"}
+	goto("arena")
+
+
+## Balance-Test: viele CPU-Duelle hintereinander, Ergebnis als "BAL sieger verlierer"
+var _bal_left := 0
+var _bal_i := 0
+
+
+func next_balance() -> void:
+	if _bal_left <= 0:
+		print("BALANCE FERTIG")
+		get_tree().quit()
+		return
+	_bal_left -= 1
+	var n := Game.characters.size()
+	var a := _bal_i % n
+	var b := (a + 1 + randi() % (n - 1)) % n
+	_bal_i += 1
+	Game.match = {"mode": "brawl", "balance": true, "stage": "studio",
+		"players": [{"char": a, "cpu": true, "level": 5, "team": 0}, {"char": b, "cpu": true, "level": 5, "team": 1}]}
 	goto("arena")
 
 
