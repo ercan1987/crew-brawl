@@ -108,6 +108,17 @@ func _on_draw() -> void:
 		var tl := int(ceil(arena.time_left))
 		var y := 70.0 if arena.layout_1v1() else 52.0
 		Game.text(c, Vector2(Game.W * 0.5 - 60, y), str(tl) if tl < 999 else "∞", 56, Color(1, 1, 1) if tl > 10 else Color(1, 0.3, 0.3), HORIZONTAL_ALIGNMENT_CENTER, 120, 9)
+	# Online: Verbindung und Ping
+	if arena.net_role != "offline":
+		var lbl: String = Online.link_label()
+		var txt := ""
+		if arena.net_role == "client":
+			txt = ("PING %d ms · " % Online.ping_ms if Online.ping_ms >= 0 else "") + lbl.to_upper()
+		elif lbl != "":
+			txt = lbl.to_upper()
+		if txt != "":
+			var bad: bool = Online.ping_ms > 140 or lbl.contains("Server")
+			Game.text(c, Vector2(0, 26), txt, 18, Color(1, 0.6, 0.3) if bad else Color(0.6, 1, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, Game.W - 18, 4)
 	# Combos
 	_draw_combos()
 	# Training

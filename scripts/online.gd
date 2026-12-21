@@ -481,7 +481,14 @@ func _member(k: String, v) -> void:
 
 func _on_bc(e: String, p: Dictionary) -> void:
 	var from := str(p.get("i", ""))
+	_seen[from] = t
 	match e:
+		"pk":
+			var myp: int = 1 if is_host() else int(me.get("pid", -1))
+			if int(p.get("to", -1)) == myp:
+				var raw := Marshalls.base64_to_raw(str(p.get("d", "")))
+				if raw.size() > 0:
+					_relay_in.append([int(p.get("fp", 0)), raw])
 		"st":
 			if members.has(from):
 				members[from].c = clampi(int(p.get("c", 0)), 0, Game.characters.size() - 1)
@@ -532,11 +539,9 @@ func all_ready() -> bool:
 
 func connected_pids() -> Array:
 	var arr := []
-	if rtc == null:
-		return arr
-	for pid in pcs:
-		var pdat := rtc.get_peer(pid) if rtc.has_peer(pid) else {}
-		if pdat.get("connected", false):
+	for k in members:
+		var pid := _pid_of(k)
+		if pid > 1 and (_rtc_ok(pid) or is_relay(pid)):
 			arr.append(pid)
 	return arr
 
@@ -551,9 +556,7 @@ func member_connected(k: String) -> bool:
 
 
 func _host_link_ok() -> bool:
-	if rtc == null or not rtc.has_peer(1):
-		return false
-	return rtc.get_peer(1).get("connected", false)
+	return _rtc_ok(1) or is_relay(1)
 
 
 func can_start() -> String:
@@ -615,11 +618,24 @@ func _close_rtc() -> void:
 	_pending_ice = {}
 
 
+func _nortc() -> bool:
+	if OS.has_feature("web"):
+		var v = JavaScriptBridge.eval("(location.hostname === 'localhost' && location.search.indexOf('nortc') >= 0) ? 1 : 0", true)
+		return v != null and int(v) == 1
+	return "--nortc" in OS.get_cmdline_user_args()
+
+
 func _setup_rtc() -> void:
 	if host_uid == "" or host_uid == _rtc_host:
 		return
+	if _nortc():
+		_close_rtc()
+		_rtc_host = host_uid
+		_rtc_since = t
+		return
 	_close_rtc()
 	_rtc_host = host_uid
+	_rtc_since = t
 	rtc = WebRTCMultiplayerPeer.new()
 	if is_host():
 		rtc.create_server()
@@ -679,12 +695,62 @@ func _on_signal(from: String, p: Dictionary) -> void:
 
 var _retry_rtc := 0.0
 
+# ------------------------------------------------------------------ Relay über den Server (Rückfall, wenn WebRTC nicht klappt)
+## Manche Netze (Firmen-WLAN, Handy-Netz) lassen keine direkte Verbindung zu. Dann laufen die Kampf-Pakete
+## über den Realtime-Kanal (etwas langsamer, gedrosselt). Sobald WebRTC doch klappt, wird wieder direkt gesendet.
+const RELAY_AFTER := 6.0          # so lange auf die direkte Verbindung warten
+var _seen := {}                   # uid -> Zeit der letzten Nachricht im Raum
+var _relay_in: Array = []         # empfangene Relay-Pakete [pid, bytes]
+var _relay_sent := {}             # pid -> [Zeitfenster-Start, Anzahl]
+var _rtc_since := 0.0
+var ping_ms := -1                 # Rundlaufzeit zum Host (Client) in ms
+var _ping_t := 0.0
+
+
+func _pid_of(k: String) -> int:
+	if k == host_uid:
+		return 1
+	return int(members.get(k, {}).get("pid", 0))
+
+
+func _uid_of_pid(pid: int) -> String:
+	if pid == 1:
+		return host_uid
+	for k in members:
+		if int(members[k].get("pid", 0)) == pid:
+			return k
+	return ""
+
+
+func _rtc_ok(pid: int) -> bool:
+	return rtc != null and rtc.has_peer(pid) and rtc.get_peer(pid).get("connected", false)
+
+
+## Läuft die Verbindung zu pid über den Server?
+func is_relay(pid: int) -> bool:
+	if _rtc_ok(pid) or topic == "":
+		return false
+	var k := _uid_of_pid(pid)
+	return k != "" and t - _rtc_since > RELAY_AFTER and t - float(_seen.get(k, -99.0)) < 6.0
+
+
+func link_label() -> String:
+	if is_host():
+		var r := 0
+		for k in members:
+			if is_relay(_pid_of(k)):
+				r += 1
+		return "" if r == 0 else "%d über Server" % r
+	if _rtc_ok(1):
+		return "direkt"
+	return "über Server" if is_relay(1) else "verbinde …"
+
 
 func _check_rtc() -> void:
 	# Client: hängt die Verbindung zu lange, neu versuchen
-	if not is_host() and rtc and topic != "" and not _host_link_ok():
+	if not is_host() and rtc and topic != "" and not _rtc_ok(1):
 		_retry_rtc += get_process_delta_time()
-		if _retry_rtc > 10.0:
+		if _retry_rtc > 10.0 and not is_relay(1):
 			_retry_rtc = 0.0
 			_rtc_host = ""
 			_setup_rtc()
@@ -694,6 +760,17 @@ func _check_rtc() -> void:
 
 ## Pakete im Kampf
 func send_packet(bytes: PackedByteArray, to_pid: int, reliable: bool) -> void:
+	if not _rtc_ok(to_pid) and is_relay(to_pid):
+		# gedrosselt: höchstens 15 unzuverlässige Pakete pro Sekunde und Ziel
+		var w: Array = _relay_sent.get(to_pid, [t, 0])
+		if t - float(w[0]) >= 1.0:
+			w = [t, 0]
+		if not reliable and int(w[1]) >= 15:
+			return
+		w[1] = int(w[1]) + 1
+		_relay_sent[to_pid] = w
+		_bc("pk", {"to": to_pid, "fp": 1 if is_host() else me.pid, "d": Marshalls.raw_to_base64(bytes)})
+		return
 	if rtc == null:
 		return
 	rtc.transfer_mode = MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
@@ -702,16 +779,37 @@ func send_packet(bytes: PackedByteArray, to_pid: int, reliable: bool) -> void:
 
 
 func read_packets() -> Array:
-	var out := []
-	if rtc == null:
-		return out
-	while rtc.get_available_packet_count() > 0:
-		var from := rtc.get_packet_peer()
-		out.append([from, rtc.get_packet()])
-	return out
+	var out := _relay_in
+	_relay_in = []
+	if rtc != null:
+		while rtc.get_available_packet_count() > 0:
+			var from := rtc.get_packet_peer()
+			out.append([from, rtc.get_packet()])
+	# Ping-Pakete (9 = Anfrage, 10 = Antwort) hier abfangen
+	var res := []
+	for pk in out:
+		var d: PackedByteArray = pk[1]
+		if d.size() == 5 and d[0] == 9:
+			var a := PackedByteArray([10])
+			a.append_array(d.slice(1))
+			send_packet(a, int(pk[0]), false)
+		elif d.size() == 5 and d[0] == 10:
+			var sent := d.decode_u32(1)
+			ping_ms = int((Time.get_ticks_msec() & 0x7fffffff) - sent)
+		else:
+			res.append(pk)
+	return res
+
+
+## Client: jede Sekunde den Ping zum Host messen
+func ping_tick(dt: float) -> void:
+	_ping_t += dt
+	if _ping_t >= 1.0 and not is_host() and topic != "":
+		_ping_t = 0.0
+		var b := PackedByteArray([9, 0, 0, 0, 0])
+		b.encode_u32(1, Time.get_ticks_msec() & 0x7fffffff)
+		send_packet(b, 1, false)
 
 
 func peer_alive(pid: int) -> bool:
-	if rtc == null or not rtc.has_peer(pid):
-		return false
-	return rtc.get_peer(pid).get("connected", false)
+	return _rtc_ok(pid) or is_relay(pid)

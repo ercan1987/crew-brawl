@@ -1974,6 +1974,7 @@ func _net_snapshot() -> PackedByteArray:
 
 func _net_client(real: float) -> void:
 	# Eingaben an den Host (60x pro Sekunde, klein)
+	Online.ping_tick(real)
 	if client_ctrl:
 		if local_fighter and is_instance_valid(local_fighter):
 			client_ctrl.airborne = local_fighter.z > 1.0
