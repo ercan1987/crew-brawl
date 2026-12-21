@@ -12,7 +12,7 @@ signal note(msg: String)
 const WS := "wss://grloxlkdvvpqnyuwbrwp.supabase.co/realtime/v1/websocket?apikey=%s&vsn=1.0.0"
 const KEY := "sb_publishable_moQJ0oxnzETXytKA-U4bag_YhyQHWgf"
 const LOBBY := "realtime:cb-lobby"
-const VERSION := 4
+const VERSION := 5
 const MAX_PLAYERS := 8
 const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"]}]}
 
@@ -89,7 +89,7 @@ func set_player_name(n: String) -> void:
 func set_char(c: int) -> void:
 	my_char = c
 	_save()
-	_refresh_meta()
+	_st_t = minf(_st_t, 0.15)   # gebündelt senden, auch beim schnellen Durchblättern
 
 
 # ------------------------------------------------------------------ Realtime-Socket
@@ -148,21 +148,52 @@ func _leave(tp: String) -> void:
 		chans.erase(tp)
 
 
+## Presence nur für langsam wechselnde Daten: Supabase erlaubt pro Kanal höchstens 5 Presence-Updates in 30 s
+## und schließt sonst den Kanal (ClientPresenceRateLimitReached) – genau das hat Online-Gegner „rausfliegen“ lassen.
+## Darum: höchstens 3 Updates je 30 s, alles Weitere wird zurückgehalten und später gesendet.
+var _track_log := {}      # Kanal -> Zeitpunkte der letzten Presence-Updates
+var _track_wait := {}     # Kanal -> zurückgehaltenes Meta
+
+
 func _track(tp: String, meta: Dictionary) -> void:
 	if not chans.has(tp):
 		return
 	chans[tp].track = meta
-	if chans[tp].ok:
-		_send({"topic": tp, "event": "presence", "ref": _next(), "join_ref": chans[tp].ref,
-			"payload": {"type": "presence", "event": "track", "payload": meta}})
+	if not chans[tp].ok:
+		return
+	var log: Array = _track_log.get(tp, [])
+	log = log.filter(func(x): return t - x < 31.0)
+	if log.size() >= 3:
+		_track_wait[tp] = meta
+		_track_log[tp] = log
+		return
+	log.append(t)
+	_track_log[tp] = log
+	_track_wait.erase(tp)
+	_send({"topic": tp, "event": "presence", "ref": _next(), "join_ref": chans[tp].ref,
+		"payload": {"type": "presence", "event": "track", "payload": meta}})
+
+
+func _flush_tracks() -> void:
+	for tp in _track_wait.keys():
+		if not chans.has(tp):
+			_track_wait.erase(tp)
+			continue
+		var log: Array = _track_log.get(tp, [])
+		if log.filter(func(x): return t - x < 31.0).size() < 3:
+			_track(tp, _track_wait[tp])
 
 
 func _bc(ev: String, payload: Dictionary) -> void:
-	if topic == "" or not chans.has(topic) or not chans[topic].ok:
+	_bc_to(topic, ev, payload)
+
+
+func _bc_to(tp: String, ev: String, payload: Dictionary) -> void:
+	if tp == "" or not chans.has(tp) or not chans[tp].ok:
 		return
 	payload["i"] = uid
-	_send({"topic": topic, "event": "broadcast", "payload": {"type": "broadcast", "event": ev, "payload": payload},
-		"ref": _next(), "join_ref": chans[topic].ref})
+	_send({"topic": tp, "event": "broadcast", "payload": {"type": "broadcast", "event": ev, "payload": payload},
+		"ref": _next(), "join_ref": chans[tp].ref})
 
 
 func _process(dt: float) -> void:
@@ -200,15 +231,38 @@ func _process(dt: float) -> void:
 		if _retry <= 0.0:
 			_retry = 4.0
 			_ensure_socket()
+	_flush_tracks()
+	# Eigener Zustand (Kämpfer, Bereit) per Broadcast, regelmäßig wiederholt für Neue im Raum
+	if topic != "" and chans.has(topic) and chans[topic].ok:
+		_st_t -= dt
+		if _st_t <= 0.0:
+			_st_t = 2.0
+			_bc("st", {"c": my_char, "r": me.r})
 	if topic != "" and is_host() and chans.has(topic) and chans[topic].ok and not in_match:
 		_cfg_t -= dt
 		if _cfg_t <= 0.0:
 			_cfg_t = 3.0
 			_bc("cfg", {"c": cfg, "ok": connected_pids()})
+	if topic != "" and is_host():
+		_lobby_t -= dt
+		if _lobby_t <= 0.0:
+			_lobby_t = 3.0
 			_publish_lobby()
+	# Raumliste: Räume, die sich nicht mehr melden, verschwinden
+	if lobby_on and not rooms.is_empty():
+		var gone := []
+		for k in rooms:
+			if t - float(rooms[k].get("seen", t)) > 9.0:
+				gone.append(k)
+		if not gone.is_empty():
+			for k in gone:
+				rooms.erase(k)
+			changed.emit()
 
 
 var _cfg_t := 0.0
+var _st_t := 0.0
+var _lobby_t := 0.0
 
 
 func _on_msg(m: Dictionary) -> void:
@@ -225,6 +279,12 @@ func _on_msg(m: Dictionary) -> void:
 				_track(tp, chans[tp].track)
 		else:
 			_set_status("fehler")
+		return
+	# Kanal vom Server geschlossen (z. B. Limit erreicht) -> sauber neu beitreten
+	if (ev == "phx_close" or ev == "phx_error" or (ev == "system" and str(pl.get("status", "")) == "error")) and chans.has(tp):
+		chans[tp].ref = ""
+		chans[tp].ok = false
+		_track_log.erase(tp)
 		return
 	if tp == LOBBY:
 		_on_lobby(ev, pl)
@@ -245,49 +305,50 @@ func lobby_open() -> void:
 
 func lobby_close() -> void:
 	lobby_on = false
-	if chans.has(LOBBY) and chans[LOBBY].track == null:
+	if chans.has(LOBBY) and not (topic != "" and is_host()):
 		_leave(LOBBY)
 
 
+## Raumliste läuft komplett über Broadcast (Hosts melden ihren Raum alle 3 s), nicht über Presence
 func _on_lobby(ev: String, pl: Dictionary) -> void:
-	match ev:
-		"presence_state":
-			rooms = {}
-			for k in pl:
-				_lobby_add(str(k), pl[k])
-		"presence_diff":
-			for k in pl.get("leaves", {}):
-				if not pl.get("joins", {}).has(k):
-					rooms.erase(str(k))
-			for k in pl.get("joins", {}):
-				_lobby_add(str(k), pl.joins[k])
-	changed.emit()
+	if ev != "broadcast":
+		return
+	var e := str(pl.get("event", ""))
+	var mt = pl.get("payload", {})
+	if not (mt is Dictionary):
+		return
+	var k := str(mt.get("i", ""))
+	if k == "" or k == uid:
+		return
+	if e == "gone":
+		rooms.erase(k)
+		changed.emit()
+	elif e == "room":
+		if int(mt.get("v", 0)) != VERSION or str(mt.get("id", "")) == "":
+			return
+		rooms[k] = {"id": str(mt.id).left(6), "nm": str(mt.get("nm", "Raum")).left(24), "h": str(mt.get("h", "?")).left(16),
+			"m": str(mt.get("m", "brawl")), "n": clampi(int(mt.get("n", 1)), 1, MAX_PLAYERS), "s": str(mt.get("s", "lobby")), "seen": t}
+		changed.emit()
 
 
-func _lobby_add(k: String, v) -> void:
-	if not (v is Dictionary) or v.get("metas", []).is_empty():
-		return
-	var mt: Dictionary = v.metas[-1]
-	if int(mt.get("v", 0)) != VERSION or str(mt.get("id", "")) == "":
-		return
-	rooms[k] = {"id": str(mt.id).left(6), "nm": str(mt.get("nm", "Raum")).left(24), "h": str(mt.get("h", "?")).left(16),
-		"m": str(mt.get("m", "brawl")), "n": clampi(int(mt.get("n", 1)), 1, MAX_PLAYERS), "s": str(mt.get("s", "lobby"))}
+var _lobby_listed := false
 
 
 func _publish_lobby() -> void:
 	if not is_host() or topic == "":
 		return
+	if not chans.has(LOBBY):
+		_join(LOBBY, null)
+		_lobby_t = 0.5
+		return
 	if cfg.get("p", false):
-		if chans.has(LOBBY) and chans[LOBBY].track != null:
-			_track(LOBBY, {})
-			_send({"topic": LOBBY, "event": "presence", "ref": _next(), "join_ref": chans[LOBBY].ref, "payload": {"type": "presence", "event": "untrack", "payload": {}}})
-			chans[LOBBY].track = null
+		if _lobby_listed:
+			_bc_to(LOBBY, "gone", {})
+			_lobby_listed = false
 		return
 	var meta := {"v": VERSION, "id": room_code, "nm": cfg.nm, "h": my_name, "m": cfg.mode, "n": members.size() + 1 + int(cfg.cpus), "s": "kampf" if in_match else "lobby"}
-	if not chans.has(LOBBY):
-		_join(LOBBY, meta)
-	elif chans[LOBBY].track == null or JSON.stringify(chans[LOBBY].track) != JSON.stringify(meta):
-		_track(LOBBY, meta)
+	_bc_to(LOBBY, "room", meta)
+	_lobby_listed = chans[LOBBY].ok
 
 
 # ------------------------------------------------------------------ Räume
@@ -319,12 +380,13 @@ func _enter(code: String) -> void:
 
 
 func leave() -> void:
+	if _lobby_listed and chans.has(LOBBY):
+		_bc_to(LOBBY, "gone", {})
+	_lobby_listed = false
 	if topic != "":
 		_leave(topic)
-	if chans.has(LOBBY) and chans[LOBBY].track != null:
+	if chans.has(LOBBY) and not lobby_on:
 		_leave(LOBBY)
-		if lobby_on:
-			_join(LOBBY, null)
 	topic = ""
 	room_code = ""
 	members = {}
@@ -338,18 +400,26 @@ func in_room() -> bool:
 	return topic != ""
 
 
+## Presence enthält nur, was sich (fast) nie ändert; Kämpfer und Bereit-Status gehen per Broadcast („st“)
 func _meta() -> Dictionary:
-	return {"n": my_name, "c": my_char, "r": me.r, "j": me.j, "pid": me.pid, "v": VERSION}
+	return {"n": my_name, "j": me.j, "pid": me.pid, "v": VERSION}
 
 
 func _refresh_meta() -> void:
-	if topic != "":
+	if topic != "" and chans.has(topic) and JSON.stringify(chans[topic].track) != JSON.stringify(_meta()):
 		_track(topic, _meta())
+	_send_state()
+
+
+func _send_state() -> void:
+	if topic != "":
+		_bc("st", {"c": my_char, "r": me.r})
+		_st_t = 2.0
 
 
 func set_ready(r: bool) -> void:
 	me.r = r
-	_refresh_meta()
+	_send_state()
 	changed.emit()
 
 
@@ -399,15 +469,23 @@ func _member(k: String, v) -> void:
 		return
 	var mt: Dictionary = v.metas[-1]
 	var new := not members.has(k)
-	members[k] = {"n": str(mt.get("n", "?")).left(16), "c": clampi(int(mt.get("c", 0)), 0, Game.characters.size() - 1),
-		"r": bool(mt.get("r", false)), "j": float(mt.get("j", 0.0)), "pid": int(mt.get("pid", 0))}
+	var old: Dictionary = members.get(k, {})
+	members[k] = {"n": str(mt.get("n", "?")).left(16), "c": int(old.get("c", 0)),
+		"r": bool(old.get("r", false)), "j": float(mt.get("j", 0.0)), "pid": int(mt.get("pid", 0))}
 	if new:
 		note.emit("%s ist da" % members[k].n)
+		_st_t = minf(_st_t, 0.2)   # Neuling bekommt unseren Zustand gleich
+		if is_host():
+			_cfg_t = minf(_cfg_t, 0.2)
 
 
 func _on_bc(e: String, p: Dictionary) -> void:
 	var from := str(p.get("i", ""))
 	match e:
+		"st":
+			if members.has(from):
+				members[from].c = clampi(int(p.get("c", 0)), 0, Game.characters.size() - 1)
+				members[from].r = bool(p.get("r", false))
 		"cfg":
 			if from == host_uid and p.get("c") is Dictionary:
 				cfg = p.c
