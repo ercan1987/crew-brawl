@@ -80,7 +80,7 @@ func _on_go(seats: Array, cfg: Dictionary) -> void:
 	Game.settings.rules = str(cfg.get("rules", "percent"))
 	var stg: String = str(cfg.get("stage", "random"))
 	if stg == "random":
-		stg = ["studio", "strasse", "dach"][int(Online.room_code.hash()) % 3 if Online.room_code != "" else 0]
+		stg = Game.STAGES[int(Online.room_code.hash()) % Game.STAGES.size() if Online.room_code != "" else 0]
 	Game.match = {"mode": cfg.get("mode", "brawl"), "players": players, "stage": stg,
 		"net": "host" if Online.is_host() else "client"}
 	Game.goto("vs")
@@ -102,7 +102,7 @@ func _host_rows() -> Array:
 	return [
 		["Modus", Game.MODE_NAMES.get(c.mode, "Brawl")],
 		["Regeln", "Prozent (Smash)" if c.get("rules", "percent") == "percent" else "Lebensbalken"],
-		["Arena", {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)"}.get(c.stage, "Zufall")],
+		["Arena", Game.STAGE_NAMES.get(c.stage, "Zufall")],
 		["Leben", str(c.stocks)],
 		["Zeitlimit", "aus" if int(c.time) == 0 else "%d s" % int(c.time)],
 		["Items", "an" if c.items else "aus"],
@@ -119,7 +119,7 @@ func _host_change(i: int, d: int) -> void:
 			Online.set_cfg("mode", ms[wrapi(ms.find(c.mode) + d, 0, ms.size())])
 		1: Online.set_cfg("rules", "hp" if c.get("rules", "percent") == "percent" else "percent")
 		2:
-			var st := ["random", "studio", "strasse", "dach"]
+			var st: Array = ["random"] + Game.STAGES
 			Online.set_cfg("stage", st[wrapi(st.find(c.stage) + d, 0, st.size())])
 		3: Online.set_cfg("stocks", clampi(int(c.stocks) + d, 1, 9))
 		4:

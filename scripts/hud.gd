@@ -113,6 +113,8 @@ func _on_draw() -> void:
 	# Training
 	if arena.mode == "training":
 		_draw_training()
+	else:
+		_draw_hints()
 	# Super-Einblendung
 	if cutin_t > 0.0 and cutin_f and is_instance_valid(cutin_f):
 		_draw_cutin()
@@ -215,6 +217,39 @@ func _meter(pos: Vector2, w: float, m: float, right := false) -> void:
 # ------------------------------------------------------------------ Panels (3-8 Spieler)
 
 ## Smash: Lupen-Blasen für Kämpfer außerhalb des Bildes
+## Tasten-Hinweise: in den ersten Kämpfen eine Leiste, und immer ein Rettungs-Tipp, wenn man neben die Bühne fällt
+func _draw_hints() -> void:
+	var c := canvas
+	var hs: Array = arena.hint_humans()
+	if hs.is_empty() or not arena.smash:
+		return
+	if int(Game.settings.hint_fights) < 3 and arena.phase == "fight":
+		var dev: String = hs[0].ctrl.device if hs[0].ctrl else (arena.client_ctrl.device if arena.client_ctrl else "kb_solo")
+		if dev == "local":
+			dev = "pad:0" if Game.last_device == "pad" and Input.get_connected_joypads().size() > 0 else "kb_solo"
+		var k: Dictionary = Game.keys(dev)
+		var a := clampf(1.0 - maxf(0.0, arena.phase_t - 25.0) / 3.0, 0.35, 1.0)
+		var y := 118.0 if arena.layout_1v1() else 100.0
+		var txt := "%s Laufen · %s Springen · %s Angriff (halten = Smash) · %s Spezial · %s Schild · %s Super" % [k.move, k.jump, k.attack, k.special, k.shield, k.super]
+		var r := Rect2(Game.W * 0.5 - 560, y - 22, 1120, 44)
+		FD.rect(c, r, Color(0.02, 0.02, 0.1, 0.55 * a))
+		UI.prompt(c, Game.W * 0.5, y, txt, 20, Color(1, 1, 1, a))
+	for f in hs:
+		if not is_instance_valid(f) or f.blasted or f.state == Fighter.S.DEAD:
+			continue
+		if arena.stage.is_offstage(f.position.x, f.z) and not f.on_floor and f.state != Fighter.S.LEDGE:
+			var dev2: String = f.ctrl.device if f.ctrl else "kb_solo"
+			if dev2 == "local":
+				dev2 = "kb_solo"
+			var k2: Dictionary = Game.keys(dev2)
+			var sp: Vector2 = arena.world_to_screen(Vector2(f.position.x, 600.0 - f.z - 230.0 * f.size_scale))
+			sp.x = clampf(sp.x, 300.0, Game.W - 300.0)
+			sp.y = clampf(sp.y, 150.0, Game.H - 170.0)
+			var pulse := 0.75 + 0.25 * sin(t * 10.0)
+			FD.glow_e(c, sp, Vector2(160, 34), Color(1, 0.5, 0.1, 0.35 * pulse))
+			UI.prompt(c, sp.x, sp.y, ("%s Doppelsprung · " % k2.jump if f.jumps_left > 0 else "") + "%s + %s Zurück!" % [k2.up, k2.special], 26, Color(1, 0.9, 0.4))
+
+
 func _draw_offscreen() -> void:
 	var c := canvas
 	for f in arena.fighters:
@@ -390,6 +425,9 @@ func _draw_cutin() -> void:
 
 func _draw_training() -> void:
 	var c := canvas
+	if arena.tut:
+		arena.tut.draw(c, t)
+		return
 	var p = arena.fighters[0] if arena.fighters.size() > 0 else null
 	if p == null or not is_instance_valid(p) or p.ctrl == null:
 		return
@@ -447,7 +485,11 @@ func _draw_moves() -> void:
 		Game.text(c, Vector2(x + 10, y + 28), cat, 15, cc, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 		Game.text(c, Vector2(x + 95, y + 29), str(ml[i][1]), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280, 4)
 		Game.text(c, Vector2(x + 380, y + 29), str(ml[i][2]), 18, Color(1, 0.82, 0.35), HORIZONTAL_ALIGNMENT_LEFT, 205, 4)
-	if arena.smash:
+	if arena.smash and Game.settings.controls == "simple":
+		var k: Dictionary = Game.keys("pad:0" if Game.last_device == "pad" else "kb_solo")
+		UI.prompt(c, Game.W * 0.5, Game.H - 62, "%s Angriff · Richtung + %s halten = Smash · %s Spezial · %s Springen · %s Schild · %s Super" % [k.attack, k.attack, k.special, k.jump, k.shield, k.super], 19)
+		UI.prompt(c, Game.W * 0.5, Game.H - 24, "%s + %s = Greifen · %s + Richtung = Ausweichen · in der Luft nochmal %s = Doppelsprung · Zurück mit %s" % [k.shield, k.attack, k.shield, k.jump, k.pause], 19)
+	elif arena.smash:
 		Game.text(c, Vector2(0, Game.H - 66), "Tastatur: J Angriff · K Smash · L/Leertaste Sprung · U Spezial · I Schild · O Greifen   |   Gamepad: rechte Taste Angriff · untere Spezial · linke/obere Sprung · R Schild · L Greifen · rechter Stick Smash", 17, Color(1, 0.9, 0.6, 0.9), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 		Game.text(c, Vector2(0, Game.H - 42), "Sprung kurz tippen = kleiner Sprung (oder Sprung + Angriff zusammen) · in der Luft nochmal = Doppelsprung · runter tippen = Fast-Fall · Plattform: runter tippen = durchfallen", 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 		Game.text(c, Vector2(0, Game.H - 18), "Schild + Seite = Rolle · Schild + runter = Ausweichen · Schild in der Luft = Luftausweichen · Kante: hoch = hochziehen, Sprung, Schild = Rolle, Angriff · Zurück mit Esc", 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)

@@ -334,7 +334,7 @@ func _draw_info(i: int) -> void:
 	# Spezialangriffe
 	var sp: Dictionary = c.get("specials", {})
 	var sm := not (mode in ["street", "adventure"])
-	var bk := "B" if sm else "S"
+	var bk := "SPEZIAL" if Game.settings.get("controls", "simple") == "simple" else ("B" if sm else "S")
 	var rows := [[bk, sp.get("n", {}).get("name", "-")], [("SEITE + " if sm else "VOR + ") + bk, sp.get("f", {}).get("name", "-")],
 		["HOCH + " + bk, sp.get("u", {}).get("name", MovesetScript.up_special_name(c))], ["RUNTER + " + bk, sp.get("b", {}).get("name", "-")],
 		["LUFT RUNTER + " + bk, sp.get("a", {}).get("name", "-")], ["FINAL" if sm else "SUPER", c.get("super", {}).get("name", "-")]]

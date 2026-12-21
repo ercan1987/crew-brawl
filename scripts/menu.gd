@@ -2,6 +2,7 @@ extends Node2D
 ## Hauptmenü mit Spielmodi und Einstellungen.
 
 const MODES := [
+	{"id": "tutorial", "name": "TUTORIAL", "desc": "Die Steuerung in 2 Minuten lernen · Schritt für Schritt"},
 	{"id": "brawl", "name": "BRAWL", "desc": "Jeder gegen jeden · bis zu 8 Spieler und CPUs"},
 	{"id": "online", "name": "ONLINE", "desc": "Übers Internet · bis zu 8 Spieler · Raum erstellen oder beitreten"},
 	{"id": "team", "name": "TEAM-BRAWL", "desc": "Teams gegeneinander · bis zu 8 Spieler"},
@@ -33,25 +34,33 @@ func setup(_args: Dictionary) -> void:
 
 func _ready() -> void:
 	Game.play_music("menu")
+	sel = 1 if Game.settings.tutorial_done else 0
+
+
+const SET_KEYS := ["controls", "gfx", "stocks", "time", "items", "cpu_level", "stage", "rules", "events", "tap_jump", "rumble", "vol_music", "vol_sfx", "vol_voice"]
 
 
 func _settings_rows() -> Array:
 	var s: Dictionary = Game.settings
-	return [
-		["Leben (Brawl)", str(s.stocks)],
-		["Zeitlimit", "aus" if s.time == 0 else "%d s" % s.time],
-		["Items", "an" if s.items else "aus"],
-		["CPU-Stärke", "%d / 5" % s.cpu_level],
-		["Arena", {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)"}[s.stage]],
-		["Gamepad-Vibration", "an" if s.rumble else "aus"],
-		["Regeln (Brawl/Party)", "Prozent (Smash)" if s.rules == "percent" else "Lebensbalken"],
-		["Arena-Ereignisse", "an" if s.events else "aus"],
-		["Stick hoch = Sprung", "an" if s.tap_jump else "aus"],
-		["Musik", _bar(s.vol_music)],
-		["Effekte", _bar(s.vol_sfx)],
-		["Ansager", _bar(s.vol_voice)],
-		["Zurück", ""],
-	]
+	var rows := []
+	for k in SET_KEYS:
+		match k:
+			"controls": rows.append(["Steuerung", "EINFACH (4 Tasten)" if s.controls == "simple" else "PROFI (Smash-Belegung)"])
+			"gfx": rows.append(["Grafik", {"auto": "Automatisch", "high": "Hoch", "mid": "Mittel", "low": "Niedrig"}[s.get("gfx", "auto")]])
+			"stocks": rows.append(["Leben (Brawl)", str(s.stocks)])
+			"time": rows.append(["Zeitlimit", "aus" if s.time == 0 else "%d s" % s.time])
+			"items": rows.append(["Items", "an" if s.items else "aus"])
+			"cpu_level": rows.append(["CPU-Stärke", "%d / 5" % s.cpu_level])
+			"stage": rows.append(["Arena", Game.STAGE_NAMES.get(s.stage, s.stage)])
+			"rules": rows.append(["Regeln (Brawl/Party)", "Prozent (Smash)" if s.rules == "percent" else "Lebensbalken"])
+			"events": rows.append(["Arena-Ereignisse", "an" if s.events else "aus"])
+			"tap_jump": rows.append(["Stick hoch = Sprung (Profi)", "an" if s.tap_jump else "aus"])
+			"rumble": rows.append(["Gamepad-Vibration", "an" if s.rumble else "aus"])
+			"vol_music": rows.append(["Musik", _bar(s.vol_music)])
+			"vol_sfx": rows.append(["Effekte", _bar(s.vol_sfx)])
+			"vol_voice": rows.append(["Ansager", _bar(s.vol_voice)])
+	rows.append(["Zurück", ""])
+	return rows
 
 
 func _bar(v: int) -> String:
@@ -60,28 +69,34 @@ func _bar(v: int) -> String:
 
 func _change(i: int, d: int) -> void:
 	var s: Dictionary = Game.settings
-	match i:
-		0: s.stocks = clampi(s.stocks + d, 1, 9)
-		1:
+	match SET_KEYS[i]:
+		"controls": s.controls = "pro" if s.controls == "simple" else "simple"
+		"gfx":
+			var g := ["auto", "high", "mid", "low"]
+			s.gfx = g[wrapi(g.find(s.get("gfx", "auto")) + d, 0, g.size())]
+			Game.apply_gfx()
+		"stocks": s.stocks = clampi(s.stocks + d, 1, 9)
+		"time":
 			var opts := [0, 60, 120, 180, 300]
 			s.time = opts[wrapi(opts.find(s.time) + d, 0, opts.size())]
-		2: s.items = not s.items
-		3: s.cpu_level = clampi(s.cpu_level + d, 1, 5)
-		4:
-			var st := ["random", "studio", "strasse", "dach"]
+		"items": s.items = not s.items
+		"cpu_level": s.cpu_level = clampi(s.cpu_level + d, 1, 5)
+		"stage":
+			var st: Array = ["random"] + Game.STAGES
 			s.stage = st[wrapi(st.find(s.stage) + d, 0, st.size())]
-		5: s.rumble = not s.rumble
-		6: s.rules = "hp" if s.rules == "percent" else "percent"
-		7: s.events = not s.events
-		8: s.tap_jump = not s.tap_jump
-		9:
+		"rumble": s.rumble = not s.rumble
+		"rules": s.rules = "hp" if s.rules == "percent" else "percent"
+		"events": s.events = not s.events
+		"tap_jump": s.tap_jump = not s.tap_jump
+		"vol_music":
 			s.vol_music = wrapi(s.vol_music + d, 0, 11)
 			Game._process(0.0)
-		10: s.vol_sfx = wrapi(s.vol_sfx + d, 0, 11)
-		11:
+		"vol_sfx": s.vol_sfx = wrapi(s.vol_sfx + d, 0, 11)
+		"vol_voice":
 			s.vol_voice = wrapi(s.vol_voice + d, 0, 11)
 			Game.announce("kampf")
-	Game.play_sfx("move" if i != 10 else "hit_med", -4.0)
+	Game.save_settings()
+	Game.play_sfx("move" if SET_KEYS[i] != "vol_sfx" else "hit_med", -4.0)
 
 
 func _process(delta: float) -> void:
@@ -137,7 +152,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if in_settings:
 		var rows := _settings_rows()
 		for i in rows.size():
-			var r := Rect2(340, 128 + i * 41, 600, 37)
+			var r := Rect2(340, 112 + i * 36, 600, 32)
 			if r.has_point(p):
 				ssel = i
 				if i == rows.size() - 1:
@@ -146,7 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_change(i, 1)
 		return
 	for i in MODES.size():
-		if Rect2(80, 150 + i * 58, 520, 50).has_point(p):
+		if Rect2(80, 144 + i * 50, 520, 44).has_point(p):
 			if sel == i:
 				_pick(i)
 			else:
@@ -171,8 +186,26 @@ func _pick(i: int) -> void:
 	if id == "adventure":
 		Game.goto("adventure")
 		return
+	if id == "tutorial":
+		start_tutorial()
+		return
 	Game.match = {"mode": id, "players": [], "stage": Game.settings.stage}
 	Game.goto("select")
+
+
+## Tutorial direkt starten: Gerät erkennen, zufälliger Kämpfer, Dummy daneben
+static func start_tutorial() -> void:
+	var dev := "kb_solo"
+	if DisplayServer.is_touchscreen_available() and OS.has_feature("mobile"):
+		dev = "touch"
+	elif Input.get_connected_joypads().size() > 0 and Game.last_device.begins_with("pad"):
+		dev = "pad:%d" % Input.get_connected_joypads()[0]
+	var n := Game.characters.size()
+	var a := randi() % n
+	var b := (a + 1 + randi() % (n - 1)) % n
+	Game.match = {"mode": "training", "tutorial": true, "stage": "studio",
+		"players": [{"char": a, "device": dev, "team": 0}, {"char": b, "cpu": true, "level": 1, "team": 1}]}
+	Game.goto("arena")
 
 
 func _pick_party(i: int) -> void:
@@ -206,7 +239,7 @@ func _draw() -> void:
 		Game.text(self, Vector2(0, 108), "EINSTELLUNGEN", 54, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 10)
 		var rows := _settings_rows()
 		for i in rows.size():
-			var r := Rect2(340, 128 + i * 41, 600, 37)
+			var r := Rect2(340, 112 + i * 36, 600, 32)
 			UI.bar(self, r, i == ssel, t, 10.0)
 			Game.text(self, Vector2(r.position.x + 24, r.position.y + 28), rows[i][0], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 			if rows[i][1] != "":
@@ -214,24 +247,37 @@ func _draw() -> void:
 		UI.footer(self, "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück")
 		return
 	for i in MODES.size():
-		var r := Rect2(80, 150 + i * 58, 520, 50)
+		var r := Rect2(80, 144 + i * 50, 520, 44)
 		var on := i == sel
 		var x := r.position.x + (18.0 if on else 0.0)
 		UI.bar(self, Rect2(x, r.position.y, r.size.x, r.size.y), on, t)
-		Game.text(self, Vector2(x + 30, r.position.y + 38), MODES[i].name, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		Game.text(self, Vector2(x + 30, r.position.y + 35), MODES[i].name, 32, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		if MODES[i].id == "tutorial" and not Game.settings.tutorial_done:
+			var bx := x + 300.0
+			UI.panel(self, Rect2(bx, r.position.y + 8, 92, 28), Color(0.25, 0.85, 0.35), 8)
+			Game.text(self, Vector2(bx, r.position.y + 31), "NEU HIER?", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 92, 4)
 	# Infobox rechts
 	var info := Rect2(660, 170, 560, 480)
 	Game.rrect(self, info, Color(0.03, 0.03, 0.15, 0.75), 20)
 	Game.text(self, Vector2(info.position.x + 30, info.position.y + 70), MODES[sel].name, 56, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
 	Game.text_wrapped(self, Vector2(info.position.x + 30, info.position.y + 115), MODES[sel].desc, 24, Color.WHITE, info.size.x - 60, 28)
-	var lines := [
-		"STEUERUNG (WIE SMASH)",
-		"Tastatur: WASD/Pfeile · J Angriff · K Smash · L Sprung",
-		"U Spezial · I Schild · O Greifen · Esc Pause",
-		"2 Spieler: links WASD + F G Leer H R T · rechts Pfeile + J K L U I O",
-		"Gamepad: rechts Angriff · unten Spezial · oben/links Sprung",
-		"R Schild · L Greifen · rechter Stick Smash · Stick schnippen + Angriff = Smash",
-	]
-	for i in lines.size():
-		Game.text(self, Vector2(info.position.x + 30, info.position.y + 210 + i * 40), lines[i], 24 if i > 0 else 30, Color(1, 0.85, 0.5) if i == 0 else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 50, 5)
+	if Game.settings.controls == "simple":
+		Game.text(self, Vector2(info.position.x + 30, info.position.y + 215), "STEUERUNG (EINFACH)", 30, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		var k: Dictionary = Game.keys("pad:0" if Game.last_device == "pad" else "kb_solo")
+		var rows := [k.move + " Laufen   " + k.jump + " Springen", k.attack + " Angriff · halten = Smash", k.special + " Spezial · " + k.up + " + " + k.special + " = zurück",
+			k.shield + " Schild · + " + k.attack + " = Greifen", k.super + " = Super (Leiste voll)"]
+		for i in rows.size():
+			UI.prompt(self, info.position.x + 30, info.position.y + 258 + i * 42, rows[i], 22, Color.WHITE, true)
+		Game.text(self, Vector2(info.position.x + 30, info.position.y + 470), "Profi-Belegung wie Smash: Einstellungen → Steuerung", 18, Color(1, 1, 1, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	else:
+		var lines := [
+			"STEUERUNG (PROFI, WIE SMASH)",
+			"Tastatur: WASD/Pfeile · J Angriff · K Smash · L Sprung",
+			"U Spezial · I Schild · O Greifen · Esc Pause",
+			"2 Spieler: links WASD + F G Leer H R T · rechts Pfeile + J K L U I O",
+			"Gamepad: rechts Angriff · unten Spezial · oben/links Sprung",
+			"R Schild · L Greifen · rechter Stick Smash · Stick schnippen + Angriff = Smash",
+		]
+		for i in lines.size():
+			Game.text(self, Vector2(info.position.x + 30, info.position.y + 210 + i * 40), lines[i], 24 if i > 0 else 30, Color(1, 0.85, 0.5) if i == 0 else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 50, 5)
 	UI.footer(self, "Hoch/Runter wählen · Enter/A bestätigen")

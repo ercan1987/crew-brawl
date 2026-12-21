@@ -12,7 +12,17 @@ const BUTTONS := [
 	{"b": "X", "label": "SUPER", "pos": Vector2(1200, 400), "r": 40.0, "col": Color(1, 0.4, 0.95)},
 	{"b": "pause", "label": "II", "pos": Vector2(640, 36), "r": 28.0, "col": Color(1, 1, 1)},
 ]
+## Einfache Belegung: 4 große Knöpfe im Bogen um den Daumen + Super, wenn die Leiste voll ist
+const BUTTONS_SIMPLE := [
+	{"b": "P", "label": "ANGRIFF", "pos": Vector2(1075, 600), "r": 66.0, "col": Color(1, 0.55, 0.15)},
+	{"b": "J", "label": "SPRUNG", "pos": Vector2(1200, 500), "r": 56.0, "col": Color(0.45, 0.9, 0.4)},
+	{"b": "S", "label": "SPEZIAL", "pos": Vector2(935, 655), "r": 54.0, "col": Color(1, 0.85, 0.2)},
+	{"b": "B", "label": "SCHILD", "pos": Vector2(1200, 650), "r": 46.0, "col": Color(0.6, 0.75, 1.0)},
+	{"b": "X", "label": "SUPER", "pos": Vector2(1060, 440), "r": 44.0, "col": Color(1, 0.4, 0.95)},
+	{"b": "pause", "label": "II", "pos": Vector2(640, 36), "r": 28.0, "col": Color(1, 1, 1)},
+]
 const STICK_R := 90.0
+var buttons: Array = BUTTONS
 
 var arena = null
 var canvas: Node2D
@@ -29,6 +39,8 @@ func _ready() -> void:
 	layer = 6
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	active = DisplayServer.is_touchscreen_available() and _has_touch_player()
+	if Game.settings.get("controls", "simple") == "simple":
+		buttons = BUTTONS_SIMPLE
 	visible = active
 	canvas = Node2D.new()
 	add_child(canvas)
@@ -62,7 +74,7 @@ func _input(event: InputEvent) -> void:
 		if event.pressed:
 			if arena and arena.overlay != "":
 				return
-			for b in BUTTONS:
+			for b in buttons:
 				if pos.distance_to(b.pos) < b.r * 1.3:
 					fingers[id] = b.b
 					Game.touch_state[b.b] = true
@@ -116,7 +128,7 @@ func _on_draw() -> void:
 		for f in arena.fighters:
 			if is_instance_valid(f) and f.ctrl and f.ctrl.device == "touch":
 				p1 = f
-	for b in BUTTONS:
+	for b in buttons:
 		var on: bool = Game.touch_state.get(b.b, false) == true
 		var c: Color = b.col
 		c.a = 0.75 if on else 0.35
@@ -126,7 +138,7 @@ func _on_draw() -> void:
 		FD.circle(canvas, b.pos, b.r, c)
 		FD.arc(canvas, b.pos, b.r, 0, TAU, 32, Color(1, 1, 1, 0.6), 3)
 		var lab: String = b.label
-		if arena and arena.smash:
+		if arena and arena.smash and buttons == BUTTONS:
 			lab = {"P": "ANGRIFF", "K": "SMASH", "B": "SCHILD", "X": "FINAL"}.get(b.b, b.label)
 		var fs := 20 if lab.length() > 2 else 30
 		canvas.draw_string(Game.font, b.pos + Vector2(-b.r, fs * 0.35), lab, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, fs, Color(1, 1, 1, 0.95))

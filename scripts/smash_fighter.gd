@@ -788,6 +788,8 @@ func _actions(inp: Vector2, from_idle: bool) -> void:
 		if meter >= 100.0:
 			_super()
 			return
+		if c.simple:
+			c.cpu_press("S")
 	if c.take("S"):
 		match d:
 			"up": _special("u")
@@ -867,6 +869,10 @@ func _actions(inp: Vector2, from_idle: bool) -> void:
 					_start_move("jab3")
 				else:
 					_start_move("jab1")
+
+
+func _airborne() -> bool:
+	return not on_floor
 
 
 func _start_jsquat() -> void:

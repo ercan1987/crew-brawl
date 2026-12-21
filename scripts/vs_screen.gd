@@ -21,7 +21,7 @@ func _ready() -> void:
 			{"device": "cpu", "cpu": true, "char": a.ladder[r], "team": 1, "level": clampi(Game.settings.cpu_level - 1 + r / 2 + (1 if last else 0), 1, 5),
 				"scale": 1.25 if last else 1.0, "boss": last},
 		]
-		Game.match.stage = ["studio", "strasse", "dach"][r % 3] if Game.settings.stage == "random" else Game.settings.stage
+		Game.match.stage = Game.STAGES[r % Game.STAGES.size()] if Game.settings.stage == "random" else Game.settings.stage
 	players = Game.match.players
 	Game.play_sfx("gong", -2.0)
 

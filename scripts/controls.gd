@@ -20,6 +20,17 @@ var flick_dir := Vector2i.ZERO
 var k_dir := Vector2i.ZERO         # Richtung für die Smash-Taste / den C-Stick
 var tap_jump := false
 var smash_layout := false          # Smash-Belegung am Gamepad (sonst Beat-'em-up-Belegung)
+## Einfache Steuerung (Standard): nur Angriff, Spezial, Sprung, Schild.
+## Angriff halten (mit Richtung, am Boden) = aufgeladener Smash; Angriff + Spezial zusammen = Super.
+var simple := false
+var airborne := false              # vom Kämpfer gesetzt: in der Luft kommen Angriffe sofort
+const HOLD := 0.14
+const GRACE := 0.05
+var _neutral_hold := false
+var _pend := false                 # Angriff gedrückt, noch unklar ob antippen oder halten
+var _pend_t := 0.0
+var _smash_hold := false
+var _raw_a := false
 var _cstick_prev := false
 var _hist: Array = []
 var double_x := 0                  # Doppeltipp links/rechts in diesem Frame
@@ -67,6 +78,18 @@ func _pad_vec(j: int) -> Vector2:
 func _pad_btns(j: int) -> Dictionary:
 	## Smash-Belegung (Position wie beim Switch-Controller): rechts = Angriff, unten = Spezial,
 	## links/oben = Sprung, R = Schild, L = Greifen, ZL = Final, rechter Stick = Smash
+	if simple:
+		## Einfach: A/Y springen, X Angriff, B Spezial, Schultertasten Schild, LT Super
+		return {
+			"P": Input.is_joy_button_pressed(j, JOY_BUTTON_X),
+			"K": false,
+			"J": Input.is_joy_button_pressed(j, JOY_BUTTON_A) or Input.is_joy_button_pressed(j, JOY_BUTTON_Y),
+			"S": Input.is_joy_button_pressed(j, JOY_BUTTON_B),
+			"B": Input.is_joy_button_pressed(j, JOY_BUTTON_RIGHT_SHOULDER) or Input.is_joy_button_pressed(j, JOY_BUTTON_LEFT_SHOULDER) or Input.get_joy_axis(j, JOY_AXIS_TRIGGER_RIGHT) > 0.5,
+			"G": false,
+			"X": Input.get_joy_axis(j, JOY_AXIS_TRIGGER_LEFT) > 0.5,
+			"pause": Input.is_joy_button_pressed(j, JOY_BUTTON_START),
+		}
 	if not smash_layout:
 		return {
 			"P": Input.is_joy_button_pressed(j, JOY_BUTTON_X),
@@ -91,7 +114,7 @@ func _pad_btns(j: int) -> Dictionary:
 
 
 func _cstick(j: int) -> Vector2:
-	if not smash_layout:
+	if not smash_layout or simple:
 		return Vector2.ZERO
 	var v := Vector2(Input.get_joy_axis(j, JOY_AXIS_RIGHT_X), Input.get_joy_axis(j, JOY_AXIS_RIGHT_Y))
 	return v if v.length() > 0.65 else Vector2.ZERO
@@ -174,13 +197,50 @@ func poll(delta: float) -> void:
 	move = r[0]
 	var h: Dictionary = r[1]
 	var cs: Vector2 = r[2]
+	if simple and device != "cpu" and device != "net" and not device.begins_with("pad:") and device != "touch":
+		# Tastatur: K (früher Smash) und U/H sind jetzt beide Spezial, O/T (Griff) entfällt
+		h["S"] = h.get("S", false) or h.get("K", false)
+		h["K"] = false
+	var inject_p := false
+	if simple and device != "cpu" and device != "net":
+		var a: bool = h.get("P", false)
+		var dv := Vector2i(int(signf(move.x)) if absf(move.x) > 0.5 else 0, int(signf(move.y)) if absf(move.y) > 0.5 else 0)
+		if a and not _raw_a:
+			if not airborne:
+				_pend = true
+				_pend_t = t
+			else:
+				_pend = false
+		if _pend:
+			if not a:
+				_pend = false
+				inject_p = true
+			elif dv == Vector2i.ZERO and t - _pend_t >= GRACE:
+				# ohne Richtung: normaler Schlag (kurze Gnadenfrist, falls die Richtung gleichzeitig kommt)
+				_pend = false
+				inject_p = true
+				_neutral_hold = true
+			elif t - _pend_t >= HOLD:
+				_pend = false
+				_smash_hold = true
+				k_dir = dv if dv != Vector2i.ZERO else Vector2i.ZERO
+				if k_dir.x != 0 and k_dir.y != 0:
+					k_dir.x = 0 if k_dir.y < 0 else k_dir.x
+					k_dir.y = 0 if k_dir.x != 0 else k_dir.y
+		if _smash_hold and not a:
+			_smash_hold = false
+		if not a:
+			_neutral_hold = false
+		h["K"] = _smash_hold
+		h["P"] = a and not _pend and not _smash_hold and not _neutral_hold
+		_raw_a = a
 	# C-Stick: wie Smash-Taste mit Richtung
 	if cs != Vector2.ZERO and not _cstick_prev:
 		k_dir = Vector2i(int(signf(cs.x)), 0) if absf(cs.x) >= absf(cs.y) else Vector2i(0, int(signf(cs.y)))
 		buf["K"] = BUFFER
 		_press_t["K"] = t
 	_cstick_prev = cs != Vector2.ZERO
-	if h.get("K", false) and not held.get("K", false):
+	if h.get("K", false) and not held.get("K", false) and not simple:
 		k_dir = Vector2i.ZERO
 	# Analogstick schnell durchgedrückt = Schnippen (Smash-Angriff / Dash / Tap-Jump)
 	_hist.push_back(move)
@@ -210,12 +270,32 @@ func poll(delta: float) -> void:
 				buf[b] = BUFFER
 				_press_t[b] = t
 		net_press.clear()
+	if inject_p:
+		buf["P"] = BUFFER
+		_press_t["P"] = t
+		press_count["P"] = (int(press_count.get("P", 0)) + 1) % 256
 	# Kombinationen
-	if buf.get("P", 0.0) > 0.0 and buf.get("K", 0.0) > 0.0 and absf(_press_t.get("P", -9.0) - _press_t.get("K", -9.0)) < CHORD:
+	if simple and device != "cpu" and device != "net":
+		# Angriff + Spezial zusammen = Super
+		var sp_new: bool = buf.get("S", 0.0) > 0.0
+		if sp_new and _raw_a and t - _press_t.get("S", -9.0) < 0.02 and (t - _pend_t < CHORD * 1.5 or absf(_press_t.get("P", -9.0) - _press_t.get("S", -9.0)) < CHORD):
+			buf["S"] = 0.0
+			buf["P"] = 0.0
+			buf["X"] = BUFFER
+			_pend = false
+			press_count["S"] = (int(press_count.get("S", 0)) + 255) % 256
+			press_count["X"] = (int(press_count.get("X", 0)) + 1) % 256
+		elif buf.get("P", 0.0) > 0.0 and held.get("S", false) and absf(_press_t.get("P", -9.0) - _press_t.get("S", -9.0)) < CHORD:
+			buf["S"] = 0.0
+			buf["P"] = 0.0
+			buf["X"] = BUFFER
+			press_count["P"] = (int(press_count.get("P", 0)) + 255) % 256
+			press_count["X"] = (int(press_count.get("X", 0)) + 1) % 256
+	elif buf.get("P", 0.0) > 0.0 and buf.get("K", 0.0) > 0.0 and absf(_press_t.get("P", -9.0) - _press_t.get("K", -9.0)) < CHORD:
 		buf["P"] = 0.0
 		buf["K"] = 0.0
 		buf["G"] = BUFFER
-	if buf.get("S", 0.0) > 0.0 and (held.get("B", false) or buf.get("B", 0.0) > 0.0):
+	if not simple and buf.get("S", 0.0) > 0.0 and (held.get("B", false) or buf.get("B", 0.0) > 0.0):
 		buf["S"] = 0.0
 		buf["X"] = BUFFER
 	# Richtungen / Doppeltippen

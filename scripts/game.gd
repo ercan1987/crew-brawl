@@ -21,7 +21,11 @@ var high_score := 0
 const MODE_NAMES := {"brawl": "Brawl", "team": "Team-Brawl", "koth": "King of the Hill", "potato": "Heisse Kartoffel",
 	"coins": "Münzjagd", "boss": "Chef-Kampf", "arcade": "Arcade", "street": "Straßen-Modus", "training": "Training", "adventure": "Abenteuer"}
 
-## Einstellungen (im Menü änderbar)
+## Kampf-Arenen (Smash-Modi). Neue Arenen hier eintragen.
+const STAGES := ["studio", "strasse", "dach"]
+const STAGE_NAMES := {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)"}
+
+## Einstellungen (im Menü änderbar, werden gespeichert)
 var settings := {
 	"stocks": 3,
 	"time": 0,          # 0 = unbegrenzt, sonst Sekunden
@@ -32,10 +36,80 @@ var settings := {
 	"rules": "percent",  # percent (Smash) oder hp (Lebensbalken)
 	"events": true,      # Arena-Ereignisse
 	"tap_jump": true,    # Smash: Analogstick nach oben = Sprung
+	"controls": "simple",  # "simple" = 4 Tasten (Standard), "pro" = volle Smash-Belegung
 	"vol_music": 8,      # 0..10
 	"vol_sfx": 9,
 	"vol_voice": 9,
+	"gfx": "auto",       # auto, high, mid, low
+	"tutorial_done": false,
+	"hint_fights": 0,    # wie viele Kämpfe schon mit Tasten-Einblendung gespielt wurden
 }
+const SAVED_SETTINGS := ["stocks", "time", "items", "cpu_level", "stage", "rumble", "rules", "events", "tap_jump", "controls", "vol_music", "vol_sfx", "vol_voice", "gfx", "tutorial_done", "hint_fights"]
+
+
+## Tasten der einfachen Steuerung je Gerät, als Text mit {Tasten} für UI.prompt
+func keys(dev: String) -> Dictionary:
+	if dev.begins_with("pad:"):
+		return {"move": "{stick}", "left": "{stick:LEFT}", "right": "{stick:RIGHT}", "up": "{stick:UP}", "down": "{stick:DOWN}",
+			"jump": "{pad:A}", "attack": "{pad:X}", "special": "{pad:B}", "shield": "{pad:RB}", "super": "{pad:X} + {pad:B}", "pause": "{pad:START}"}
+	if dev == "touch":
+		return {"move": "{JOYSTICK}", "left": "{JOYSTICK}", "right": "{JOYSTICK}", "up": "{JOYSTICK HOCH}", "down": "{JOYSTICK RUNTER}",
+			"jump": "{SPRUNG}", "attack": "{ANGRIFF}", "special": "{SPEZIAL}", "shield": "{SCHILD}", "super": "{SUPER}", "pause": "{II}"}
+	if dev == "kb1":
+		return {"move": "{A}{D}", "left": "{A}", "right": "{D}", "up": "{W}", "down": "{S}",
+			"jump": "{LEERTASTE}", "attack": "{F}", "special": "{G}", "shield": "{R}", "super": "{F} + {G}", "pause": "{ESC}"}
+	if dev == "kb2":
+		return {"move": "{LEFT}{RIGHT}", "left": "{LEFT}", "right": "{RIGHT}", "up": "{UP}", "down": "{DOWN}",
+			"jump": "{L}", "attack": "{J}", "special": "{K}", "shield": "{I}", "super": "{J} + {K}", "pause": "{ENTER}"}
+	return {"move": "{A}{D}", "left": "{A}", "right": "{D}", "up": "{W}", "down": "{S}",
+		"jump": "{LEERTASTE}", "attack": "{J}", "special": "{K}", "shield": "{SHIFT}", "super": "{J} + {K}", "pause": "{ESC}"}
+
+
+func save_settings() -> void:
+	var d := {}
+	for k in SAVED_SETTINGS:
+		d[k] = settings[k]
+	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(d))
+
+
+func load_settings() -> void:
+	var f := FileAccess.open("user://settings.json", FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if not (d is Dictionary):
+		return
+	for k in SAVED_SETTINGS:
+		if d.has(k) and typeof(d[k]) == typeof(settings[k]) or (d.has(k) and typeof(settings[k]) == TYPE_INT and typeof(d[k]) == TYPE_FLOAT):
+			settings[k] = int(d[k]) if typeof(settings[k]) == TYPE_INT else d[k]
+	if not (settings.stage in STAGES or settings.stage == "random"):
+		settings.stage = "random"
+
+
+## Zuletzt benutztes Eingabegerät ("kb", "pad", "touch") – für Tasten-Hinweise
+var last_device := "kb"
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		last_device = "pad"
+	elif event is InputEventKey:
+		last_device = "kb"
+	elif event is InputEventScreenTouch:
+		last_device = "touch"
+
+
+## Grafik-Stufe: 0 = niedrig, 1 = mittel, 2 = hoch (bei "auto" passt die Arena sie an die Bildrate an)
+var gfx_level := 2
+
+
+func apply_gfx() -> void:
+	match str(settings.get("gfx", "auto")):
+		"low": gfx_level = 0
+		"mid": gfx_level = 1
+		_: gfx_level = 2
 
 ## Aktuelles Match: wird von Auswahl -> VS -> Arena weitergereicht
 var match := {
@@ -75,6 +149,8 @@ func _ready() -> void:
 	font = load("res://assets/fonts/Bangers-Regular.ttf")
 	if font == null:
 		font = ThemeDB.fallback_font
+	load_settings()
+	apply_gfx()
 	_load_characters()
 	for n in SFX_NAMES:
 		var arr: Array = []

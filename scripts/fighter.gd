@@ -265,6 +265,9 @@ func _set_state(s: int, keep := false) -> void:
 
 # ------------------------------------------------------------------ Update
 
+func _airborne() -> bool:
+	return z > 1.0
+
 func _process(delta: float) -> void:
 	delta = minf(delta, 1.0 / 30.0)
 	if puppet:
@@ -273,6 +276,7 @@ func _process(delta: float) -> void:
 	if brain and world and world.hitstop <= 0.0 and hitlag <= 0.0 and world.accepts_input(self):
 		brain.think(self, delta)
 	if ctrl and not preview:
+		ctrl.airborne = _airborne()
 		ctrl.poll(delta)
 	if world and world.hitstop > 0.0:
 		return
@@ -680,6 +684,8 @@ func _actions(inp: Vector2, from_idle: bool) -> void:
 		if meter >= 100.0:
 			_super()
 			return
+		if c.simple:
+			c.cpu_press("S")
 	if c.take("S"):
 		match d:
 			"up":

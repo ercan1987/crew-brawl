@@ -17,7 +17,6 @@ const S := Fighter.S
 
 const Y_MIN := 440.0
 const Y_MAX := 690.0
-const STAGES := ["studio", "strasse", "dach"]
 
 var mode := "brawl"
 var stage_name := "studio"
@@ -99,6 +98,7 @@ var snap_seq := 0
 var last_seq := -1
 var next_nid := 1
 var client_ctrl = null
+var tut = null           # Tutorial (Training mit Anleitung)
 var local_fighter = null
 var net_items := {}
 var net_projs := {}
@@ -120,7 +120,7 @@ func _ready() -> void:
 	net_role = Game.match.get("net", "offline")
 	stage_name = Game.match.get("stage", "studio")
 	if stage_name == "random":
-		stage_name = STAGES[randi() % STAGES.size()]
+		stage_name = Game.STAGES[randi() % Game.STAGES.size()]
 	if scroller:
 		stage_name = "street"
 	smash = not scroller
@@ -178,7 +178,8 @@ func _ready() -> void:
 		client_ctrl = ControlsScript.new()
 		client_ctrl.device = "local"
 		client_ctrl.smash_layout = smash
-		client_ctrl.tap_jump = smash and Game.settings.get("tap_jump", true)
+		client_ctrl.simple = Game.settings.get("controls", "simple") == "simple"
+		client_ctrl.tap_jump = smash and (client_ctrl.simple or Game.settings.get("tap_jump", true))
 	if net_role != "offline":
 		Online.back_to_room.connect(_on_back_to_room)
 	match mode:
@@ -303,7 +304,8 @@ func _spawn_players() -> void:
 		var c = ControlsScript.new()
 		c.device = p.get("device", "cpu") if not p.get("cpu", false) else "cpu"
 		c.smash_layout = smash
-		c.tap_jump = smash and Game.settings.get("tap_jump", true)
+		c.simple = Game.settings.get("controls", "simple") == "simple" and c.device != "cpu"
+		c.tap_jump = smash and (c.simple or Game.settings.get("tap_jump", true))
 		f.ctrl = c
 		if net_role == "client":
 			f.puppet = true
@@ -381,6 +383,10 @@ func _start_intro() -> void:
 		hud.message("KAPITEL %d" % (int(Game.adventure.get("chapter", 0)) + 1), str(chapter.title).to_upper(), 1.6)
 	elif scroller:
 		hud.message("LOS GEHT'S!", "Räumt die Straße auf!", 1.4)
+	elif mode == "training" and Game.match.get("tutorial", false):
+		tut = load("res://scripts/tutorial.gd").new()
+		tut.setup(self, fighters[0], fighters[1])
+		hud.message("TUTORIAL", "Folge den Anweisungen oben", 1.4)
 	elif mode == "training":
 		hud.message("TRAINING", "", 1.0)
 	elif mode in PARTY_MODES:
@@ -607,6 +613,17 @@ func _close_overlay() -> void:
 	for f in fighters:
 		if is_instance_valid(f) and f.ctrl:
 			f.ctrl.clear()
+
+
+## Menschliche Spieler auf diesem Gerät (für Tasten-Hinweise)
+func hint_humans() -> Array:
+	var r := []
+	for f in fighters:
+		if is_instance_valid(f) and f.ctrl and f.ctrl.device != "cpu" and f.ctrl.device != "net" and f.ctrl.simple:
+			r.append(f)
+	if net_role == "client" and local_fighter and is_instance_valid(local_fighter) and client_ctrl and client_ctrl.simple:
+		r.append(local_fighter)
+	return r
 
 
 func pause_options() -> Array:
@@ -883,6 +900,9 @@ func _next_round() -> void:
 
 
 func _finish(title: String, arcade_next := false) -> void:
+	if net_role != "client" and mode != "training" and hint_humans().size() > 0:
+		Game.settings.hint_fights = int(Game.settings.hint_fights) + 1
+		Game.save_settings()
 	phase = "results"
 	phase_t = 0.0
 	Engine.time_scale = 1.0
@@ -1097,6 +1117,9 @@ func check_blast(f) -> void:
 	elif f.z > 1150.0:
 		kind = "star"
 	if kind == "":
+		return
+	if tut:
+		tut.respawn(f)
 		return
 	var col: Color = f.col_accent
 	var p: Vector2 = Vector2(clampf(f.position.x, cam.position.x - 560.0, cam.position.x + 560.0), f.position.y - 120.0)
@@ -1555,6 +1578,8 @@ func _update_training() -> void:
 		return
 	var d = fighters[1]
 	var p = fighters[0]
+	if tut:
+		tut.update(get_process_delta_time())
 	for f in [d, p]:
 		if f.state in [S.IDLE, S.WALK, S.BLOCK] and f.hp < f.max_hp:
 			f.hp = minf(f.max_hp, f.hp + 60.0 * get_process_delta_time())
@@ -1917,6 +1942,8 @@ func _net_snapshot() -> PackedByteArray:
 func _net_client(real: float) -> void:
 	# Eingaben an den Host (60x pro Sekunde, klein)
 	if client_ctrl:
+		if local_fighter and is_instance_valid(local_fighter):
+			client_ctrl.airborne = local_fighter.z > 1.0
 		client_ctrl.poll(real)
 		var b := StreamPeerBuffer.new()
 		_in_seq = (_in_seq + 1) % 65536

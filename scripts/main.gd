@@ -53,6 +53,9 @@ func _ready() -> void:
 			else:
 				goto("arena")
 			return
+		if a == "--tutorial":
+			load("res://scripts/menu.gd").start_tutorial()
+			return
 		if a in ["--brawl8", "--duel", "--arcade", "--street", "--training", "--team", "--koth", "--potato", "--coins", "--boss"]:
 			_test_match(a)
 			return
