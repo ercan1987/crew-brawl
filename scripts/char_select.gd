@@ -4,9 +4,9 @@ extends Node2D
 const ControlsScript := preload("res://scripts/controls.gd")
 const PCOL := [Color(1, 0.3, 0.25), Color(0.25, 0.6, 1), Color(0.3, 0.9, 0.35), Color(1, 0.85, 0.2),
 	Color(1, 0.55, 0.15), Color(0.2, 0.95, 0.95), Color(1, 0.45, 0.85), Color(0.65, 0.45, 1)]
-const COLS := 9
-const TILE := 84.0
-const GAP := 91.0
+const COLS := 12
+const TILE := 64.0
+const GAP := 69.0
 const GX := 24.0
 const GY := 92.0
 const MovesetScript := preload("res://scripts/moveset.gd")
@@ -375,14 +375,15 @@ func _draw() -> void:
 				PackedColorArray([acc.darkened(0.15), acc.darkened(0.45), acc.darkened(0.75), acc.darkened(0.55)]))
 			FD.glow(self, r.get_center() - Vector2(0, 10), r.size.x * 0.55, Color(1, 1, 1, 0.22))
 			Game.draw_fit(self, Game.busts[i], Rect2(r.position + Vector2(2, 4), r.size - Vector2(4, 4)), false)
-			draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, r.end.y - 18), Vector2(r.end.x, r.end.y - 24), r.end, Vector2(r.position.x, r.end.y)]), Color(0.02, 0.02, 0.08, 0.85))
-			Game.text(self, Vector2(r.position.x, r.end.y - 3), str(Game.characters[i].short).to_upper(), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 3)
+			draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, r.end.y - 15), Vector2(r.end.x, r.end.y - 19), r.end, Vector2(r.position.x, r.end.y)]), Color(0.02, 0.02, 0.08, 0.85))
+			var sn := str(Game.characters[i].short).to_upper()
+			Game.text(self, Vector2(r.position.x, r.end.y - 3), sn, 12 if sn.length() < 9 else 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 3)
 			if not on:
 				FD.rect(self, r, Color(0.05, 0.05, 0.2, 0.12))
 		else:
 			draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
 				PackedColorArray([Color(0.3, 0.2, 0.6), Color(0.2, 0.1, 0.45), Color(0.1, 0.05, 0.25), Color(0.15, 0.1, 0.35)]))
-			Game.text(self, r.position + Vector2(0, 62), "?", 58, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
+			Game.text(self, r.position + Vector2(0, r.size.y * 0.74), "?", int(r.size.y * 0.68), UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 7)
 	# Cursor: leuchtender Rahmen + Spielermarke
 	for si in slots.size():
 		var s: Dictionary = slots[si]

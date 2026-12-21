@@ -1650,8 +1650,8 @@
    "id": "V01",
    "name": "Jonas",
    "short": "Jonas",
-   "nickname": "Der Stratege",
-   "role": "Crew",
+   "nickname": "Der Verräter",
+   "role": "Mediengestalter & Verräter",
    "head": "res://assets/heads/V01.png",
    "bust": "res://assets/busts/V01.png",
    "head_meta": {
@@ -1672,30 +1672,29 @@
    "accent": "#e040fb",
    "specials": {
     "n": {
-     "dmg": 12,
      "type": "wave",
-     "name": "Bass-Welle"
+     "name": "Abwerbung",
+     "dmg": 12
     },
     "f": {
-     "dmg": 5,
-     "hits": 4,
      "type": "rush",
-     "name": "Steadicam-Sprint"
+     "name": "Dolchstoß",
+     "dmg": 5,
+     "hits": 4
     },
     "b": {
-     "dmg": 16,
      "type": "counter",
-     "name": "Gegenschuss"
+     "name": "Doppelagent",
+     "dmg": 16
     },
     "a": {
-     "dmg": 12,
-     "type": "dive",
-     "name": "Schwenk"
+     "type": "teleport",
+     "name": "Seitenwechsel"
     }
    },
    "super": {
     "type": "barrage",
-    "name": "Wirbelsturm"
+    "name": "Zum Kunden gewechselt"
    },
    "look": {
     "h": 1.04,
@@ -1720,8 +1719,8 @@
    "id": "V04",
    "name": "Mr. Bosstürk",
    "short": "Mr. Bosstürk",
-   "nickname": "Der Bär",
-   "role": "Crew",
+   "nickname": "Der Vielfraß",
+   "role": "Frisst viel, lacht gern",
    "head": "res://assets/heads/V04.png",
    "bust": "res://assets/busts/V04.png",
    "head_meta": {
@@ -1742,30 +1741,33 @@
    "accent": "#26c6da",
    "specials": {
     "n": {
-     "dmg": 6,
-     "type": "flash",
-     "name": "Status-LED"
+     "type": "projectile",
+     "name": "Döner-Wurf",
+     "dmg": 11,
+     "speed": 520,
+     "col": "#e0c080",
+     "shape": "doener",
+     "arc": true
     },
     "f": {
-     "dmg": 5,
-     "hits": 4,
      "type": "rush",
-     "name": "Durchsatz"
+     "name": "Bauchklatscher",
+     "dmg": 16
     },
     "b": {
-     "dmg": 16,
      "type": "counter",
-     "name": "Port-Sperre"
+     "name": "Lachanfall",
+     "dmg": 15
     },
     "a": {
-     "dmg": 14,
      "type": "dive",
-     "name": "Serverabsturz"
+     "name": "Nachschlag",
+     "dmg": 15
     }
    },
    "super": {
-    "type": "screen",
-    "name": "Bärenumarmung"
+    "type": "giant",
+    "name": "All you can eat"
    },
    "look": {
     "h": 1.0,
@@ -1788,8 +1790,8 @@
    "id": "V07",
    "name": "Elias",
    "short": "Elias",
-   "nickname": "Sonnenbrille",
-   "role": "Crew",
+   "nickname": "Der Versicherer",
+   "role": "Versicherungskaufmann",
    "head": "res://assets/heads/V07.png",
    "bust": "res://assets/busts/V07.png",
    "head_meta": {
@@ -1810,49 +1812,50 @@
    "accent": "#ffe066",
    "specials": {
     "n": {
+     "type": "projectile",
+     "name": "Police",
      "dmg": 6,
      "count": 3,
      "spread": true,
      "speed": 680,
      "col": "#fff3c0",
-     "shape": "paper",
-     "type": "projectile",
-     "name": "Angebot"
+     "shape": "paper"
     },
     "f": {
-     "dmg": 18,
      "type": "cmdgrab",
-     "name": "Deal!"
+     "name": "Vertragsabschluss",
+     "dmg": 18
     },
     "b": {
      "type": "reflect",
-     "name": "Vertragsklausel"
+     "name": "Haftungsausschluss"
     },
     "a": {
-     "dmg": 13,
      "type": "dive",
-     "name": "Kursrutsch"
+     "name": "Selbstbeteiligung",
+     "dmg": 13
     }
    },
    "super": {
     "type": "giant",
-    "name": "Cool-Kreisel"
+    "name": "Rundum-sorglos-Paket"
    },
    "look": {
     "h": 0.98,
     "w": 0.95,
     "belly": 0.0,
     "sh": 1.0,
-    "top": "polo",
+    "top": "shirt",
     "pattern": "",
     "print": "",
     "inner": "",
     "pants_type": "chinos",
-    "shoe_type": "sneaker",
+    "shoe_type": "dress",
     "acc": [
+     "tie",
      "watch"
     ],
-    "prop": "",
+    "prop": "clipboard",
     "stance": "casual",
     "victory": "peace"
    }
@@ -1861,8 +1864,8 @@
    "id": "V08",
    "name": "Mevissen",
    "short": "Mevissen",
-   "nickname": "Der Rote Blitz",
-   "role": "Crew",
+   "nickname": "Der Jeck",
+   "role": "Karnevals-Jeck",
    "head": "res://assets/heads/V08.png",
    "bust": "res://assets/busts/V08.png",
    "head_meta": {
@@ -1883,33 +1886,35 @@
    "accent": "#76ff03",
    "specials": {
     "n": {
-     "dmg": 10,
-     "arc": true,
-     "speed": 560,
-     "col": "#ffffff",
-     "shape": "book",
      "type": "projectile",
-     "name": "Klausur-Wurf"
+     "name": "Kamelle!",
+     "dmg": 5,
+     "count": 4,
+     "spread": true,
+     "speed": 620,
+     "col": "#ff5252",
+     "shape": "candy",
+     "arc": true
     },
     "f": {
-     "dmg": 5,
-     "hits": 4,
-     "type": "rush",
-     "name": "Deadline-Sprint"
+     "type": "spin",
+     "name": "Funkemariechen-Wirbel",
+     "dmg": 4,
+     "hits": 5
     },
     "b": {
      "type": "buff",
-     "name": "Energy-Drink"
+     "name": "Altbier-Pause"
     },
     "a": {
-     "dmg": 13,
      "type": "dive",
-     "name": "Prüfungsangst"
+     "name": "Helau-Sprung",
+     "dmg": 13
     }
    },
    "super": {
-    "type": "screen",
-    "name": "Roter Blitz"
+    "type": "barrage",
+    "name": "Rosenmontagszug"
    },
    "look": {
     "h": 1.0,
@@ -1917,23 +1922,23 @@
     "belly": 0.0,
     "sh": 1.0,
     "top": "tee",
-    "pattern": "",
-    "print": "bolt",
+    "pattern": "stripes",
+    "print": "",
     "inner": "",
     "pants_type": "jeans",
     "shoe_type": "sneaker",
     "acc": [],
     "prop": "",
-    "stance": "boxer",
-    "victory": "fistpump"
+    "stance": "dancer",
+    "victory": "dance"
    }
   },
   {
    "id": "V09",
    "name": "Niedecken",
    "short": "Niedecken",
-   "nickname": "Der Professor",
-   "role": "Crew",
+   "nickname": "Der Polizist",
+   "role": "Mediengestalter & Polizist",
    "head": "res://assets/heads/V09.png",
    "bust": "res://assets/busts/V09.png",
    "head_meta": {
@@ -1954,30 +1959,29 @@
    "accent": "#ff4081",
    "specials": {
     "n": {
-     "dmg": 3,
-     "hits": 6,
-     "type": "beam",
-     "name": "Deploy"
+     "type": "flash",
+     "name": "Blaulicht",
+     "dmg": 7
     },
     "f": {
-     "dmg": 4,
-     "hits": 5,
-     "type": "spin",
-     "name": "Endlosschleife"
+     "type": "cmdgrab",
+     "name": "Festnahme",
+     "dmg": 17
     },
     "b": {
-     "type": "reflect",
-     "name": "Try-Catch"
+     "type": "counter",
+     "name": "Halt, Polizei!",
+     "dmg": 15
     },
     "a": {
-     "dmg": 13,
      "type": "dive",
-     "name": "Null-Pointer"
+     "name": "Streifenflug",
+     "dmg": 13
     }
    },
    "super": {
-    "type": "barrage",
-    "name": "Formel-Wirbel"
+    "type": "screen",
+    "name": "Großeinsatz"
    },
    "look": {
     "h": 1.0,
@@ -1993,8 +1997,8 @@
     "acc": [
      "lanyard"
     ],
-    "prop": "clipboard",
-    "stance": "nerd",
+    "prop": "",
+    "stance": "boxer",
     "victory": "point"
    }
   },
@@ -2002,8 +2006,8 @@
    "id": "V10",
    "name": "Luca",
    "short": "Luca",
-   "nickname": "Die Kappe",
-   "role": "Crew",
+   "nickname": "Der Pfleger",
+   "role": "Sozialpflege",
    "head": "res://assets/heads/V10.png",
    "bust": "res://assets/busts/V10.png",
    "head_meta": {
@@ -2024,29 +2028,28 @@
    "accent": "#b388ff",
    "specials": {
     "n": {
-     "dmg": 12,
      "type": "wave",
-     "name": "Datenstrom"
+     "name": "Gute Worte",
+     "dmg": 11
     },
     "f": {
-     "dmg": 15,
-     "type": "rising",
-     "name": "Neustart"
+     "type": "rush",
+     "name": "Hilfe kommt!",
+     "dmg": 13
     },
     "b": {
-     "dmg": 14,
-     "type": "trap",
-     "name": "Patchfeld"
+     "type": "buff",
+     "name": "Durchatmen"
     },
     "a": {
-     "dmg": 13,
-     "type": "dive",
-     "name": "Kabelsprung"
+     "type": "rising",
+     "name": "Aufrichten",
+     "dmg": 14
     }
    },
    "super": {
     "type": "rain",
-    "name": "Kappen-Kreisel"
+    "name": "Herzensangelegenheit"
    },
    "look": {
     "h": 1.02,
@@ -2055,13 +2058,11 @@
     "sh": 1.1,
     "top": "jacket",
     "pattern": "",
-    "print": "",
+    "print": "heart",
     "inner": "#2a2a2a",
     "pants_type": "jogger",
     "shoe_type": "boot",
-    "acc": [
-     "cable"
-    ],
+    "acc": [],
     "prop": "",
     "stance": "brawler",
     "victory": "crossarms"
@@ -2071,8 +2072,8 @@
    "id": "V12",
    "name": "Dr. Keller",
    "short": "Dr. Keller",
-   "nickname": "Der Chef",
-   "role": "Crew",
+   "nickname": "Der OB",
+   "role": "Bürgermeister von Düsseldorf",
    "head": "res://assets/heads/V12.png",
    "bust": "res://assets/busts/V12.png",
    "head_meta": {
@@ -2093,30 +2094,30 @@
    "accent": "#3f7bff",
    "specials": {
     "n": {
-     "dmg": 3,
-     "hits": 7,
      "type": "beam",
-     "name": "Livestream"
+     "name": "Ratsbeschluss",
+     "dmg": 3,
+     "hits": 7
     },
     "f": {
-     "dmg": 16,
      "type": "slam",
-     "name": "Showtime"
+     "name": "Spatenstich",
+     "dmg": 16
     },
     "b": {
-     "dmg": 14,
      "type": "trap",
-     "name": "Bühnenaufbau"
+     "name": "Baustelle",
+     "dmg": 14
     },
     "a": {
-     "dmg": 15,
      "type": "dive",
-     "name": "Stagedive"
+     "name": "Rathaus-Sprung",
+     "dmg": 15
     }
    },
    "super": {
     "type": "screen",
-    "name": "Chef-Ansage"
+    "name": "Amtskette"
    },
    "look": {
     "h": 1.06,
@@ -2131,7 +2132,7 @@
     "shoe_type": "dress",
     "acc": [
      "tie",
-     "watch"
+     "chain"
     ],
     "prop": "",
     "stance": "boss",
@@ -2142,8 +2143,8 @@
    "id": "TL",
    "name": "Thilo",
    "short": "Thilo",
-   "nickname": "Der Sonnyboy",
-   "role": "Crew",
+   "nickname": "Der Lieblingskunde",
+   "role": "Studioleiter (Kunde)",
    "head": "res://assets/heads/TL.png",
    "bust": "res://assets/busts/TL.png",
    "head_meta": {
@@ -2164,12 +2165,12 @@
    "specials": {
     "n": {
      "type": "projectile",
-     "name": "Gute-Laune-Wurf",
+     "name": "Sofort-Freigabe",
      "dmg": 10
     },
     "f": {
      "type": "rush",
-     "name": "Ärmel hoch!",
+     "name": "Pünktlich bezahlt",
      "dmg": 12
     },
     "b": {
@@ -2179,13 +2180,13 @@
     },
     "a": {
      "type": "dive",
-     "name": "Hemd-Sturzflug",
+     "name": "Fünf Sterne",
      "dmg": 11
     }
    },
    "super": {
     "type": "barrage",
-    "name": "Sonnenschein-Sturm"
+    "name": "Traumkunde"
    },
    "look": {
     "h": 1.03,
@@ -2210,8 +2211,8 @@
    "id": "DI",
    "name": "Dirk",
    "short": "Dirk",
-   "nickname": "Der Diplomat",
-   "role": "Crew",
+   "nickname": "Der Türsteher",
+   "role": "Türsteher & Security",
    "head": "res://assets/heads/DI.png",
    "bust": "res://assets/busts/DI.png",
    "head_meta": {
@@ -2225,53 +2226,52 @@
    "shoes": "#111111",
    "skin": "#daaa9c",
    "accent": "#d9c27a",
-   "sleeves": "long",
+   "sleeves": "short",
    "power": 1.15,
    "speed": 0.92,
    "weight": 1.2,
    "specials": {
     "n": {
-     "type": "beam",
-     "name": "Verhandlungsbasis",
-     "dmg": 14
+     "type": "flash",
+     "name": "Taschenlampe",
+     "dmg": 7
     },
     "f": {
      "type": "cmdgrab",
-     "name": "Handschlag-Deal",
-     "dmg": 16
+     "name": "Rauswurf",
+     "dmg": 18
     },
     "b": {
-     "type": "reflect",
-     "name": "Diplomatische Immunität",
-     "dmg": 10
+     "type": "counter",
+     "name": "Du nicht!",
+     "dmg": 16
     },
     "a": {
      "type": "dive",
-     "name": "Aktenkoffer-Absturz",
-     "dmg": 13
+     "name": "Absperrung",
+     "dmg": 14
     }
    },
    "super": {
     "type": "screen",
-    "name": "Vertrag unterschrieben"
+    "name": "Geschlossene Gesellschaft"
    },
    "look": {
     "h": 1.0,
     "w": 1.15,
     "belly": 0.2,
     "sh": 1.15,
-    "top": "blazer",
+    "top": "tee",
     "pattern": "",
     "print": "",
-    "inner": "#f4f4f4",
-    "pants_type": "suit",
-    "shoe_type": "dress",
+    "inner": "",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
     "acc": [
-     "tie",
-     "watch"
+     "chain"
     ],
-    "prop": "clipboard",
-    "stance": "boss",
+    "prop": "",
+    "stance": "tank",
     "victory": "crossarms"
    }
   },
@@ -2342,6 +2342,1215 @@
     "prop": "mic",
     "stance": "dancer",
     "victory": "bow"
+   }
+  },
+  {
+   "id": "N01",
+   "name": "Martin Pack",
+   "short": "Martin",
+   "nickname": "Der Kunde",
+   "role": "Studioleiter (Kunde)",
+   "head": "res://assets/heads/N01.png",
+   "bust": "res://assets/busts/N01.png",
+   "shirt": "#1c1815",
+   "pants": "#22242c",
+   "shoes": "#1a1210",
+   "skin": "#bc876f",
+   "hair": "#34241b",
+   "sleeves": "long",
+   "power": 1.1,
+   "speed": 0.9,
+   "weight": 1.15,
+   "accent": "#ff6d00",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Änderungswunsch",
+     "dmg": 6,
+     "count": 3,
+     "spread": true,
+     "speed": 640,
+     "col": "#fff3c0",
+     "shape": "paper"
+    },
+    "f": {
+     "type": "rush",
+     "name": "Nur noch eine Kleinigkeit",
+     "dmg": 5,
+     "hits": 4
+    },
+    "b": {
+     "type": "counter",
+     "name": "Nachverhandlung",
+     "dmg": 15
+    },
+    "a": {
+     "type": "dive",
+     "name": "Freigabe verweigert",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Alles nochmal von vorn"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.08,
+    "belly": 0.12,
+    "sh": 1.1,
+    "top": "blazer",
+    "pattern": "",
+    "print": "",
+    "inner": "#cfe0f2",
+    "pants_type": "suit",
+    "shoe_type": "dress",
+    "acc": [
+     "tie",
+     "watch"
+    ],
+    "prop": "clipboard",
+    "stance": "boss",
+    "victory": "point"
+   },
+   "head_meta": {
+    "face_w": 0.588064743848326,
+    "face_cx": 0.39941760790641395,
+    "chin": 0.7774809966216217,
+    "eye": 0.4819784628378379
+   }
+  },
+  {
+   "id": "N02",
+   "name": "Thorben",
+   "short": "Thorben",
+   "nickname": "Der Halbtags-Held",
+   "role": "Teilzeit Systemintegration",
+   "head": "res://assets/heads/N02.png",
+   "bust": "res://assets/busts/N02.png",
+   "shirt": "#232326",
+   "pants": "#2b3a55",
+   "shoes": "#f2f2f2",
+   "skin": "#e99b7d",
+   "hair": "#6b533f",
+   "sleeves": "long",
+   "power": 0.95,
+   "speed": 1.12,
+   "weight": 0.92,
+   "accent": "#00b8d4",
+   "specials": {
+    "n": {
+     "type": "beam",
+     "name": "Ping",
+     "dmg": 3,
+     "hits": 6
+    },
+    "f": {
+     "type": "pull",
+     "name": "Patchkabel",
+     "dmg": 9
+    },
+    "b": {
+     "type": "teleport",
+     "name": "Feierabend!"
+    },
+    "a": {
+     "type": "dive",
+     "name": "Halbe Schicht",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "giant",
+    "name": "Vollzeit-Modus"
+   },
+   "look": {
+    "h": 1.03,
+    "w": 0.95,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "lanyard"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "wave"
+   },
+   "head_meta": {
+    "face_w": 0.6660009218005838,
+    "face_cx": 0.5009218005838071,
+    "chin": 0.7795605123674912,
+    "eye": 0.49234761484098943
+   }
+  },
+  {
+   "id": "N03",
+   "name": "Maik",
+   "short": "Maik",
+   "nickname": "Der Azubi",
+   "role": "Azubi IT",
+   "head": "res://assets/heads/N03.png",
+   "bust": "res://assets/busts/N03.png",
+   "shirt": "#a8a78d",
+   "pants": "#2e3440",
+   "shoes": "#f2f2f2",
+   "skin": "#dc9a7b",
+   "hair": "#7d5842",
+   "sleeves": "long",
+   "power": 0.95,
+   "speed": 1.1,
+   "weight": 0.95,
+   "accent": "#76ff03",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Ticket-Flut",
+     "dmg": 5,
+     "count": 3,
+     "spread": true,
+     "speed": 620,
+     "col": "#c8f7c5",
+     "shape": "paper"
+    },
+    "f": {
+     "type": "rush",
+     "name": "Neustart probiert?",
+     "dmg": 5,
+     "hits": 4
+    },
+    "b": {
+     "type": "trap",
+     "name": "Kabelsalat",
+     "dmg": 12
+    },
+    "a": {
+     "type": "dive",
+     "name": "Lehrjahr-Sprung",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Ausgelernt!"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "fistpump"
+   },
+   "head_meta": {
+    "face_w": 0.7938206093803492,
+    "face_cx": 0.46623587812393014,
+    "chin": 0.8318953804347826,
+    "eye": 0.4538383152173913
+   }
+  },
+  {
+   "id": "N04",
+   "name": "Timo",
+   "short": "Timo",
+   "nickname": "Der Lead",
+   "role": "Fachinformatiker Lead",
+   "head": "res://assets/heads/N04.png",
+   "bust": "res://assets/busts/N04.png",
+   "shirt": "#f4f4f2",
+   "pants": "#2b3245",
+   "shoes": "#1a1a1a",
+   "skin": "#e0b89b",
+   "hair": "#4e4033",
+   "sleeves": "long",
+   "power": 1.08,
+   "speed": 0.98,
+   "weight": 1.0,
+   "accent": "#2979ff",
+   "specials": {
+    "n": {
+     "type": "beam",
+     "name": "Code-Review",
+     "dmg": 3,
+     "hits": 7
+    },
+    "f": {
+     "type": "rush",
+     "name": "Sprint-Planung",
+     "dmg": 5,
+     "hits": 4
+    },
+    "b": {
+     "type": "counter",
+     "name": "Merge-Konflikt",
+     "dmg": 15
+    },
+    "a": {
+     "type": "dive",
+     "name": "Deployment",
+     "dmg": 14
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Release-Day"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.02,
+    "belly": 0.05,
+    "sh": 1.05,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "dress",
+    "acc": [
+     "watch"
+    ],
+    "prop": "tablet",
+    "stance": "karate",
+    "victory": "crossarms"
+   },
+   "head_meta": {
+    "face_w": 0.6929893598536341,
+    "face_cx": 0.6051902654414996,
+    "chin": 0.7697650812064964,
+    "eye": 0.47481148491879355
+   }
+  },
+  {
+   "id": "N05",
+   "name": "Tina",
+   "short": "Tina",
+   "nickname": "Die Kreative",
+   "role": "Azubi Mediengestalterin",
+   "head": "res://assets/heads/N05.png",
+   "bust": "res://assets/busts/N05.png",
+   "shirt": "#d7d9de",
+   "pants": "#2c2c34",
+   "shoes": "#f2f2f2",
+   "skin": "#dca889",
+   "hair": "#80623f",
+   "sleeves": "long",
+   "power": 0.9,
+   "speed": 1.18,
+   "weight": 0.85,
+   "accent": "#ff4081",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Farbpalette",
+     "dmg": 9,
+     "speed": 600,
+     "col": "#ff80ab"
+    },
+    "f": {
+     "type": "flurry",
+     "name": "Pinselstrich",
+     "dmg": 11
+    },
+    "b": {
+     "type": "reflect",
+     "name": "Strg+Z"
+    },
+    "a": {
+     "type": "dive",
+     "name": "Ebene nach oben",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Moodboard-Regen"
+   },
+   "look": {
+    "h": 0.95,
+    "w": 0.92,
+    "belly": 0.0,
+    "sh": 0.95,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "dancer",
+    "victory": "peace"
+   },
+   "head_meta": {
+    "face_w": 0.7131286096633329,
+    "face_cx": 0.44249190026764335,
+    "chin": 0.7653729838709677,
+    "eye": 0.4591733870967742
+   }
+  },
+  {
+   "id": "N06",
+   "name": "Anna",
+   "short": "Anna",
+   "nickname": "Die gute Seele",
+   "role": "Reinigungskraft & Büro",
+   "head": "res://assets/heads/N06.png",
+   "bust": "res://assets/busts/N06.png",
+   "shirt": "#c9c9cc",
+   "pants": "#3a3f4b",
+   "shoes": "#f2f2f2",
+   "skin": "#d39c71",
+   "hair": "#67533b",
+   "sleeves": "long",
+   "power": 1.0,
+   "speed": 1.05,
+   "weight": 0.95,
+   "accent": "#00c853",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Putzschwamm",
+     "dmg": 9,
+     "speed": 620,
+     "col": "#ffd54f",
+     "shape": "sponge",
+     "arc": true
+    },
+    "f": {
+     "type": "pull",
+     "name": "Staubsauger",
+     "dmg": 10
+    },
+    "b": {
+     "type": "counter",
+     "name": "Ordnung muss sein!",
+     "dmg": 14
+    },
+    "a": {
+     "type": "dive",
+     "name": "Frisch gewischt",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Großputz"
+   },
+   "look": {
+    "h": 0.96,
+    "w": 0.95,
+    "belly": 0.0,
+    "sh": 0.95,
+    "top": "sweater",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "thumbs"
+   },
+   "head_meta": {
+    "face_w": 0.749648124349795,
+    "face_cx": 0.5001733880015503,
+    "chin": 0.7492541766109785,
+    "eye": 0.42034606205250585
+   }
+  },
+  {
+   "id": "N07",
+   "name": "Lukas Germann",
+   "short": "Lukas",
+   "nickname": "Der Werkstudent",
+   "role": "Werkstudent Mediengestaltung",
+   "head": "res://assets/heads/N07.png",
+   "bust": "res://assets/busts/N07.png",
+   "shirt": "#28252c",
+   "pants": "#2b2f3a",
+   "shoes": "#f2f2f2",
+   "skin": "#d9b2a9",
+   "hair": "#6d574b",
+   "sleeves": "short",
+   "power": 1.02,
+   "speed": 1.02,
+   "weight": 1.02,
+   "accent": "#ffab00",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Render-Kugel",
+     "dmg": 10,
+     "speed": 560,
+     "col": "#ffcc80"
+    },
+    "f": {
+     "type": "rush",
+     "name": "Harter Schnitt",
+     "dmg": 5,
+     "hits": 4
+    },
+    "b": {
+     "type": "trap",
+     "name": "Export läuft",
+     "dmg": 13
+    },
+    "a": {
+     "type": "dive",
+     "name": "Keyframe",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Final Cut"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.05,
+    "belly": 0.1,
+    "sh": 1.05,
+    "top": "tee",
+    "pattern": "",
+    "print": "film",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "",
+    "stance": "boxer",
+    "victory": "fistpump"
+   },
+   "head_meta": {
+    "face_w": 0.7080837430448453,
+    "face_cx": 0.41854480695984114,
+    "chin": 0.7702611218568666,
+    "eye": 0.4688829787234042
+   }
+  },
+  {
+   "id": "N08",
+   "name": "Max",
+   "short": "Max",
+   "nickname": "Locke",
+   "role": "Werkstudent Fachinformatiker",
+   "head": "res://assets/heads/N08.png",
+   "bust": "res://assets/busts/N08.png",
+   "shirt": "#0a0b27",
+   "pants": "#1f2333",
+   "shoes": "#f2f2f2",
+   "skin": "#af8377",
+   "hair": "#31312e",
+   "sleeves": "long",
+   "power": 0.95,
+   "speed": 1.12,
+   "weight": 0.92,
+   "accent": "#651fff",
+   "specials": {
+    "n": {
+     "type": "beam",
+     "name": "Stack Overflow",
+     "dmg": 3,
+     "hits": 6
+    },
+    "f": {
+     "type": "rush",
+     "name": "Hotfix",
+     "dmg": 12
+    },
+    "b": {
+     "type": "reflect",
+     "name": "Firewall"
+    },
+    "a": {
+     "type": "dive",
+     "name": "Hochfahren",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "giant",
+    "name": "Übertaktet"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 0.95,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "#18181c",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "backpack"
+    ],
+    "prop": "",
+    "stance": "nerd",
+    "victory": "peace"
+   },
+   "head_meta": {
+    "face_w": 0.7814007331661199,
+    "face_cx": 0.5231847707248053,
+    "chin": 0.7582746478873239,
+    "eye": 0.4374119718309859
+   }
+  },
+  {
+   "id": "N09",
+   "name": "Yahya",
+   "short": "Yahya",
+   "nickname": "On Air",
+   "role": "LIVE Operator",
+   "head": "res://assets/heads/N09.png",
+   "bust": "res://assets/busts/N09.png",
+   "shirt": "#3b3b3b",
+   "pants": "#1d1d22",
+   "shoes": "#f2f2f2",
+   "skin": "#f5c4b4",
+   "hair": "#594d46",
+   "sleeves": "long",
+   "power": 1.05,
+   "speed": 1.0,
+   "weight": 1.05,
+   "accent": "#ff1744",
+   "specials": {
+    "n": {
+     "type": "flash",
+     "name": "Bildmischer",
+     "dmg": 7
+    },
+    "f": {
+     "type": "teleport",
+     "name": "Schnitt auf Kamera 2"
+    },
+    "b": {
+     "type": "counter",
+     "name": "Tally-Licht",
+     "dmg": 14
+    },
+    "a": {
+     "type": "dive",
+     "name": "Kranfahrt",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Live-Schalte"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.08,
+    "belly": 0.1,
+    "sh": 1.05,
+    "top": "hoodie",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones"
+    ],
+    "prop": "",
+    "stance": "casual",
+    "victory": "point"
+   },
+   "head_meta": {
+    "face_w": 0.6559058518678472,
+    "face_cx": 0.34963650759375225,
+    "chin": 0.7524346793349169,
+    "eye": 0.4277612826603326
+   }
+  },
+  {
+   "id": "N10",
+   "name": "Sophia",
+   "short": "Sophia",
+   "nickname": "Die Ehemalige",
+   "role": "Ehem. Werkstudentin Büro",
+   "head": "res://assets/heads/N10.png",
+   "bust": "res://assets/busts/N10.png",
+   "shirt": "#efe3c2",
+   "pants": "#4e5560",
+   "shoes": "#f2f2f2",
+   "skin": "#d6b296",
+   "hair": "#8e6840",
+   "sleeves": "long",
+   "power": 0.92,
+   "speed": 1.12,
+   "weight": 0.88,
+   "accent": "#ff9e80",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Ablage",
+     "dmg": 6,
+     "count": 3,
+     "spread": true,
+     "speed": 640,
+     "col": "#fff3c0",
+     "shape": "paper"
+    },
+    "f": {
+     "type": "rush",
+     "name": "Terminplan",
+     "dmg": 5,
+     "hits": 4
+    },
+    "b": {
+     "type": "teleport",
+     "name": "Abwesenheitsnotiz"
+    },
+    "a": {
+     "type": "dive",
+     "name": "Letzter Arbeitstag",
+     "dmg": 12
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Comeback"
+   },
+   "look": {
+    "h": 0.95,
+    "w": 0.92,
+    "belly": 0.0,
+    "sh": 0.95,
+    "top": "cardigan",
+    "pattern": "",
+    "print": "",
+    "inner": "#5f7a68",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "chain"
+    ],
+    "prop": "coffee",
+    "stance": "dancer",
+    "victory": "wave"
+   },
+   "head_meta": {
+    "face_w": 0.4369747899159664,
+    "face_cx": 0.5012531328320802,
+    "chin": 0.7919868421052632,
+    "eye": 0.48073684210526313
+   }
+  },
+  {
+   "id": "N11",
+   "name": "Jan",
+   "short": "Jan",
+   "nickname": "Der Ehemalige",
+   "role": "Ehem. Azubi Mediengestalter",
+   "head": "res://assets/heads/N11.png",
+   "bust": "res://assets/busts/N11.png",
+   "shirt": "#70a2d0",
+   "pants": "#2c3550",
+   "shoes": "#1a1210",
+   "skin": "#cb9788",
+   "hair": "#695a4b",
+   "sleeves": "short",
+   "power": 1.1,
+   "speed": 0.95,
+   "weight": 1.12,
+   "accent": "#40c4ff",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Vektor-Pfeil",
+     "dmg": 10,
+     "speed": 700,
+     "col": "#80d8ff"
+    },
+    "f": {
+     "type": "slam",
+     "name": "Gesellenstück",
+     "dmg": 16
+    },
+    "b": {
+     "type": "counter",
+     "name": "Abschlussprüfung",
+     "dmg": 15
+    },
+    "a": {
+     "type": "dive",
+     "name": "Ausgelernt",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "giant",
+    "name": "Meisterwerk"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.12,
+    "belly": 0.2,
+    "sh": 1.1,
+    "top": "polo",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "sneaker",
+    "acc": [
+     "watch"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "flex"
+   },
+   "head_meta": {
+    "face_w": 0.6680421172453045,
+    "face_cx": 0.5168611269208878,
+    "chin": 0.7632700892857143,
+    "eye": 0.4488727678571429
+   }
+  },
+  {
+   "id": "N12",
+   "name": "Johannes",
+   "short": "Johannes",
+   "nickname": "Die Mütze",
+   "role": "Eventtechniker",
+   "head": "res://assets/heads/N12.png",
+   "bust": "res://assets/busts/N12.png",
+   "shirt": "#1b1b1f",
+   "pants": "#2b2b30",
+   "shoes": "#3a2a1e",
+   "skin": "#fbeaec",
+   "hair": "#a06581",
+   "sleeves": "long",
+   "power": 1.12,
+   "speed": 0.95,
+   "weight": 1.1,
+   "accent": "#c2185b",
+   "specials": {
+    "n": {
+     "type": "wave",
+     "name": "Nebelmaschine",
+     "dmg": 11
+    },
+    "f": {
+     "type": "rush",
+     "name": "Case-Schieber",
+     "dmg": 5,
+     "hits": 4
+    },
+    "b": {
+     "type": "trap",
+     "name": "Gaffa-Tape",
+     "dmg": 13
+    },
+    "a": {
+     "type": "dive",
+     "name": "Traverse",
+     "dmg": 14
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Bühnenshow"
+   },
+   "look": {
+    "h": 1.03,
+    "w": 1.08,
+    "belly": 0.08,
+    "sh": 1.1,
+    "top": "tee",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
+    "acc": [
+     "cable"
+    ],
+    "prop": "",
+    "stance": "brawler",
+    "victory": "crossarms"
+   },
+   "head_meta": {
+    "face_w": 0.7607655502392344,
+    "face_cx": 0.4808612440191387,
+    "chin": 0.76375,
+    "eye": 0.44993421052631577
+   }
+  },
+  {
+   "id": "N13",
+   "name": "Erik",
+   "short": "Erik",
+   "nickname": "Der Wikinger",
+   "role": "Fachinformatiker",
+   "head": "res://assets/heads/N13.png",
+   "bust": "res://assets/busts/N13.png",
+   "shirt": "#090907",
+   "pants": "#1d1d22",
+   "shoes": "#3a2a1e",
+   "skin": "#d5ae8f",
+   "hair": "#8e7e68",
+   "sleeves": "long",
+   "power": 1.2,
+   "speed": 0.86,
+   "weight": 1.25,
+   "accent": "#8d6e63",
+   "specials": {
+    "n": {
+     "type": "beam",
+     "name": "Root-Zugriff",
+     "dmg": 4,
+     "hits": 6
+    },
+    "f": {
+     "type": "rush",
+     "name": "Bart-Rammbock",
+     "dmg": 15
+    },
+    "b": {
+     "type": "counter",
+     "name": "sudo",
+     "dmg": 17
+    },
+    "a": {
+     "type": "dive",
+     "name": "Server-Rack",
+     "dmg": 16
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Kernel Panic"
+   },
+   "look": {
+    "h": 1.05,
+    "w": 1.22,
+    "belly": 0.3,
+    "sh": 1.2,
+    "top": "tee",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "cargo",
+    "shoe_type": "boot",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "tank",
+    "victory": "flex"
+   },
+   "head_meta": {
+    "face_w": 0.6754807692307693,
+    "face_cx": 0.6454326923076923,
+    "chin": 0.8449609375,
+    "eye": 0.42191406249999996
+   }
+  },
+  {
+   "id": "N14",
+   "name": "Ensar",
+   "short": "Ensar",
+   "nickname": "Der Umsteiger",
+   "role": "Umschüler Fachinformatiker",
+   "head": "res://assets/heads/N14.png",
+   "bust": "res://assets/busts/N14.png",
+   "shirt": "#2f4776",
+   "pants": "#23272f",
+   "shoes": "#1a1210",
+   "skin": "#eebbb0",
+   "hair": "#2b2521",
+   "sleeves": "long",
+   "power": 1.0,
+   "speed": 1.08,
+   "weight": 0.98,
+   "accent": "#1e88e5",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Neues Kapitel",
+     "dmg": 10,
+     "speed": 560,
+     "col": "#ffffff",
+     "shape": "book",
+     "arc": true
+    },
+    "f": {
+     "type": "rush",
+     "name": "Quereinstieg",
+     "dmg": 12
+    },
+    "b": {
+     "type": "reflect",
+     "name": "Lernkurve"
+    },
+    "a": {
+     "type": "dive",
+     "name": "Karrieresprung",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Zweite Chance"
+   },
+   "look": {
+    "h": 1.0,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.05,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "chinos",
+    "shoe_type": "dress",
+    "acc": [
+     "watch"
+    ],
+    "prop": "",
+    "stance": "karate",
+    "victory": "thumbs"
+   },
+   "head_meta": {
+    "face_w": 0.889794861839125,
+    "face_cx": 0.5202873228499321,
+    "chin": 0.7450980392156864,
+    "eye": 0.40808823529411764
+   }
+  },
+  {
+   "id": "N15",
+   "name": "Robin",
+   "short": "Robin",
+   "nickname": "Der Admin",
+   "role": "Fachinformatiker",
+   "head": "res://assets/heads/N15.png",
+   "bust": "res://assets/busts/N15.png",
+   "shirt": "#4f2022",
+   "pants": "#24262e",
+   "shoes": "#1a1210",
+   "skin": "#e4b8ab",
+   "hair": "#3f3733",
+   "sleeves": "long",
+   "power": 1.02,
+   "speed": 1.04,
+   "weight": 1.0,
+   "accent": "#ad1457",
+   "specials": {
+    "n": {
+     "type": "beam",
+     "name": "Netzwerk-Scan",
+     "dmg": 3,
+     "hits": 7
+    },
+    "f": {
+     "type": "pull",
+     "name": "Kabelbinder",
+     "dmg": 10
+    },
+    "b": {
+     "type": "counter",
+     "name": "Backup",
+     "dmg": 14
+    },
+    "a": {
+     "type": "dive",
+     "name": "Uplink",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "screen",
+    "name": "Wartungsfenster"
+   },
+   "look": {
+    "h": 1.03,
+    "w": 0.98,
+    "belly": 0.0,
+    "sh": 1.0,
+    "top": "shirt",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "lanyard"
+    ],
+    "prop": "",
+    "stance": "nerd",
+    "victory": "crossarms"
+   },
+   "head_meta": {
+    "face_w": 0.8583238774517751,
+    "face_cx": 0.5329064678229859,
+    "chin": 0.7722681451612903,
+    "eye": 0.4520060483870968
+   }
+  },
+  {
+   "id": "N16",
+   "name": "Fabian Scholz",
+   "short": "Fabian",
+   "nickname": "Der Techniker",
+   "role": "Medientechniker",
+   "head": "res://assets/heads/N16.png",
+   "bust": "res://assets/busts/N16.png",
+   "shirt": "#33353b",
+   "pants": "#1d1d22",
+   "shoes": "#f2f2f2",
+   "skin": "#c69781",
+   "hair": "#2f2727",
+   "sleeves": "short",
+   "power": 1.05,
+   "speed": 1.05,
+   "weight": 1.0,
+   "accent": "#ffd600",
+   "specials": {
+    "n": {
+     "type": "wave",
+     "name": "Rückkopplung",
+     "dmg": 12
+    },
+    "f": {
+     "type": "pull",
+     "name": "XLR-Peitsche",
+     "dmg": 10
+    },
+    "b": {
+     "type": "trap",
+     "name": "Patchfeld",
+     "dmg": 13
+    },
+    "a": {
+     "type": "dive",
+     "name": "Hebebühne",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "barrage",
+    "name": "Soundcheck"
+   },
+   "look": {
+    "h": 1.02,
+    "w": 1.0,
+    "belly": 0.0,
+    "sh": 1.05,
+    "top": "tee",
+    "pattern": "",
+    "print": "",
+    "inner": "",
+    "pants_type": "jogger",
+    "shoe_type": "sneaker",
+    "acc": [
+     "headphones",
+     "cable"
+    ],
+    "prop": "",
+    "stance": "boxer",
+    "victory": "fistpump"
+   },
+   "head_meta": {
+    "face_w": 0.837489943684634,
+    "face_cx": 0.4883346741753822,
+    "chin": 0.7446460176991151,
+    "eye": 0.39918141592920353
+   }
+  },
+  {
+   "id": "N17",
+   "name": "Rebekka",
+   "short": "Rebekka",
+   "nickname": "Die Autorin",
+   "role": "Drehbuchautorin",
+   "head": "res://assets/heads/N17.png",
+   "bust": "res://assets/busts/N17.png",
+   "shirt": "#f6f3ee",
+   "pants": "#3d4250",
+   "shoes": "#f2f2f2",
+   "skin": "#dca797",
+   "hair": "#56422e",
+   "sleeves": "short",
+   "power": 0.92,
+   "speed": 1.1,
+   "weight": 0.9,
+   "accent": "#ea80fc",
+   "specials": {
+    "n": {
+     "type": "projectile",
+     "name": "Plot Twist",
+     "dmg": 10,
+     "speed": 560,
+     "col": "#ffffff",
+     "shape": "book",
+     "arc": true
+    },
+    "f": {
+     "type": "teleport",
+     "name": "Szenenwechsel"
+    },
+    "b": {
+     "type": "reflect",
+     "name": "Umschreiben!"
+    },
+    "a": {
+     "type": "dive",
+     "name": "Cliffhanger",
+     "dmg": 13
+    }
+   },
+   "super": {
+    "type": "rain",
+    "name": "Showdown im dritten Akt"
+   },
+   "look": {
+    "h": 0.95,
+    "w": 0.92,
+    "belly": 0.0,
+    "sh": 0.95,
+    "top": "tee",
+    "pattern": "",
+    "print": "heart",
+    "inner": "",
+    "pants_type": "jeans",
+    "shoe_type": "sneaker",
+    "acc": [
+     "chain"
+    ],
+    "prop": "",
+    "stance": "dancer",
+    "victory": "bow"
+   },
+   "head_meta": {
+    "face_w": 0.5149351302423816,
+    "face_cx": 0.47933219350296696,
+    "chin": 0.7734279141104294,
+    "eye": 0.4789493865030675
    }
   }
  ]

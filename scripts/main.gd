@@ -64,8 +64,12 @@ func _test_match(a: String) -> void:
 	var players := []
 	match a:
 		"--brawl8", "--team":
+			var off := -1
+			for x in _args:
+				if x.begins_with("--off="):
+					off = int(x.substr(6))
 			for i in 8:
-				players.append({"char": (i * 5) % n, "cpu": true, "level": 3 + i % 3, "team": (i % 2) if a == "--team" else i})
+				players.append({"char": ((i * 5) % n) if off < 0 else (off + i) % n, "cpu": true, "level": 3 + i % 3, "team": (i % 2) if a == "--team" else i})
 			Game.match = {"mode": "team" if a == "--team" else "brawl", "players": players, "stage": "dach" if "--dach" in _args else ("strasse" if "--strasse" in _args else "studio")}
 		"--duel":
 			players = [{"char": 15, "cpu": true, "level": 5, "team": 0}, {"char": 23, "cpu": true, "level": 4, "team": 1}]

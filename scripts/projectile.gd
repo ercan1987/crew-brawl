@@ -179,7 +179,7 @@ func _draw() -> void:
 	for i in 4:
 		var tail := c - Vector2(dir * (16.0 + i * 14.0), 0)
 		FD.circle(self, tail, 16.0 - i * 3.0, Color(col.r, col.g, col.b, (0.3 - i * 0.06) * fade))
-	FD.xf3(self, c, t * 14.0 if shape in ["paper", "book", "mic", "clapper", "cup"] or boomerang else 0.0)
+	FD.xf3(self, c, t * 14.0 if shape in ["paper", "book", "mic", "clapper", "cup", "doener", "candy", "sponge"] or boomerang else 0.0)
 	match shape:
 		"paper", "book":
 			FD.rect(self, Rect2(-16, -12, 32, 24), o)
@@ -207,6 +207,24 @@ func _draw() -> void:
 			FD.rect(self, Rect2(-11, -14, 22, 28), o)
 			FD.rect(self, Rect2(-8, -11, 16, 22), Color(0.95, 0.95, 0.92, fade))
 			FD.rect(self, Rect2(-8, -3, 16, 7), Color(col, fade))
+		"doener":
+			FD.circle(self, Vector2(0, 0), 17.0, o)
+			FD.circle(self, Vector2(0, 0), 14.0, Color(0.93, 0.8, 0.55, fade))
+			FD.circle(self, Vector2(3, -3), 9.0, Color(0.6, 0.35, 0.2, fade))
+			FD.circle(self, Vector2(-4, 2), 4.0, Color(0.35, 0.75, 0.3, fade))
+			FD.circle(self, Vector2(5, 4), 3.0, Color(0.9, 0.25, 0.2, fade))
+		"candy":
+			FD.line(self, Vector2(-20, 0), Vector2(20, 0), o, 12.0)
+			FD.circle(self, Vector2.ZERO, 11.0, o)
+			FD.circle(self, Vector2.ZERO, 8.0, Color(col, fade))
+			FD.line(self, Vector2(-18, 0), Vector2(-9, 0), Color(col.lightened(0.3), fade), 6.0)
+			FD.line(self, Vector2(9, 0), Vector2(18, 0), Color(col.lightened(0.3), fade), 6.0)
+			FD.circle(self, Vector2(-3, -3), 3.0, Color(1, 1, 1, 0.8 * fade))
+		"sponge":
+			FD.rect(self, Rect2(-15, -10, 30, 20), o)
+			FD.rect(self, Rect2(-12, -7, 24, 14), Color(1, 0.85, 0.2, fade))
+			FD.rect(self, Rect2(-12, -7, 24, 5), Color(0.2, 0.7, 0.35, fade))
+			FD.circle(self, Vector2(16, -12), 5.0, Color(0.85, 0.95, 1, 0.8 * fade))
 		"hook":
 			FD.circle(self, Vector2.ZERO, 9.0, o)
 			FD.circle(self, Vector2.ZERO, 6.0, Color(0.9, 0.9, 0.2, fade))

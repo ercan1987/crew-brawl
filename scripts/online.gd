@@ -12,7 +12,7 @@ signal note(msg: String)
 const WS := "wss://grloxlkdvvpqnyuwbrwp.supabase.co/realtime/v1/websocket?apikey=%s&vsn=1.0.0"
 const KEY := "sb_publishable_moQJ0oxnzETXytKA-U4bag_YhyQHWgf"
 const LOBBY := "realtime:cb-lobby"
-const VERSION := 5
+const VERSION := 6
 const MAX_PLAYERS := 8
 const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"]}]}
 
