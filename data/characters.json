@@ -21,9 +21,9 @@
    "skin": "#ce9e7c",
    "hair": "#977059",
    "sleeves": "long",
-   "power": 1.059,
+   "power": 0.999,
    "speed": 0.84,
-   "weight": 1.188,
+   "weight": 1.094,
    "accent": "#ff4b2b",
    "specials": {
     "n": {
@@ -96,9 +96,9 @@
    "skin": "#be8f72",
    "hair": "#e0c5ac",
    "sleeves": "long",
-   "power": 1.098,
+   "power": 1.038,
    "speed": 0.84,
-   "weight": 1.188,
+   "weight": 1.094,
    "accent": "#2fb8ff",
    "specials": {
     "n": {
@@ -177,9 +177,9 @@
    "skin": "#ad8576",
    "hair": "#afa283",
    "sleeves": "long",
-   "power": 1.029,
+   "power": 1.044,
    "speed": 1.06,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#ffd23f",
    "specials": {
     "n": {
@@ -257,7 +257,7 @@
    "skin": "#b58669",
    "hair": "#5c4f3b",
    "sleeves": "long",
-   "power": 1.034,
+   "power": 1.036,
    "speed": 0.89,
    "weight": 1.0,
    "accent": "#55e07a",
@@ -336,9 +336,9 @@
    "skin": "#b58e81",
    "hair": "#554539",
    "sleeves": "long",
-   "power": 0.96,
+   "power": 0.975,
    "speed": 1.06,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#ff4fd8",
    "specials": {
     "n": {
@@ -412,9 +412,9 @@
    "skin": "#c5957d",
    "hair": "#31261d",
    "sleeves": "short",
-   "power": 0.956,
+   "power": 0.954,
    "speed": 0.99,
-   "weight": 0.962,
+   "weight": 0.981,
    "accent": "#a06bff",
    "specials": {
     "n": {
@@ -491,7 +491,7 @@
    "skin": "#c2977e",
    "hair": "#534032",
    "sleeves": "short",
-   "power": 1.011,
+   "power": 1.008,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff9f1c",
@@ -567,9 +567,9 @@
    "skin": "#ae8c71",
    "hair": "#45362a",
    "sleeves": "long",
-   "power": 1.035,
+   "power": 1.045,
    "speed": 1.04,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#2ee6d6",
    "specials": {
     "n": {
@@ -646,7 +646,7 @@
    "skin": "#a37962",
    "hair": "#362a21",
    "sleeves": "long",
-   "power": 0.955,
+   "power": 0.952,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff3b5c",
@@ -725,9 +725,9 @@
    "skin": "#b78c76",
    "hair": "#4c3d30",
    "sleeves": "long",
-   "power": 1.06,
+   "power": 1.058,
    "speed": 0.99,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#3aa0ff",
    "specials": {
     "n": {
@@ -805,9 +805,9 @@
    "skin": "#d1ad92",
    "hair": "#5c483b",
    "sleeves": "long",
-   "power": 0.944,
+   "power": 0.984,
    "speed": 1.04,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#ffb627",
    "specials": {
     "n": {
@@ -884,7 +884,7 @@
    "skin": "#b98c6f",
    "hair": "#37291f",
    "sleeves": "long",
-   "power": 1.03,
+   "power": 1.058,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#8bd450",
@@ -960,9 +960,9 @@
    "skin": "#cca388",
    "hair": "#e9d3bf",
    "sleeves": "short",
-   "power": 0.997,
+   "power": 1.032,
    "speed": 1.06,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#e84cff",
    "specials": {
     "n": {
@@ -1040,9 +1040,9 @@
    "skin": "#c0937e",
    "hair": "#a9805c",
    "sleeves": "short",
-   "power": 1.04,
+   "power": 1.055,
    "speed": 0.94,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#c070ff",
    "specials": {
     "n": {
@@ -1117,9 +1117,9 @@
    "skin": "#ccad9a",
    "hair": "#8d5631",
    "sleeves": "long",
-   "power": 0.985,
+   "power": 0.995,
    "speed": 1.04,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#ff6a00",
    "specials": {
     "n": {
@@ -1192,9 +1192,9 @@
    "skin": "#bb8d6c",
    "hair": "#d4af89",
    "sleeves": "short",
-   "power": 1.025,
+   "power": 1.01,
    "speed": 0.94,
-   "weight": 1.075,
+   "weight": 1.038,
    "accent": "#00e0c6",
    "specials": {
     "n": {
@@ -1268,9 +1268,9 @@
    "skin": "#bf9c85",
    "hair": "#857157",
    "sleeves": "long",
-   "power": 1.031,
+   "power": 1.016,
    "speed": 0.94,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#3d7bff",
    "specials": {
     "n": {
@@ -1343,7 +1343,7 @@
    "skin": "#c2947e",
    "hair": "#8b654c",
    "sleeves": "long",
-   "power": 1.042,
+   "power": 1.04,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ffe14d",
@@ -1419,9 +1419,9 @@
    "skin": "#c39e8f",
    "hair": "#876d58",
    "sleeves": "long",
-   "power": 0.98,
+   "power": 0.965,
    "speed": 0.94,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#2bd96b",
    "specials": {
     "n": {
@@ -1496,7 +1496,7 @@
    "skin": "#a9826c",
    "hair": "#211912",
    "sleeves": "short",
-   "power": 1.045,
+   "power": 1.042,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#c6ff3d",
@@ -1573,7 +1573,7 @@
    "skin": "#b18875",
    "hair": "#ba9d78",
    "sleeves": "long",
-   "power": 0.97,
+   "power": 0.968,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff7a59",
@@ -1649,9 +1649,9 @@
    "skin": "#bd978a",
    "hair": "#645142",
    "sleeves": "short",
-   "power": 0.947,
+   "power": 0.944,
    "speed": 0.99,
-   "weight": 0.962,
+   "weight": 0.981,
    "accent": "#9a6bff",
    "specials": {
     "n": {
@@ -1725,7 +1725,7 @@
    "skin": "#b59075",
    "hair": "#564735",
    "sleeves": "long",
-   "power": 1.019,
+   "power": 1.016,
    "speed": 0.99,
    "weight": 1.0,
    "accent": "#ff9f1c",
@@ -1879,9 +1879,9 @@
    "skin": "#ddb2a0",
    "hair": null,
    "sleeves": "long",
-   "power": 1.118,
+   "power": 1.081,
    "speed": 0.85,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#26c6da",
    "specials": {
     "n": {
@@ -1956,9 +1956,9 @@
    "skin": "#ab8d8c",
    "hair": null,
    "sleeves": "short",
-   "power": 0.971,
+   "power": 1.021,
    "speed": 1.2,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#ffe066",
    "specials": {
     "n": {
@@ -2036,9 +2036,9 @@
    "skin": "#c99f89",
    "hair": null,
    "sleeves": "short",
-   "power": 1.008,
+   "power": 1.033,
    "speed": 1.1,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#76ff03",
    "specials": {
     "n": {
@@ -2115,9 +2115,9 @@
    "skin": "#ddac95",
    "hair": null,
    "sleeves": "long",
-   "power": 1.021,
+   "power": 1.008,
    "speed": 0.95,
-   "weight": 0.962,
+   "weight": 0.981,
    "accent": "#ff4081",
    "specials": {
     "n": {
@@ -2192,7 +2192,7 @@
    "sleeves": "long",
    "power": 1.048,
    "speed": 1.0,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#b388ff",
    "specials": {
     "n": {
@@ -2262,9 +2262,9 @@
    "skin": "#b98579",
    "hair": null,
    "sleeves": "long",
-   "power": 1.053,
+   "power": 1.028,
    "speed": 0.9,
-   "weight": 1.075,
+   "weight": 1.038,
    "accent": "#3f7bff",
    "specials": {
     "n": {
@@ -2339,7 +2339,7 @@
    "skin": "#c58569",
    "accent": "#ffb020",
    "sleeves": "long",
-   "power": 0.99,
+   "power": 1.002,
    "speed": 1.05,
    "weight": 1.0,
    "specials": {
@@ -2413,9 +2413,9 @@
    "skin": "#daaa9c",
    "accent": "#d9c27a",
    "sleeves": "short",
-   "power": 1.086,
+   "power": 1.066,
    "speed": 0.92,
-   "weight": 1.15,
+   "weight": 1.075,
    "specials": {
     "n": {
      "type": "flash",
@@ -2487,9 +2487,9 @@
    "skin": "#db8d82",
    "accent": "#c77dff",
    "sleeves": "long",
-   "power": 1.003,
+   "power": 1.023,
    "speed": 1.08,
-   "weight": 0.962,
+   "weight": 0.981,
    "specials": {
     "n": {
      "type": "wave",
@@ -2556,9 +2556,9 @@
    "skin": "#bc876f",
    "hair": "#34241b",
    "sleeves": "long",
-   "power": 1.05,
+   "power": 1.025,
    "speed": 0.9,
-   "weight": 1.112,
+   "weight": 1.056,
    "accent": "#ff6d00",
    "specials": {
     "n": {
@@ -2638,9 +2638,9 @@
    "skin": "#e99b7d",
    "hair": "#6b533f",
    "sleeves": "long",
-   "power": 0.975,
+   "power": 1.005,
    "speed": 1.12,
-   "weight": 0.94,
+   "weight": 0.97,
    "accent": "#00b8d4",
    "specials": {
     "n": {
@@ -2713,9 +2713,9 @@
    "skin": "#dc9a7b",
    "hair": "#7d5842",
    "sleeves": "long",
-   "power": 0.945,
+   "power": 0.97,
    "speed": 1.1,
-   "weight": 0.962,
+   "weight": 0.981,
    "accent": "#76ff03",
    "specials": {
     "n": {
@@ -2794,7 +2794,7 @@
    "skin": "#e0b89b",
    "hair": "#4e4033",
    "sleeves": "long",
-   "power": 1.01,
+   "power": 1.005,
    "speed": 0.98,
    "weight": 1.0,
    "accent": "#2979ff",
@@ -2871,9 +2871,9 @@
    "skin": "#dca889",
    "hair": "#80623f",
    "sleeves": "long",
-   "power": 0.942,
+   "power": 0.987,
    "speed": 1.18,
-   "weight": 0.887,
+   "weight": 0.944,
    "accent": "#ff4081",
    "specials": {
     "n": {
@@ -2947,9 +2947,9 @@
    "skin": "#d39c71",
    "hair": "#67533b",
    "sleeves": "long",
-   "power": 0.985,
+   "power": 0.998,
    "speed": 1.05,
-   "weight": 0.962,
+   "weight": 0.981,
    "accent": "#00c853",
    "specials": {
     "n": {
@@ -3024,9 +3024,9 @@
    "skin": "#d9b2a9",
    "hair": "#6d574b",
    "sleeves": "short",
-   "power": 1.004,
+   "power": 1.009,
    "speed": 1.02,
-   "weight": 1.015,
+   "weight": 1.007,
    "accent": "#ffab00",
    "specials": {
     "n": {
@@ -3102,9 +3102,9 @@
    "skin": "#af8377",
    "hair": "#31312e",
    "sleeves": "long",
-   "power": 0.962,
+   "power": 0.992,
    "speed": 1.12,
-   "weight": 0.94,
+   "weight": 0.97,
    "accent": "#651fff",
    "specials": {
     "n": {
@@ -3179,7 +3179,7 @@
    "sleeves": "long",
    "power": 1.055,
    "speed": 1.0,
-   "weight": 1.038,
+   "weight": 1.019,
    "accent": "#ff1744",
    "specials": {
     "n": {
@@ -3251,9 +3251,9 @@
    "skin": "#d6b296",
    "hair": "#8e6840",
    "sleeves": "long",
-   "power": 0.984,
+   "power": 1.014,
    "speed": 1.12,
-   "weight": 0.91,
+   "weight": 0.955,
    "accent": "#ff9e80",
    "specials": {
     "n": {
@@ -3331,9 +3331,9 @@
    "skin": "#cb9788",
    "hair": "#695a4b",
    "sleeves": "short",
-   "power": 1.08,
+   "power": 1.068,
    "speed": 0.95,
-   "weight": 1.09,
+   "weight": 1.045,
    "accent": "#40c4ff",
    "specials": {
     "n": {
@@ -3408,9 +3408,9 @@
    "skin": "#fbeaec",
    "hair": "#a06581",
    "sleeves": "long",
-   "power": 1.09,
+   "power": 1.078,
    "speed": 0.95,
-   "weight": 1.075,
+   "weight": 1.038,
    "accent": "#c2185b",
    "specials": {
     "n": {
@@ -3484,9 +3484,9 @@
    "skin": "#d5ae8f",
    "hair": "#8e7e68",
    "sleeves": "long",
-   "power": 1.094,
+   "power": 1.039,
    "speed": 0.86,
-   "weight": 1.188,
+   "weight": 1.094,
    "accent": "#8d6e63",
    "specials": {
     "n": {
@@ -3560,9 +3560,9 @@
    "skin": "#eebbb0",
    "hair": "#2b2521",
    "sleeves": "long",
-   "power": 1.007,
+   "power": 1.027,
    "speed": 1.08,
-   "weight": 0.985,
+   "weight": 0.992,
    "accent": "#1e88e5",
    "specials": {
     "n": {
@@ -3638,7 +3638,7 @@
    "skin": "#e4b8ab",
    "hair": "#3f3733",
    "sleeves": "long",
-   "power": 0.991,
+   "power": 1.001,
    "speed": 1.04,
    "weight": 1.0,
    "accent": "#ad1457",
@@ -3714,7 +3714,7 @@
    "skin": "#c69781",
    "hair": "#2f2727",
    "sleeves": "short",
-   "power": 1.025,
+   "power": 1.037,
    "speed": 1.05,
    "weight": 1.0,
    "accent": "#ffd600",
@@ -3790,9 +3790,9 @@
    "skin": "#dca797",
    "hair": "#56422e",
    "sleeves": "short",
-   "power": 0.99,
+   "power": 1.015,
    "speed": 1.1,
-   "weight": 0.925,
+   "weight": 0.963,
    "accent": "#ea80fc",
    "specials": {
     "n": {
