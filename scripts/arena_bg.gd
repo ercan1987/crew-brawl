@@ -106,6 +106,7 @@ func _draw() -> void:
 		"dach":
 			_dach()
 	if glo:
+		glo.visible = Game.gfx_level >= 2 or (Game.gfx_level == 1 and layer != "lights")
 		glo.queue_redraw()
 
 

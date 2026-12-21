@@ -21,6 +21,7 @@ func _draw() -> void:
 	rng.seed = hash(layer) + 7
 	gl.clear()
 	if glo:
+		glo.visible = Game.gfx_level >= 1
 		glo.queue_redraw()
 	match layer:
 		"far":

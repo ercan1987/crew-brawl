@@ -74,6 +74,8 @@ func _change(i: int, d: int) -> void:
 		"gfx":
 			var g := ["auto", "high", "mid", "low"]
 			s.gfx = g[wrapi(g.find(s.get("gfx", "auto")) + d, 0, g.size())]
+			if s.gfx == "auto":
+				s.gfx_auto = 2
 			Game.apply_gfx()
 		"stocks": s.stocks = clampi(s.stocks + d, 1, 9)
 		"time":

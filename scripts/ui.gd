@@ -41,6 +41,8 @@ static func bg(ci: CanvasItem, t: float, focus := Vector2(0.72, 0.42), hue := 0.
 		var y := fmod(i * 310.0 + t * 26.0, H + 600.0) - 300.0
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(-100, y + 260), Vector2(W + 100, y - 160), Vector2(W + 100, y - 100), Vector2(-100, y + 320)]),
 			Color(1, 1, 1, 0.035))
+	if Game.gfx_level == 0:
+		return
 	# Funkeln
 	for i in 26:
 		var px := fmod(i * 311.0 + t * (18.0 + i % 5 * 6.0), W + 80.0) - 40.0

@@ -39,6 +39,7 @@ func _draw() -> void:
 		# Kontaktschatten an der Wand + Licht nach vorne
 		FD.fade(self, Rect2(-900, 426, length + 1800, 70), Color(0, 0, 0.05, 0.28))
 	if glo:
+		glo.visible = Game.gfx_level >= 1
 		glo.queue_redraw()
 
 

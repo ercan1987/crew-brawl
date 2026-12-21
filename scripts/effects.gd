@@ -20,6 +20,7 @@ func _ready() -> void:
 
 ## Glühende Funken, die aus dem Treffer spritzen (nur lokal, nicht übers Netz)
 func _embers(pos: Vector2, col: Color, n: int, spd: float) -> void:
+	n = [0, n / 2, n][Game.gfx_level]
 	for i in n:
 		var a := randf() * TAU
 		var v := Vector2(cos(a), sin(a)) * spd * randf_range(0.35, 1.0)
@@ -229,6 +230,8 @@ func _draw() -> void:
 ## Additive Ebene: alles, was leuchtet
 func _draw_add() -> void:
 	var L := add_layer
+	if Game.gfx_level == 0:
+		return
 	for it in items:
 		var f: float = it.t / it.life
 		match it.k:

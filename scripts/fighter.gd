@@ -1958,8 +1958,9 @@ func _draw() -> void:
 		_tint = Color(col_accent.r, col_accent.g, col_accent.b, g.a * 0.6)
 		_draw_body(g.pose, g.p - position, g.z, g.f)
 	_tint = Color.WHITE
-	_detail = true
+	_detail = Game.gfx_level > 0
 	_draw_body(pose, _lag_offset(), z, facing)
+	_detail = true
 	FD.xf(self, Transform2D.IDENTITY)
 
 

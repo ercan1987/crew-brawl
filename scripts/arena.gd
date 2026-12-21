@@ -420,6 +420,7 @@ func _process(delta: float) -> void:
 		return
 	if net_role == "host":
 		_net_host(real)
+	_auto_gfx(real)
 	screen_flash = maxf(0.0, screen_flash - real)
 	if slowmo_t > 0.0:
 		slowmo_t -= real
@@ -624,6 +625,38 @@ func hint_humans() -> Array:
 	if net_role == "client" and local_fighter and is_instance_valid(local_fighter) and client_ctrl and client_ctrl.simple:
 		r.append(local_fighter)
 	return r
+
+
+## Grafik automatisch absenken, wenn das Gerät nicht hinterherkommt (nur Einstellung "Automatisch")
+var _fps_t := 0.0
+var _fps_n := 0
+var _fps_bad := 0
+
+
+func _auto_gfx(real: float) -> void:
+	if Game.settings.get("gfx", "auto") != "auto" or phase != "fight":
+		return
+	_fps_t += real
+	_fps_n += 1
+	if _fps_t >= 2.0:
+		var fps := _fps_n / _fps_t
+		if Game.main and "--perf" in Game.main._args:
+			print("GFX fps=", fps, " level=", Game.gfx_level)
+		_fps_t = 0.0
+		_fps_n = 0
+		if fps < 44.0:
+			_fps_bad += 1
+		else:
+			_fps_bad = 0
+		if _fps_bad >= 2 and Game.gfx_level > 0:
+			Game.gfx_level -= 1
+			Game.settings.gfx_auto = Game.gfx_level
+			Game.save_settings()
+			_fps_bad = 0
+			for l in bg_layers:
+				if is_instance_valid(l[0]):
+					l[0].queue_redraw()
+			print("Grafik automatisch gesenkt auf Stufe ", Game.gfx_level)
 
 
 func pause_options() -> Array:

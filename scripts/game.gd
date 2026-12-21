@@ -42,9 +42,10 @@ var settings := {
 	"vol_voice": 9,
 	"gfx": "auto",       # auto, high, mid, low
 	"tutorial_done": false,
+	"gfx_auto": 2,       # von "Automatisch" ermittelte Stufe
 	"hint_fights": 0,    # wie viele Kämpfe schon mit Tasten-Einblendung gespielt wurden
 }
-const SAVED_SETTINGS := ["stocks", "time", "items", "cpu_level", "stage", "rumble", "rules", "events", "tap_jump", "controls", "vol_music", "vol_sfx", "vol_voice", "gfx", "tutorial_done", "hint_fights"]
+const SAVED_SETTINGS := ["stocks", "time", "items", "cpu_level", "stage", "rumble", "rules", "events", "tap_jump", "controls", "vol_music", "vol_sfx", "vol_voice", "gfx", "tutorial_done", "hint_fights", "gfx_auto"]
 
 
 ## Tasten der einfachen Steuerung je Gerät, als Text mit {Tasten} für UI.prompt
@@ -109,7 +110,7 @@ func apply_gfx() -> void:
 	match str(settings.get("gfx", "auto")):
 		"low": gfx_level = 0
 		"mid": gfx_level = 1
-		_: gfx_level = 2
+		_: gfx_level = clampi(int(settings.get("gfx_auto", 2)), 0, 2)
 
 ## Aktuelles Match: wird von Auswahl -> VS -> Arena weitergereicht
 var match := {

@@ -316,6 +316,8 @@ func _draw_dach() -> void:
 ## Leuchtende Akzente (additiv): Kantenlicht, LED-Leiste, Fensterschein
 func _draw_glow() -> void:
 	var g := glow_node
+	if Game.gfx_level == 0:
+		return
 	var y := _y(0.0)
 	var rimc: Color = {"studio": Color(1, 0.6, 0.15), "strasse": Color(0.5, 0.6, 1.0), "dach": Color(1, 0.55, 0.25)}.get(stage, Color(1, 0.6, 0.2))
 	FD.glow_e(g, Vector2(cx, y), Vector2(half + 60.0, 26.0), Color(rimc, 0.28))
