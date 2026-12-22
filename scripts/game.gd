@@ -81,6 +81,13 @@ func save_settings() -> void:
 var stats := {"matches": 0, "chars": {}}
 
 
+## 3D-Darstellung (ab Dez. 2026 Standard); mit ?2d im Browser abschaltbar
+func use_3d() -> bool:
+	if Game.main and "--2d" in Game.main._args:
+		return false
+	return true
+
+
 func load_stats() -> void:
 	var f := FileAccess.open("user://stats.json", FileAccess.READ)
 	if f == null:

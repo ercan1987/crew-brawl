@@ -147,6 +147,10 @@ var hitlag := 0.0           # Treffer-Stopp nur für diesen Kämpfer (wie Smash)
 var face_target = null
 var on_floor := false        # Smash: steht auf Bühne/Plattform (z ist dann Flächenhöhe)
 var shadow_z := 0.0          # Höhe der Fläche unter dem Kämpfer (für den Schatten)
+var body3d := false         # Körper wird als 3D-Modell gezeichnet (Arena3D)
+var hand3d := Vector2.ZERO  # Weltposition der vorderen Hand (aus dem 3D-Modell)
+var head3d := Vector2.ZERO
+var head3d_roll := 0.0
 var shadow_on := true
 
 # Online: auf dem Client ist der Kämpfer eine "Puppe", die nur Zustände vom Host anzeigt
@@ -1899,7 +1903,7 @@ func _draw() -> void:
 		return
 	var tt := Time.get_ticks_msec() / 1000.0
 	# Schatten + Ring in der Signaturfarbe (wie die Spielerfarbe in Smash)
-	if state != S.FALLING and shadow_on:
+	if state != S.FALLING and shadow_on and not body3d:
 		var sh_scale := clampf(1.0 - (z - shadow_z) / 500.0, 0.4, 1.0)
 		var sp0 := Vector2(0.0, -shadow_z)
 		_tint = Color.WHITE
@@ -1952,6 +1956,9 @@ func _draw() -> void:
 		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent, 0.5), w + 18.0)
 		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(col_accent.lightened(0.5), 0.9), w)
 		FD.line(self, Vector2(x0, y0), Vector2(x0 + facing * 720.0 * size_scale, y0), Color(1, 1, 1), w * 0.35)
+	if body3d:
+		_draw_3d_overlay()
+		return
 	# Nachbilder (vereinfacht gezeichnet)
 	_detail = false
 	for g in ghosts:
@@ -1961,6 +1968,39 @@ func _draw() -> void:
 	_detail = Game.gfx_level > 0
 	_draw_body(pose, _lag_offset(), z, facing)
 	_detail = true
+	FD.xf(self, Transform2D.IDENTITY)
+
+
+## Überlagerungen für 3D-Körper: gehaltene Waffe, KO-Augen, Sterne
+func _draw_3d_overlay() -> void:
+	if held_item and is_instance_valid(held_item):
+		var hl := hand3d - position
+		var ang := PI - deg_to_rad(float(pose.get("fs", 0.0)) + float(pose.get("fe", 0.0)))
+		FD.xf(self, Transform2D(0.0, Vector2(facing * size_scale, size_scale), 0.0, hl) * Transform2D(ang, Vector2.ZERO))
+		held_item.draw_held(self)
+		FD.xf(self, Transform2D.IDENTITY)
+	if not (head_tex and Game.gfx_level > 0):
+		return
+	var hm := head_meta
+	var th := float(head_tex.get_height())
+	var tw := float(head_tex.get_width())
+	var fw: float = float(hm.get("face_w", 0.6)) * tw
+	var sc := HEAD_FACE * b_head / maxf(fw, 1.0) * size_scale
+	var cy: float = float(hm.get("chin", 0.85)) * th * sc
+	var hp := head3d - position
+	FD.xf(self, Transform2D(-head3d_roll, hp))
+	if _ko_face():
+		var ey: float = -cy + float(hm.get("eye", 0.45)) * th * sc
+		for ex in [-0.2, 0.2]:
+			var c: Vector2 = Vector2(ex * HEAD_FACE * b_head * size_scale, ey)
+			FD.circle(self, c, 10.0, Color(1, 1, 1, 0.9))
+			FD.line(self, c + Vector2(-7, -7), c + Vector2(7, 7), INK, 4.0)
+			FD.line(self, c + Vector2(-7, 7), c + Vector2(7, -7), INK, 4.0)
+	if state == S.STUN:
+		var top := -cy + 0.08 * th * sc
+		for i in 3:
+			var a := Time.get_ticks_msec() / 1000.0 * 5.0 + i * TAU / 3.0
+			_star(Vector2(cos(a) * 46.0, top + sin(a) * 12.0), 9.0, Color(1, 0.9, 0.25))
 	FD.xf(self, Transform2D.IDENTITY)
 
 

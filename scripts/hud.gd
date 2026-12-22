@@ -16,6 +16,7 @@ var cutin_t := 0.0
 var cutin_f = null
 var cutin_name := ""
 var combos := {}   # fighter -> {n, t, dmg}
+var res_views: Array = []   # 3D-Siegerfiguren auf dem Ergebnisbildschirm
 
 
 func _ready() -> void:
@@ -509,6 +510,24 @@ func _draw_moves() -> void:
 		Game.text(c, Vector2(0, Game.H - 18), "B halten = Block · B + Richtung = Ausweichen · P am Item = aufheben · Zurück mit Esc / B", 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 
 
+## 3D-Figur in Siegerpose (Platz 1) bzw. Haltung für die Ergebnis-Karten
+func _res_view(i: int, f) -> Texture2D:
+	if not Game.use_3d() or i > 7:
+		return null
+	while res_views.size() <= i:
+		var v := ModelView.new(Vector2i(300, 360))
+		v.frame_h = 2.7
+		v.look_y = 1.25
+		add_child(v)
+		res_views.append(v)
+	var v: ModelView = res_views[i]
+	v.show_char(f.idx)
+	v.victory = i == 0
+	if v.cur == f.idx:
+		return v.get_texture()
+	return null
+
+
 func _draw_results() -> void:
 	var c := canvas
 	FD.rect(c, Rect2(0, 0, Game.W, Game.H), Color(0.02, 0.02, 0.1, 0.55))
@@ -531,8 +550,13 @@ func _draw_results() -> void:
 			FD.glow(c, Vector2(x + w * 0.5, 380 - hgt * 0.5), 200.0, Color(1, 0.75, 0.3, 0.6))
 			FD.ring(c, Vector2(x + w * 0.5, 380 - hgt * 0.5), 150.0 + sin(t * 3.0) * 8.0, Color(1, 0.9, 0.5, 0.6))
 		var br := Rect2(x + (w - hgt) * 0.5, 380 - hgt, hgt, hgt)
-		Game.draw_fit(c, bust, Rect2(br.position + Vector2(8, 8), br.size), false, Color(0, 0, 0.1, 0.45))
-		Game.draw_fit(c, bust, br, false)
+		var vt := _res_view(i, f)
+		if vt:
+			var vr := Rect2(x + (w - hgt * 0.9) * 0.5, 384 - hgt * 1.08, hgt * 0.9, hgt * 1.08)
+			c.draw_texture_rect(vt, vr, false)
+		else:
+			Game.draw_fit(c, bust, Rect2(br.position + Vector2(8, 8), br.size), false, Color(0, 0, 0.1, 0.45))
+			Game.draw_fit(c, bust, br, false)
 		c.draw_colored_polygon(PackedVector2Array([Vector2(x + 6, 388), Vector2(x + w - 6, 380), Vector2(x + w - 6, 500), Vector2(x + 6, 508)]), Color(0.02, 0.02, 0.1, 0.75))
 		Game.text(c, Vector2(x, 420), "#%d" % (i + 1), 40 if i == 0 else 30, Color(1, 0.8, 0.2) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 6)
 		Game.text(c, Vector2(x, 452), str(f.data.get("short", "")).to_upper(), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, w, 5)

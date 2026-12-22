@@ -35,6 +35,11 @@ func _ready() -> void:
 		Game.match = {"mode": "brawl", "players": [], "stage": "studio"}
 		goto("select")
 		return
+	if "--model3d" in args:
+		var mt = load("res://scripts/r3d/model_test.gd").new()
+		mt.setup(args)
+		add_child(mt)
+		return
 	if "--menu" in args:
 		goto("menu")
 		return

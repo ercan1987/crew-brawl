@@ -99,6 +99,8 @@ var last_seq := -1
 var next_nid := 1
 var client_ctrl = null
 var tut = null           # Tutorial (Training mit Anleitung)
+var world3d = null       # 3D-Ebene (Kämpfer + Bühne)
+var overlay_node: Node2D = null
 var local_fighter = null
 var net_items := {}
 var net_projs := {}
@@ -164,6 +166,16 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	add_child(load("res://scripts/vignette.gd").new())
+	if smash and Game.use_3d():
+		world3d = Arena3D.new()
+		world3d.setup(self)
+		add_child(world3d)
+		for b in bg_layers:
+			(b[0] as CanvasItem).visible = false
+		stage.visible = false
+		dimmer.visible = false
+	elif Game.use_3d():
+		_setup_overlay3d()
 	hud = load("res://scripts/hud.gd").new()
 	hud.arena = self
 	add_child(hud)
@@ -220,6 +232,30 @@ func _ready() -> void:
 		if _itest_name != "grab":
 			fighters[1].position.x = stage.stage_r - 100.0
 	Game.play_music("boss" if mode == "boss" else ("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2")))
+
+
+## Straße/Abenteuer: 3D-Kämpfer in eigener Ansicht, als Bild über den 2D-Hintergrund gelegt
+func _setup_overlay3d() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1280, 720) * 3 / 2
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	world3d = Arena3D.new()
+	world3d.overlay = true
+	world3d.setup(self)
+	vp.add_child(world3d)
+	var ov := Node2D.new()
+	ov.z_index = 5
+	ov.set_meta("vp", vp)
+	ov.draw.connect(func():
+		var c: Vector2 = cam.get_screen_center_position()
+		var sz := Vector2(Game.W, Game.H) / cam.zoom
+		ov.draw_texture_rect(vp.get_texture(), Rect2(c - sz * 0.5, sz), false))
+	ov.set_process(true)
+	add_child(ov)
+	overlay_node = ov
 
 
 func _build_bg() -> void:
@@ -412,6 +448,8 @@ func accepts_input(f) -> bool:
 
 
 func _process(delta: float) -> void:
+	if overlay_node:
+		overlay_node.queue_redraw()
 	var real := delta / maxf(Engine.time_scale, 0.05)
 	if net_role == "client":
 		_net_client(real)

@@ -19,6 +19,8 @@ var pad_prev := {}
 var max_players := 8
 var start_ready := false
 var start_t := -1.0
+var views: Array = []            # 3D-Vorschau je Spielerkarte
+var info_view: ModelView
 
 
 func setup(_args: Dictionary) -> void:
@@ -101,6 +103,7 @@ func _process(delta: float) -> void:
 		_slot_input(s, delta)
 	if _humans().is_empty() and Game.menu_ctrl.back:
 		Game.goto("menu")
+	_sync_views()
 	queue_redraw()
 
 
@@ -318,7 +321,12 @@ func _draw_info(i: int) -> void:
 	draw_polygon(PackedVector2Array([pr.position, Vector2(pr.end.x, pr.position.y), pr.end, Vector2(pr.position.x, pr.end.y)]),
 		PackedColorArray([acc.darkened(0.1), acc.darkened(0.4), acc.darkened(0.75), acc.darkened(0.5)]))
 	FD.glow(self, pr.get_center() - Vector2(0, 14), 80.0, Color(1, 1, 1, 0.25))
-	Game.draw_fit(self, Game.busts[i], pr.grow(-2), false)
+	if info_view and Game.use_3d():
+		info_view.show_char(i)
+	if info_view and info_view.cur == i:
+		draw_texture_rect(info_view.get_texture(), pr.grow(-2), false)
+	else:
+		Game.draw_fit(self, Game.busts[i], pr.grow(-2), false)
 	var tx := box.position.x + 156
 	Game.text_wrapped(self, Vector2(tx, box.position.y + 48), str(c.name).to_upper(), 30, Color.WHITE, box.size.x - 168, 30, 6)
 	Game.text(self, Vector2(tx, box.position.y + 112), "\"" + str(c.get("nickname", "")) + "\"", 20, acc.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 168, 4)
@@ -343,6 +351,35 @@ func _draw_info(i: int) -> void:
 		var y := box.position.y + 296 + k * 18
 		Game.text(self, Vector2(box.position.x + 16, y + 14), rows[k][0], 15, Color(0.7, 0.85, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 		Game.text(self, Vector2(box.position.x + 150, y + 14), str(rows[k][1]), 16, Color.WHITE if k < 5 else Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 160, 3)
+
+
+func _sync_views() -> void:
+	if not Game.use_3d():
+		return
+	var n := _n()
+	while views.size() < slots.size():
+		var v := ModelView.new(Vector2i(284, 260))
+		v.frame_h = 2.5
+		v.look_y = 1.22
+		add_child(v)
+		views.append(v)
+	while views.size() > slots.size():
+		(views.pop_back() as Node).queue_free()
+	for i in slots.size():
+		var s: Dictionary = slots[i]
+		var v: ModelView = views[i]
+		v.show_char(int(s.cursor) if int(s.cursor) < n else -1)
+		v.victory = bool(s.ready) and not bool(s.cpu)
+	if info_view == null:
+		info_view = ModelView.new(Vector2i(256, 256))
+		info_view.frame_h = 2.6
+		add_child(info_view)
+
+
+func _view_tex(i: int) -> Texture2D:
+	if i < views.size() and (views[i] as ModelView).cur >= 0 and (views[i] as ModelView).cur == int(slots[i].cursor):
+		return (views[i] as ModelView).get_texture()
+	return null
 
 
 func _draw() -> void:
@@ -426,8 +463,12 @@ func _draw() -> void:
 		var ch: int = s.cursor
 		if ch < n:
 			FD.glow(self, r.get_center() - Vector2(0, 30), r.size.x * 0.6, Color(1, 1, 1, 0.25))
-			var b: Texture2D = Game.busts[ch]
-			Game.draw_fit(self, b, Rect2(r.position.x + 4, r.position.y + 6, r.size.x - 8, 126), false)
+			var vt := _view_tex(i)
+			if vt:
+				draw_texture_rect(vt, Rect2(r.position.x + 4, r.position.y + 2, r.size.x - 8, 130), false)
+			else:
+				var b: Texture2D = Game.busts[ch]
+				Game.draw_fit(self, b, Rect2(r.position.x + 4, r.position.y + 6, r.size.x - 8, 126), false)
 		else:
 			Game.text(self, Vector2(r.position.x, r.position.y + 100), "?", 80, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 8)
 		draw_colored_polygon(PackedVector2Array([Vector2(r.position.x, r.position.y + 128), Vector2(r.end.x, r.position.y + 118), r.end, Vector2(r.position.x, r.end.y)]), Color(0.02, 0.02, 0.08, 0.92))
