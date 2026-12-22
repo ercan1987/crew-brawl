@@ -22,9 +22,21 @@ const MODE_NAMES := {"brawl": "Brawl", "team": "Team-Brawl", "koth": "King of th
 	"coins": "Münzjagd", "boss": "Chef-Kampf", "arcade": "Arcade", "street": "Straßen-Modus", "training": "Training", "adventure": "Abenteuer"}
 
 ## Kampf-Arenen (Smash-Modi). Neue Arenen hier eintragen.
-const STAGES := ["studio", "strasse", "dach", "rhein", "karneval", "server"]
-const STAGE_NAMES := {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße", "dach": "Dach (Ring-out)",
-	"rhein": "Rheinufer", "karneval": "Altstadt (Karneval)", "server": "Serverraum"}
+const STAGES := ["studio", "strasse", "dach", "rhein", "karneval", "server", "buero", "rheinturm", "kirmes", "ubahn",
+	"stadion", "medienhafen", "weihnachtsmarkt", "brauerei", "flughafen", "japantag", "baustelle", "eishalle", "retro", "wald"]
+const STAGE_NAMES := {"random": "Zufall", "studio": "H+R Studio", "strasse": "Straße bei Nacht", "dach": "Dach (Sonnenuntergang)",
+	"rhein": "Rheinufer", "karneval": "Altstadt (Karneval)", "server": "Serverraum", "buero": "Großraumbüro", "rheinturm": "Rheinturm",
+	"kirmes": "Rheinkirmes", "ubahn": "U-Bahnhof", "stadion": "Stadion", "medienhafen": "Medienhafen", "weihnachtsmarkt": "Weihnachtsmarkt",
+	"brauerei": "Altbier-Brauerei", "flughafen": "Flughafen", "japantag": "Japan-Tag", "baustelle": "Baustelle", "eishalle": "Eishalle",
+	"retro": "Pixelwelt", "wald": "Grafenberger Wald"}
+const STAGE_INFO := {"studio": "Kamerakran schwenkt über die Bühne", "strasse": "Ein Bus fährt durch – aufs Dach springen!",
+	"dach": "Gondel hoch und runter, Lastenhaken pendelt", "rhein": "Ausflugsschiff, Anleger und Boje", "karneval": "Der Wagen rollt, Konfetti fliegt",
+	"server": "Zwei Lastenaufzüge im Gegentakt", "buero": "Schreibtische, Regale, zwei Fahrstühle", "rheinturm": "Drei Plattformen kreisen um die Spitze",
+	"kirmes": "Sechs Riesenrad-Gondeln als Plattformen", "ubahn": "Der Zug hält – sein Dach wird zur Bühne", "stadion": "Anzeigetafel schwebt über dem Rasen",
+	"medienhafen": "Ein Kran trägt den Container umher", "weihnachtsmarkt": "Buden auf vielen Höhen, Karussell dreht sich",
+	"brauerei": "Fässer stapeln, Fass am Seil fährt mit", "flughafen": "Gepäckband und ein Flügel, der kommt und geht",
+	"japantag": "Laternen steigen und sinken, Feuerwerk", "baustelle": "Gerüst mit drei Etagen, Kranhaken pendelt",
+	"eishalle": "Videowürfel und Banden, die verschwinden", "retro": "Pixel-Blöcke erscheinen im Takt", "wald": "Äste in vielen Höhen, Floß-Ast schwankt"}
 
 ## Einstellungen (im Menü änderbar, werden gespeichert)
 var settings := {

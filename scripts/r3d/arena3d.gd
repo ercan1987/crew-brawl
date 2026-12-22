@@ -44,7 +44,7 @@ func _ready() -> void:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		light = {"dir": Vector3(-0.45, 0.8, 0.55), "key": Color(1, 0.95, 0.88), "top": Color(0.62, 0.64, 0.82), "bot": Color(0.36, 0.3, 0.42), "rim": Color(1, 0.75, 0.45)}
 	else:
-		stage3d = Stage3D.new()
+		stage3d = StageWorld.new()
 		add_child(stage3d)
 		stage3d.build(arena.stage_name, arena.stage)
 		light = stage3d.light
@@ -100,6 +100,7 @@ func _apply_gfx() -> void:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		vp.scaling_3d_scale = [0.6, 0.8, 1.0][clampi(_gfx, 0, 2)]
 	if stage3d:
+		stage3d.swarm_skip = [3, 2, 1][clampi(_gfx, 0, 2)]
 		for c in stage3d.get_children():
 			if c is MeshInstance3D and (c as MeshInstance3D).material_override and ((c as MeshInstance3D).material_override as ShaderMaterial).shader == Stage3D.GlowShader:
 				(c as MeshInstance3D).visible = _gfx > 0

@@ -33,7 +33,8 @@ func update(delta: float) -> void:
 	if next > 0.0:
 		return
 	next = randf_range(14.0, 22.0)
-	var kinds: Array = {"studio": ["spot", "crane"], "strasse": ["van"], "dach": ["wind", "heli"]}.get(stage, [])
+	var kinds: Array = {"studio": ["spot", "crane"], "strasse": ["van"], "dach": ["wind", "heli"], "buero": ["spot"], "rheinturm": ["wind"],
+		"stadion": ["spot"], "flughafen": ["wind", "heli"], "baustelle": ["crane", "spot"], "medienhafen": ["wind"], "eishalle": ["spot"]}.get(stage, [])
 	if kinds.is_empty():
 		return
 	var k: String = kinds[randi() % kinds.size()]

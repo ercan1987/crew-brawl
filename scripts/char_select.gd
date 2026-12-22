@@ -303,6 +303,8 @@ func _start() -> void:
 			players.append({"device": "cpu", "cpu": true, "char": opp, "team": 1, "level": 3})
 			Game.match.players = players
 			Game.goto("arena")
+		"brawl", "team", "koth", "potato", "coins", "boss":
+			Game.goto("stage")
 		_:
 			Game.goto("vs")
 

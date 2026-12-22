@@ -6,6 +6,7 @@ const SCREENS := {
 	"menu": "res://scripts/menu.gd",
 	"select": "res://scripts/char_select.gd",
 	"vs": "res://scripts/vs_screen.gd",
+	"stage": "res://scripts/stage_select.gd",
 	"arena": "res://scripts/arena.gd",
 	"online": "res://scripts/online_menu.gd",
 	"lineup": "res://scripts/lineup.gd",
@@ -34,6 +35,10 @@ func _ready() -> void:
 	if "--select" in args:
 		Game.match = {"mode": "brawl", "players": [], "stage": "studio"}
 		goto("select")
+		return
+	if "--stagesel" in args:
+		Game.match = {"mode": "brawl", "players": [{"char": 0, "cpu": true, "level": 3, "team": 0}, {"char": 5, "cpu": true, "level": 3, "team": 1}], "stage": "studio"}
+		goto("stage")
 		return
 	if "--model3d" in args:
 		var mt = load("res://scripts/r3d/model_test.gd").new()

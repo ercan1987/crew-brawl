@@ -24,40 +24,124 @@ var stage_r: float:
 func setup(name: String, center: float) -> void:
 	stage = name
 	cx = center
+	plats = []
 	match name:
 		"studio":
-			# wie Schlachtfeld: zwei seitliche und eine obere Plattform
+			# Schlachtfeld-Prinzip + Kamerakran, der im Kreis über die Bühne schwenkt
 			half = 760.0
-			plats = [_p(-500, -150, 270), _p(150, 500, 270), _p(-170, 170, 540)]
+			plats = [_p(-500, -150, 260), _p(150, 500, 260), _p(-170, 170, 500),
+				_p(-110, 110, 0, {"mode": "circle", "cx": 0.0, "ch": 560.0, "r": 330.0, "spd": 0.06, "ph": 0.0, "arc": [0.2, 0.8]})]
 		"strasse":
-			# breiter, zwei Markisen an den Seiten
+			# zwei Markisen, Balkon oben, alle 18 s fährt ein Bus mit begehbarem Dach durch
 			half = 860.0
-			plats = [_p(-640, -280, 300), _p(280, 640, 300)]
+			plats = [_p(-640, -300, 290), _p(300, 640, 290), _p(-130, 130, 520),
+				_p(-260, 260, 210, {"mode": "shuttle", "period": 18.0, "stay": 6.0, "travel": 2.6, "far": 2600.0})]
 		"dach":
-			# Dachterrasse mit fahrender Fensterputzer-Plattform
+			# Dachterrasse: Gondel fährt hoch und runter, Lastenhaken pendelt quer
 			half = 700.0
-			var m := _p(-200, 200, 290)
-			m.move_amp = 380.0
-			m.move_spd = 0.33
-			plats = [m]
+			plats = [_p(-560, -330, 250), _p(330, 560, 250),
+				_p(-150, 150, 330, {"mode": "v", "amp": 190.0, "spd": 0.12}),
+				_p(-90, 90, 620, {"mode": "h", "amp": 520.0, "spd": 0.09})]
 		"rhein":
-			# Kaimauer am Rhein, ein Ausflugsschiff treibt hin und her
+			# Kaimauer, Anleger, Schiff fährt hin und her, Boje schaukelt
 			half = 780.0
-			var boat := _p(140, 520, 290)
-			boat.move_amp = 260.0
-			boat.move_spd = 0.16
-			plats = [_p(-560, -220, 250), boat]
+			plats = [_p(-600, -300, 240), _p(120, 500, 280, {"mode": "h", "amp": 280.0, "spd": 0.08}),
+				_p(-80, 80, 470, {"mode": "v", "amp": 40.0, "spd": 0.35})]
 		"karneval":
-			# Karnevalswagen fährt durch die Altstadt, zwei Tribünen
+			# Wagen fährt, zwei Tribünen, Balkon, Konfettikanone
 			half = 820.0
-			var w := _p(-190, 190, 310)
-			w.move_amp = 430.0
-			w.move_spd = 0.14
-			plats = [_p(-720, -470, 210), _p(470, 720, 210), w]
+			plats = [_p(-760, -500, 220), _p(500, 760, 220), _p(-120, 120, 500),
+				_p(-200, 200, 300, {"mode": "h", "amp": 440.0, "spd": 0.07})]
 		"server":
-			# Serverraum: drei Gitterböden wie ein Schlachtfeld
+			# Gitterböden, ein Lastenaufzug fährt rauf und runter
 			half = 760.0
-			plats = [_p(-520, -170, 260), _p(170, 520, 260), _p(-160, 160, 520)]
+			plats = [_p(-540, -230, 250), _p(230, 540, 250), _p(-140, 140, 460),
+				_p(-640, -480, 120, {"mode": "v", "amp": 260.0, "spd": 0.1, "ph": 0.25}),
+				_p(480, 640, 120, {"mode": "v", "amp": 260.0, "spd": 0.1, "ph": 0.75})]
+		"buero":
+			# Großraumbüro: Schreibtische, Regal, zwei Fahrstühle im Gegentakt
+			half = 840.0
+			plats = [_p(-600, -380, 170), _p(380, 600, 170), _p(-260, 260, 330), _p(-560, -360, 520), _p(360, 560, 520),
+				_p(-820, -660, 250, {"mode": "v", "amp": 230.0, "spd": 0.11}),
+				_p(660, 820, 250, {"mode": "v", "amp": 230.0, "spd": 0.11, "ph": 0.5})]
+		"rheinturm":
+			# Turmspitze: kleine Bühne, drei Plattformen kreisen um die Mitte
+			half = 560.0
+			plats = [_p(-100, 100, 0, {"mode": "circle", "cx": 0.0, "ch": 330.0, "r": 260.0, "spd": 0.07, "ph": 0.0}),
+				_p(-100, 100, 0, {"mode": "circle", "cx": 0.0, "ch": 330.0, "r": 260.0, "spd": 0.07, "ph": 1.0 / 3.0}),
+				_p(-100, 100, 0, {"mode": "circle", "cx": 0.0, "ch": 330.0, "r": 260.0, "spd": 0.07, "ph": 2.0 / 3.0})]
+		"kirmes":
+			# Riesenrad: sechs Gondeln als Plattformen, dazu zwei Buden
+			half = 800.0
+			for i in 6:
+				plats.append(_p(-75, 75, 0, {"mode": "circle", "cx": 0.0, "ch": 470.0, "r": 330.0, "spd": 0.045, "ph": i / 6.0, "hang": true}))
+			plats.append(_p(-760, -560, 200))
+			plats.append(_p(560, 760, 200))
+		"ubahn":
+			# U-Bahnsteig: alle 16 s hält ein Zug, dessen Dach man betreten kann
+			half = 900.0
+			plats = [_p(-700, -460, 300), _p(460, 700, 300),
+				_p(-620, 620, 230, {"mode": "shuttle", "period": 16.0, "stay": 7.0, "travel": 2.4, "far": 3400.0, "dir": -1})]
+		"stadion":
+			# Stadion: Torlatte, Werbebanden, schwebende Anzeigetafel
+			half = 900.0
+			plats = [_p(-760, -560, 240), _p(560, 760, 240), _p(-200, 200, 380, {"mode": "v", "amp": 120.0, "spd": 0.08}),
+				_p(-480, -330, 520), _p(330, 480, 520)]
+		"medienhafen":
+			# Medienhafen: Kran hebt einen Container auf festen Wegen umher
+			half = 760.0
+			plats = [_p(-560, -260, 240), _p(260, 560, 240),
+				_p(-150, 150, 300, {"mode": "path", "speed": 220.0, "pts": [[-480.0, 470.0, 1.5], [480.0, 470.0, 0.5], [480.0, 260.0, 1.5], [0.0, 120.0, 1.0], [-480.0, 260.0, 0.5]]})]
+		"weihnachtsmarkt":
+			# Buden mit Schneedächern auf vielen Höhen, Karussell-Dach dreht im Kreis
+			half = 880.0
+			plats = [_p(-820, -620, 180), _p(-520, -320, 300), _p(320, 520, 300), _p(620, 820, 180),
+				_p(-120, 120, 520), _p(-90, 90, 0, {"mode": "circle", "cx": 0.0, "ch": 300.0, "r": 150.0, "spd": 0.12, "ph": 0.0, "flat": 0.25})]
+		"brauerei":
+			# Brauhaus: Fässer gestapelt, Sudkessel-Laufsteg, Lastenseil mit Fass
+			half = 780.0
+			plats = [_p(-700, -520, 140), _p(-640, -460, 280), _p(460, 700, 160), _p(-200, 200, 430),
+				_p(-80, 80, 260, {"mode": "path", "speed": 180.0, "pts": [[-380.0, 260.0, 1.0], [380.0, 260.0, 1.0]]})]
+		"flughafen":
+			# Vorfeld: Gepäckband-Plattformen laufen, Treppenwagen, Flugzeugflügel
+			half = 900.0
+			plats = [_p(-180, 180, 330, {"mode": "h", "amp": 320.0, "spd": 0.1}),
+				_p(-820, -560, 220), _p(560, 820, 220),
+				_p(-420, 420, 560, {"mode": "blink", "on": 9.0, "off": 5.0})]
+		"japantag":
+			# Japan-Tag am Rhein: Tor-Balken, schwebende Laternen steigen und sinken
+			half = 760.0
+			plats = [_p(-300, 300, 470),
+				_p(-640, -480, 200, {"mode": "v", "amp": 120.0, "spd": 0.14}),
+				_p(480, 640, 200, {"mode": "v", "amp": 120.0, "spd": 0.14, "ph": 0.5}),
+				_p(-420, -280, 300, {"mode": "v", "amp": 90.0, "spd": 0.18, "ph": 0.25}),
+				_p(280, 420, 300, {"mode": "v", "amp": 90.0, "spd": 0.18, "ph": 0.75})]
+		"baustelle":
+			# Baustelle: Gerüst mit drei Etagen links, Kranhaken pendelt, Bagger-Schaufel
+			half = 860.0
+			plats = [_p(-820, -560, 170), _p(-820, -560, 340), _p(-820, -560, 510),
+				_p(320, 600, 260),
+				_p(-110, 110, 0, {"mode": "swing", "cx": 150.0, "ch": 900.0, "r": 520.0, "amp": 0.62, "spd": 0.1})]
+		"eishalle":
+			# Eishalle: Videowürfel hängt über der Mitte, Banden, Spielerbänke
+			half = 920.0
+			plats = [_p(-780, -560, 180), _p(560, 780, 180),
+				_p(-170, 170, 420, {"mode": "v", "amp": 60.0, "spd": 0.2}),
+				_p(-460, -300, 280, {"mode": "blink", "on": 7.0, "off": 3.0, "ph": 0.0}),
+				_p(300, 460, 280, {"mode": "blink", "on": 7.0, "off": 3.0, "ph": 5.0})]
+		"retro":
+			# Pixel-Welt: Blöcke, die im Takt erscheinen, und ein fahrender Block
+			half = 680.0
+			plats = [_p(-560, -400, 220, {"mode": "blink", "on": 4.0, "off": 2.0, "ph": 0.0}),
+				_p(400, 560, 220, {"mode": "blink", "on": 4.0, "off": 2.0, "ph": 3.0}),
+				_p(-260, -100, 380, {"mode": "blink", "on": 4.0, "off": 2.0, "ph": 1.5}),
+				_p(100, 260, 380, {"mode": "blink", "on": 4.0, "off": 2.0, "ph": 4.5}),
+				_p(-80, 80, 560, {"mode": "h", "amp": 420.0, "spd": 0.12})]
+		"wald":
+			# Grafenberger Wald: Baumstümpfe, Äste in vielen Höhen, ein Floß-Ast schwankt
+			half = 820.0
+			plats = [_p(-760, -560, 160), _p(-520, -300, 330), _p(300, 520, 330), _p(560, 760, 160),
+				_p(-150, 150, 520, {"mode": "v", "amp": 30.0, "spd": 0.25}), _p(-60, 60, 690)]
 		_:
 			half = 760.0
 	blast.l = stage_l - 1550.0
@@ -78,8 +162,105 @@ func setup(name: String, center: float) -> void:
 	glow_node.queue_redraw()
 
 
-func _p(a: float, b: float, h: float) -> Dictionary:
-	return {"x0": cx + a, "x1": cx + b, "h": h, "move_amp": 0.0, "move_spd": 0.0, "base_x0": cx + a, "base_x1": cx + b, "dx": 0.0}
+func _p(a: float, b: float, h: float, mv := {}) -> Dictionary:
+	var p := {"x0": cx + a, "x1": cx + b, "h": h, "move_amp": 0.0, "move_spd": 0.0, "base_x0": cx + a, "base_x1": cx + b, "base_h": h,
+		"dx": 0.0, "dh": 0.0, "active": true, "warn": false, "mv": mv}
+	if str(mv.get("mode", "")) == "h":
+		p.move_amp = float(mv.get("amp", 200.0))
+		p.move_spd = float(mv.get("spd", 0.1))
+	_move(p, 0.0)
+	p.dx = 0.0
+	p.dh = 0.0
+	return p
+
+
+## Bewegung einer Plattform zur Zeit tt (alle Arten: quer, hoch/runter, Kreis, Pendel, Pfad, Zug, Blinken)
+func _move(p: Dictionary, tt: float) -> void:
+	var mv: Dictionary = p.mv
+	var w: float = p.base_x1 - p.base_x0
+	var mid: float = (p.base_x0 + p.base_x1) * 0.5
+	var nx := mid
+	var nh: float = p.base_h
+	var act := true
+	var warn := false
+	match str(mv.get("mode", "")):
+		"h":
+			nx = mid + sin(tt * TAU * float(mv.spd) + TAU * float(mv.get("ph", 0.0))) * float(mv.amp)
+		"v":
+			nh = p.base_h + sin(tt * TAU * float(mv.spd) + TAU * float(mv.get("ph", 0.0))) * float(mv.amp)
+		"circle":
+			var a := TAU * (float(mv.get("ph", 0.0)) + tt * float(mv.spd))
+			var fl := float(mv.get("flat", 1.0))
+			nx = cx + float(mv.get("cx", 0.0)) + cos(a) * float(mv.r)
+			nh = float(mv.get("ch", 300.0)) + sin(a) * float(mv.r) * fl
+		"swing":
+			var a2 := sin(tt * TAU * float(mv.spd)) * float(mv.amp)
+			nx = cx + float(mv.get("cx", 0.0)) + sin(a2) * float(mv.r)
+			nh = float(mv.get("ch", 800.0)) - cos(a2) * float(mv.r)
+		"path":
+			var pts: Array = mv.pts
+			var spd := float(mv.get("speed", 200.0))
+			var segs := []
+			var total := 0.0
+			for i in pts.size():
+				var a3: Array = pts[i]
+				var b3: Array = pts[(i + 1) % pts.size()]
+				var d := Vector2(float(b3[0]) - float(a3[0]), float(b3[1]) - float(a3[1])).length()
+				var dur := d / spd
+				segs.append([a3, b3, float(a3[2]) if a3.size() > 2 else 0.0, dur])
+				total += (float(a3[2]) if a3.size() > 2 else 0.0) + dur
+			var u := fmod(tt, total)
+			for sgm in segs:
+				var wait: float = sgm[2]
+				var dur2: float = sgm[3]
+				var a4: Array = sgm[0]
+				var b4: Array = sgm[1]
+				if u < wait:
+					nx = cx + float(a4[0])
+					nh = float(a4[1])
+					break
+				u -= wait
+				if u < dur2:
+					var k := smoothstep(0.0, 1.0, u / dur2)
+					nx = cx + lerpf(float(a4[0]), float(b4[0]), k)
+					nh = lerpf(float(a4[1]), float(b4[1]), k)
+					break
+				u -= dur2
+		"shuttle":
+			# Zug/Bus: kommt herein, hält, fährt weiter; außerhalb nicht begehbar
+			var per := float(mv.get("period", 16.0))
+			var stay := float(mv.get("stay", 6.0))
+			var trv := float(mv.get("travel", 2.5))
+			var far := float(mv.get("far", 3000.0))
+			var dir := float(mv.get("dir", 1))
+			var u2 := fmod(tt + float(mv.get("ph", 0.0)), per)
+			if u2 < trv:
+				var k2 := 1.0 - u2 / trv
+				nx = mid - dir * far * k2 * k2
+			elif u2 < trv + stay:
+				nx = mid
+			elif u2 < trv * 2.0 + stay:
+				var k3 := (u2 - trv - stay) / trv
+				nx = mid + dir * far * k3 * k3
+			else:
+				nx = mid + dir * far * 3.0
+			act = absf(nx - mid) < far * 0.75
+		"blink":
+			var on := float(mv.get("on", 5.0))
+			var off := float(mv.get("off", 3.0))
+			var u5 := fmod(tt + float(mv.get("ph", 0.0)), on + off)
+			act = u5 < on
+			warn = act and u5 > on - 1.2
+	p.x0 = nx - w * 0.5
+	p.x1 = nx + w * 0.5
+	p.h = nh
+	p.active = act
+	p.warn = warn
+
+
+## Aktuelle Mitte einer Plattform
+func plat_mid(p: Dictionary) -> Vector2:
+	return Vector2((float(p.x0) + float(p.x1)) * 0.5, float(p.h))
 
 
 func _process(delta: float) -> void:
@@ -91,12 +272,12 @@ func _process(delta: float) -> void:
 	t += delta
 	var moved := false
 	for p in plats:
-		if p.move_amp > 0.0:
-			var off: float = sin(t * TAU * p.move_spd) * p.move_amp
-			var nx0: float = p.base_x0 + off
-			p.dx = nx0 - p.x0
-			p.x1 += p.dx
-			p.x0 = nx0
+		if not (p.mv as Dictionary).is_empty():
+			var ox: float = p.x0
+			var oh: float = p.h
+			_move(p, t)
+			p.dx = p.x0 - ox
+			p.dh = p.h - oh
 			moved = true
 	if moved:
 		plat_node.queue_redraw()
@@ -113,7 +294,11 @@ func landing(x: float, z_old: float, z_new: float, through: bool) -> Array:
 	if not through:
 		for i in plats.size():
 			var p: Dictionary = plats[i]
-			if x >= p.x0 and x <= p.x1 and z_old >= p.h - 2.0 and z_new <= p.h:
+			if not p.active:
+				continue
+			var top: float = p.h
+			var prev: float = p.h - float(p.get("dh", 0.0))
+			if x >= p.x0 and x <= p.x1 and z_old >= minf(top, prev) - 4.0 and z_new <= top:
 				if best.is_empty() or p.h > best[1]:
 					best = [i, p.h]
 	return best
@@ -125,7 +310,7 @@ func supports(plat: int, x: float) -> bool:
 		return x >= stage_l and x <= stage_r
 	if plat >= 0 and plat < plats.size():
 		var p: Dictionary = plats[plat]
-		return x >= p.x0 - 4.0 and x <= p.x1 + 4.0
+		return p.active and x >= p.x0 - 4.0 and x <= p.x1 + 4.0
 	return false
 
 
@@ -147,7 +332,7 @@ func surface_under(x: float, z: float) -> float:
 	if x >= stage_l and x <= stage_r and z >= -1.0:
 		h = 0.0
 	for p in plats:
-		if x >= p.x0 and x <= p.x1 and z >= p.h - 1.0 and p.h > h:
+		if p.active and x >= p.x0 and x <= p.x1 and z >= p.h - 1.0 and p.h > h:
 			h = p.h
 	return h
 

@@ -22,6 +22,9 @@ var t := 0.0
 var L := 0.0                    # linke Bühnenkante
 var R := 0.0                    # rechte Bühnenkante
 var CX := 1000.0
+var logic_ref = null
+var swarm_skip := 1             # bei schwacher Grafik Statisten seltener bewegen
+var rng := RandomNumberGenerator.new()
 
 # Sammel-Netze je Material
 var kt: MeshKit                 # Cel-Shading mit Umriss
@@ -90,25 +93,24 @@ func holder(pos: Vector3) -> Node3D:
 
 
 func build(name: String, logic) -> void:
+	_build(name, logic)
+
+
+func _build(name: String, logic) -> void:
 	stage = name
 	L = logic.stage_l
 	R = logic.stage_r
 	CX = logic.cx
 	_new_kits()
 	light = {"dir": Vector3(-0.45, 0.8, 0.55), "key": Color(1, 0.95, 0.88), "top": Color(0.62, 0.64, 0.82), "bot": Color(0.36, 0.3, 0.42), "rim": Color(1, 0.75, 0.45)}
-	match name:
-		"strasse":
-			_strasse(logic)
-		"dach":
-			_dach(logic)
-		"rhein":
-			_rhein(logic)
-		"karneval":
-			_karneval(logic)
-		"server":
-			_server(logic)
-		_:
-			_studio(logic)
+	logic_ref = logic
+	rng.seed = hash(name)
+	if has_method("_" + name):
+		call("_" + name, logic)
+	else:
+		_studio(logic)
+	if has_method("_life_" + name):
+		call("_life_" + name, logic)
 	add_kit(kt, "toon")
 	add_kit(kn, "toon_flat")
 	add_kit(ku, "unlit")
@@ -124,7 +126,9 @@ func update(_logic) -> void:
 		var n: Node3D = e[0]
 		var p: Dictionary = e[1]
 		var dx := float(p.x0) - float(p.base_x0)
-		n.position = Vector3(dx * S, 0, 0)
+		var dh := float(p.h) - float(p.base_h)
+		n.position = Vector3(dx * S, dh * S, 0)
+		n.visible = bool(p.active) and not (bool(p.warn) and fmod(t, 0.22) < 0.09)
 	for a in anim:
 		(a as Callable).call(t)
 
@@ -181,6 +185,28 @@ func plat_commit(h: Array) -> void:
 		g.sorting_offset = 10.0
 
 
+func mode(p: Dictionary) -> String:
+	return str((p.mv as Dictionary).get("mode", ""))
+
+
+## Linienbus: Dach = Plattform (Oberkante y), Karosserie darunter
+func bus(k: MeshKit, u: MeshKit, g: MeshKit, x: float, w: float, y: float, col := Color(0.92, 0.82, 0.18), label := "LINIE 708") -> void:
+	k.box(Vector3(x, y - 10, -100), Vector3(w + 20, 20, 230), col.lightened(0.5))
+	k.box(Vector3(x, y - 115, -100), Vector3(w + 20, 190, 220), col)
+	u.box(Vector3(x, y - 78, 11), Vector3(w - 40, 70, 2), Color(0.55, 0.75, 0.95))
+	for i in 7:
+		k.box(Vector3(x - w * 0.5 + 20 + i * (w - 40) / 6.0, y - 78, 12), Vector3(8, 74, 3), col.darkened(0.2))
+	for s: float in [-1.0, 1.0]:
+		k.xf = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(x + s * w * 0.32, y - 205, 12))
+		k.sell(Vector3(36, 14, 36), 0.3, 1.0, Color(0.06, 0.06, 0.07), 14, 4)
+		k.xf = Transform3D.IDENTITY
+		u.box(Vector3(x + s * (w * 0.5 + 11), y - 175, -40), Vector3(4, 26, 60), Color(1.0, 0.95, 0.7))
+		halo(g, Vector3(x + s * (w * 0.5 + 30), y - 175, 20), 130.0, Color(1.0, 0.9, 0.6), 0.4)
+	u.xf = Transform3D(Basis(), Vector3(x, y - 150, 13))
+	u.text(label, 4.5, 2.0, Color(0.12, 0.12, 0.2))
+	u.xf = Transform3D.IDENTITY
+
+
 func px(p: Dictionary) -> Array:
 	return [float(p.base_x0), float(p.base_x1), FY + float(p.h)]
 
@@ -234,6 +260,243 @@ func person(k: MeshKit, p: Vector3, s: float, body: Color, skin: Color, hat := C
 	k.ball(p + Vector3(0, 72 * s, 0), Vector3(12, 13, 12) * s, skin, 8, 5)
 	if hat.a > 0.0:
 		k.ball(p + Vector3(0, 84 * s, 0), Vector3(13, 6, 13) * s, hat, 8, 4, 0.6)
+
+
+# ------------------------------------------------------------------ Leben: bewegte Statisten, Teilchen, Fahrzeuge
+
+## Schwarm (MultiMesh): n Kopien eines Netzes, fn(i, t) -> Transform3D in Pixeln
+func swarm(k: MeshKit, kind: String, n: int, fn: Callable, every := 1) -> MultiMeshInstance3D:
+	if k.vert_count() == 0 or n <= 0:
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = k.commit(false)
+	mm.instance_count = n
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat(kind)
+	mi.scale = Vector3(S, S, S)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kind == "glow":
+		mi.sorting_offset = 10.0
+	add_child(mi)
+	var frame := [0]
+	var cb := func(tt: float) -> void:
+		frame[0] += 1
+		var ev: int = every * swarm_skip
+		if ev > 1 and frame[0] % ev != 0:
+			return
+		for i in n:
+			mm.set_instance_transform(i, fn.call(i, tt))
+	for i in n:
+		mm.set_instance_transform(i, fn.call(i, 0.0))
+	mm.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))
+	anim.append(cb)
+	return mi
+
+
+## Chibi-Statist; Ursprung = Füße, Blick nach +Z
+func person_kit(body: Color, legs: Color, skin: Color, hair: Color, hat := Color(0, 0, 0, 0), prop := "") -> MeshKit:
+	var k := MeshKit.new()
+	k.ball(Vector3(0, 54, 0), Vector3(17, 25, 13), body, 10, 6)
+	for s: float in [-1.0, 1.0]:
+		k.ball(Vector3(s * 7.0, 18, 0), Vector3(6.5, 18, 6.5), legs, 6, 4)
+		k.ball(Vector3(s * 7.0, 4, 3), Vector3(6, 4.5, 9), Color(0.12, 0.12, 0.14), 6, 3)
+		k.ball(Vector3(s * 19.0, 58, 0), Vector3(5.5, 16, 5.5), body.darkened(0.1), 6, 4)
+	k.ball(Vector3(0, 94, 0), Vector3(16, 17, 16), skin, 10, 6)
+	k.ball(Vector3(0, 101, -3), Vector3(16.5, 11, 16.5), hair, 10, 5)
+	if hat.a > 0.0:
+		k.ball(Vector3(0, 110, 0), Vector3(18, 7, 18), hat, 10, 4, 0.5)
+	match prop:
+		"flag":
+			k.pipe(PackedVector3Array([Vector3(19, 60, 6), Vector3(19, 170, 6)]), 1.6, Color(0.3, 0.25, 0.2), 5, false)
+			k.box(Vector3(38, 152, 6), Vector3(38, 26, 1.5), hat if hat.a > 0.0 else Color(0.9, 0.15, 0.2))
+		"umbrella":
+			k.pipe(PackedVector3Array([Vector3(14, 60, 10), Vector3(14, 150, 10)]), 1.5, Color(0.15, 0.15, 0.17), 5, false)
+			k.xf = Transform3D(Basis(), Vector3(14, 150, 10))
+			k.sell(Vector3(55, 18, 55), 0.6, 1.0, hat if hat.a > 0.0 else Color(0.85, 0.2, 0.25), 12, 5)
+			k.xf = Transform3D.IDENTITY
+		"glass":
+			k.ball(Vector3(19, 74, 10), Vector3(5, 9, 5), Color(0.95, 0.75, 0.25), 6, 4)
+	return k
+
+
+const CROWD_COLS := [Color(0.85, 0.2, 0.25), Color(0.2, 0.45, 0.85), Color(0.95, 0.75, 0.2), Color(0.25, 0.65, 0.35), Color(0.6, 0.3, 0.7), Color(0.9, 0.5, 0.2)]
+const SKINS := [Color(0.93, 0.76, 0.63), Color(0.8, 0.6, 0.46), Color(0.56, 0.39, 0.29)]
+const HAIRS := [Color(0.2, 0.14, 0.1), Color(0.55, 0.4, 0.2), Color(0.85, 0.7, 0.4), Color(0.1, 0.08, 0.08)]
+
+
+## Zufallswerte je Instanz vorab (spart RNG pro Bild)
+func rnd_table(n: int, k: int, seed: int) -> PackedFloat32Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var a := PackedFloat32Array()
+	a.resize(n * k)
+	for i in n * k:
+		a[i] = r.randf()
+	return a
+
+
+## Publikum, das hüpft und jubelt (wave = La-Ola-Welle); Reihen steigen nach hinten an
+func crowd(x0: float, x1: float, y: float, z: float, rows: int, sc: float, bounce: float, wave := false, cols: Array = [], hat := Color(0, 0, 0, 0), prop := "", row_dy := 110.0, row_dz := 170.0) -> void:
+	if cols.is_empty():
+		cols = CROWD_COLS
+	var per_row := int((x1 - x0) / (62.0 * sc))
+	var variants := 3
+	for v in variants:
+		var k := person_kit(cols[(v * 2 + 1) % cols.size()], Color(0.2, 0.22, 0.3), SKINS[v % 3], HAIRS[v], hat, prop if v != 1 else "")
+		var n := int(per_row * rows / float(variants))
+		var R6 := rnd_table(n, 5, v * 1000 + int(z))
+		var fn := func(i: int, tt: float) -> Transform3D:
+			var row := i % rows
+			var x := x0 + R6[i * 5] * (x1 - x0)
+			var b := absf(sin(tt * (4.0 + R6[i * 5 + 1] * 2.5) + R6[i * 5 + 2] * TAU)) * bounce * (0.4 + R6[i * 5 + 3] * 0.6)
+			if wave:
+				var span := (x1 - x0) * 1.6
+				var wv := x0 - (x1 - x0) * 0.3 + fmod(tt * 420.0, span)
+				var dd := (x - wv) / 170.0
+				if absf(dd) < 3.0:
+					b = maxf(b * 0.5, exp(-dd * dd) * bounce * 3.0)
+			var s2 := sc * (0.88 + R6[i * 5 + 4] * 0.24)
+			return Transform3D(Basis(Vector3.UP, (R6[i * 5 + 4] - 0.5) * 0.7).scaled(Vector3(s2, s2, s2)), Vector3(x, y + row * row_dy + b, z - row * row_dz))
+		swarm(k, "toon_flat", n, fn, 2)
+
+
+## Gehende Passanten auf einer Linie (z), wickeln um
+func walkers(n: int, x0: float, x1: float, y: float, z: float, zr: float, sc: float, cols: Array = [], prop := "", hat := Color(0, 0, 0, 0)) -> void:
+	if cols.is_empty():
+		cols = CROWD_COLS
+	for v in 2:
+		var k := person_kit(cols[(v * 3 + 2) % cols.size()], Color(0.22, 0.22, 0.28), SKINS[v], HAIRS[v + 1], hat, prop)
+		var m := maxi(1, n / 2)
+		var R3 := rnd_table(m, 3, v * 333 + int(z))
+		var fn := func(i: int, tt: float) -> Transform3D:
+			var dir := 1.0 if (i + v) % 2 == 0 else -1.0
+			var spd := 50.0 + R3[i * 3] * 60.0
+			var span := x1 - x0
+			var x := x0 + fposmod(R3[i * 3 + 1] * span + tt * spd * dir, span)
+			var b := absf(sin(tt * spd * 0.09 + i)) * 4.0
+			return Transform3D(Basis(Vector3.UP, PI * 0.5 * dir).scaled(Vector3(sc, sc, sc)), Vector3(x, y + b, z + (R3[i * 3 + 2] - 0.5) * zr))
+		swarm(k, "toon_flat", m, fn)
+
+
+## Fallende Teilchen (Schnee, Konfetti, Regen, Blätter; fall < 0 = steigt auf)
+func particles(n: int, box: AABB, size: Vector2, cols: Array, fall: float, drift: float, spin_spd: float, kind := "unlit", streak := false) -> void:
+	for gi in cols.size():
+		var c: Color = cols[gi]
+		var k := MeshKit.new()
+		if streak:
+			k.quad(Vector3(-size.x * 0.5, 0, 0), Vector3(size.x * 0.5, 0, 0), Vector3(size.x * 0.5, size.y, 0), Vector3(-size.x * 0.5, size.y, 0), Color(c, 0.55), Color(c, 0.55), Color(c, 0.0), Color(c, 0.0), Vector3.BACK)
+		else:
+			k.quad(Vector3(-size.x * 0.5, -size.y * 0.5, 0), Vector3(size.x * 0.5, -size.y * 0.5, 0), Vector3(size.x * 0.5, size.y * 0.5, 0), Vector3(-size.x * 0.5, size.y * 0.5, 0), c, c, c, c, Vector3.BACK)
+		var m := maxi(1, n / cols.size())
+		var R7 := rnd_table(m, 7, gi * 777 + n)
+		var fn := func(i: int, tt: float) -> Transform3D:
+			var j := i * 7
+			var x := box.position.x + R7[j] * box.size.x + sin(tt * 0.8 + i) * drift
+			var y := box.position.y + fposmod(R7[j + 1] * box.size.y - tt * fall * (0.7 + R7[j + 2] * 0.6), box.size.y)
+			var z := box.position.z + R7[j + 3] * box.size.z
+			var b := Basis()
+			if spin_spd > 0.0:
+				b = Basis(Vector3(R7[j + 4] - 0.5, R7[j + 5] - 0.5, R7[j + 6] - 0.5 + 0.01).normalized(), tt * spin_spd * (0.5 + R7[j + 2]) + R7[j + 4] * TAU)
+			return Transform3D(b, Vector3(x, y, z))
+		swarm(k, kind, m, fn)
+
+
+## Vogelschwarm
+func birds(n: int, center: Vector3, rad: Vector3, col: Color, spd := 0.05) -> void:
+	var k := MeshKit.new()
+	k.quad(Vector3(-22, 6, 0), Vector3(0, 0, -3), Vector3(0, 0, 3), Vector3(-22, 6, 0), col, col, col, col, Vector3.UP)
+	k.quad(Vector3(0, 0, -3), Vector3(22, 6, 0), Vector3(22, 6, 0), Vector3(0, 0, 3), col, col, col, col, Vector3.UP)
+	k.ball(Vector3.ZERO, Vector3(8, 4, 4), col, 6, 3)
+	var fn := func(i: int, tt: float) -> Transform3D:
+		var a := tt * TAU * spd + i * 0.37
+		var p := center + Vector3(cos(a) * rad.x + sin(i * 2.3) * 90.0, sin(a * 2.0 + i) * rad.y + cos(i * 1.7) * 60.0, sin(a) * rad.z)
+		var flap := 0.4 + absf(sin(tt * 12.0 + i))
+		return Transform3D(Basis(Vector3.UP, -a).scaled(Vector3(1, flap, 1)), p)
+	swarm(k, "toon_flat", n, fn)
+
+
+## Fahrzeug/Objekt fährt regelmäßig vorbei; Netz um den Ursprung, Blick nach +X
+func passer(k: MeshKit, kind: String, y: float, z: float, x_from: float, x_to: float, period: float, off := 0.0, bob := 0.0) -> MeshInstance3D:
+	var mi := add_kit(k, kind)
+	if mi == null:
+		return null
+	if x_to < x_from:
+		mi.rotation.y = PI
+	var cb := func(tt: float) -> void:
+		var u := fmod(tt + off, period) / period
+		mi.position = Vector3(lerpf(x_from, x_to, u), y + sin(tt * 2.0 + off) * bob, z) * S
+	cb.call(0.0)
+	anim.append(cb)
+	return mi
+
+
+## Teilnetz um den Ursprung an Position (Pixel)
+func part(k: MeshKit, kind: String, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
+	var mi := add_kit(k, kind, parent)
+	if mi:
+		mi.position = pos * S
+	return mi
+
+
+func spin(n: Node3D, axis: Vector3, speed: float) -> void:
+	if n == null:
+		return
+	var b0 := n.basis
+	anim.append(func(tt: float) -> void:
+		n.basis = b0 * Basis(axis, tt * speed))
+
+
+## Feuerwerk: Strahlen-Sterne wachsen und verblassen an zufälligen Orten
+func fireworks(n: int, area: AABB, cols: Array, period := 2.6) -> void:
+	for i in n:
+		var k := MeshKit.new()
+		var c: Color = cols[i % cols.size()]
+		for j in 16:
+			var a := TAU * j / 16.0
+			k.quad(Vector3(cos(a) * 20, sin(a) * 20, 0), Vector3(cos(a + 0.06) * 20, sin(a + 0.06) * 20, 0), Vector3(cos(a + 0.06), sin(a + 0.06), 0) * 170.0, Vector3(cos(a), sin(a), 0) * 170.0, Color(c, 0.9), Color(c, 0.9), Color(c, 0.0), Color(c, 0.0))
+		halo(k, Vector3.ZERO, 80.0, Color(1, 1, 0.9), 0.7)
+		var mi := add_kit(k, "glow")
+		var seed := i
+		var cb := func(tt: float) -> void:
+			var tt2 := tt + seed * period / n
+			var u := fmod(tt2, period) / period
+			var r := RandomNumberGenerator.new()
+			r.seed = seed * 97 + int(tt2 / period)
+			var p := area.position + Vector3(r.randf() * area.size.x, r.randf() * area.size.y, r.randf() * area.size.z)
+			var sc := (0.2 + sqrt(u) * 1.6) * (1.0 if u < 0.75 else (1.0 - u) * 4.0)
+			mi.position = p * S
+			mi.scale = Vector3(sc, sc, sc) * S
+		anim.append(cb)
+
+
+## Blinkende Lichterkette entlang Punkten (LED-Shader blinkt selbst über UV)
+func light_string(pts: PackedVector3Array, n: int, cols: Array, r := 7.0) -> void:
+	var ps := MeshKit.curve(pts, 6)
+	kn.pipe(ps, 1.5, Color(0.15, 0.15, 0.15), 4, false)
+	for i in n:
+		var u := i / float(maxi(1, n - 1))
+		var f := u * (ps.size() - 1)
+		var a := ps[int(f)]
+		var b := ps[mini(int(f) + 1, ps.size() - 1)]
+		var p := a.lerp(b, f - int(f)) + Vector3(0, -r, 0)
+		var c: Color = cols[i % cols.size()]
+		ku.ball(p, Vector3(r, r, r), c, 6, 4)
+		halo(kg, p + Vector3(0, 0, 3), r * 4.0, c, 0.35)
+
+
+## Pulsierender Glow (z. B. Lampen, Bildschirme)
+func pulse(mi: MeshInstance3D, spd: float, lo := 0.6, ph := 0.0) -> void:
+	if mi == null:
+		return
+	var m: ShaderMaterial = mi.material_override
+	anim.append(func(tt: float) -> void:
+		var k := lerpf(lo, 1.0, 0.5 + 0.5 * sin(tt * spd + ph))
+		if m.shader == GlowShader:
+			m.set_shader_parameter("amt", k)
+		else:
+			m.set_shader_parameter("tint", Color(k, k, k)))
 
 
 # ------------------------------------------------------------------ H+R Studio
@@ -322,16 +585,10 @@ func _studio(logic) -> void:
 		kn.sell(Vector3(32, 50, 32), 0.3, 1.0, Color(0.1, 0.1, 0.12), 12, 4)
 		kn.xf = Transform3D.IDENTITY
 		ku.box(cp + Vector3(30 * s, 390, 0), Vector3(16, 10, 10), Color(1.0, 0.2, 0.2))
-	# Publikum auf Tribünen
-	var r := RandomNumberGenerator.new()
-	r.seed = 4
+	# Publikum auf Tribünen (lebt: hüpft, jubelt, La-Ola)
 	for row in 3:
-		var z := -760.0 - row * 170.0
-		var y := FY - 520.0 + row * 110.0
-		kn.box(Vector3(CX, y - 40, z), Vector3(3600, 60, 150), Color(0.14, 0.13, 0.18))
-		for i in 34:
-			var x := CX - 1650.0 + i * 100.0 + r.randf() * 30.0
-			person(kn, Vector3(x, y - 10, z), 1.3, Color.from_hsv(r.randf(), 0.45, 0.3 + r.randf() * 0.2), Color(0.6, 0.45, 0.38), Color(0, 0, 0, 0))
+		kn.box(Vector3(CX, FY - 560.0 + row * 110.0, -760.0 - row * 170.0), Vector3(3600, 60, 150), Color(0.14, 0.13, 0.18))
+	crowd(CX - 1700.0, CX + 1700.0, FY - 530.0, -760.0, 3, 1.3, 22.0, true)
 	# Traverse oben mit Scheinwerfern
 	var ty := 600.0
 	for zz: float in [-300.0, -100.0]:
@@ -387,6 +644,10 @@ func _strasse(logic) -> void:
 		var k: MeshKit = h[1]
 		var w := float(a[1]) - float(a[0])
 		var y := float(a[2])
+		if mode(p) == "shuttle":
+			bus(k, h[2], h[3], (float(a[0]) + float(a[1])) * 0.5, w, y)
+			plat_commit(h)
+			continue
 		var cs: Array = aw_cols[pi % 2]
 		var n := int(w / 30.0)
 		for i in n:
