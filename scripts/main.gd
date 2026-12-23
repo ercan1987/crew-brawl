@@ -82,7 +82,7 @@ func _ready() -> void:
 			_bal_left = int(_args[_args.find("--balance") + 1].trim_prefix("--")) if _args.find("--balance") + 1 < _args.size() else 100
 			Game.settings.items = false
 			Game.settings.stocks = 2
-			Game.settings.time = 150
+			Game.settings.time = (60 if "--short" in _args else 90) if not "--long" in _args else 150
 			Game.settings.events = false
 			next_balance()
 			return
@@ -146,6 +146,13 @@ func next_balance() -> void:
 	var n := Game.characters.size()
 	var a := _bal_i % n
 	var b := (a + 1 + randi() % (n - 1)) % n
+	if "--odd" in _args:
+		a = (_bal_i * 2 + 1) % n
+	for x in _args:
+		if str(x).begins_with("--ids="):
+			var ids: PackedStringArray = str(x).substr(6).split(",")
+			a = maxi(0, Game.char_index(ids[_bal_i % ids.size()]))
+			b = (a + 1 + randi() % (n - 1)) % n
 	_bal_i += 1
 	Game.match = {"mode": "brawl", "balance": true, "stage": "studio",
 		"players": [{"char": a, "cpu": true, "level": 5, "team": 0}, {"char": b, "cpu": true, "level": 5, "team": 1}]}

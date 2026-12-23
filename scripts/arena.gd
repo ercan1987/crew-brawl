@@ -24,6 +24,8 @@ const BG_BASE := {"buero": "dach", "rheinturm": "dach", "kirmes": "karneval", "u
 	"weihnachtsmarkt": "karneval", "brauerei": "strasse", "flughafen": "dach", "japantag": "rhein", "baustelle": "dach", "eishalle": "studio",
 	"retro": "studio", "wald": "rhein"}
 
+const AchMod := preload("res://scripts/achievements.gd")
+const UI_GOLD := Color(1, 0.84, 0.25)
 var mode := "brawl"
 var stage_name := "studio"
 var aw := 2000.0
@@ -70,6 +72,7 @@ var items: Array = []
 var item_timer := 6.0
 var sequences: Array = []
 var slowmo_t := 0.0
+var _bal_dbg := 0.0
 var dummy_mode := 0
 var traps := {}
 
@@ -239,7 +242,11 @@ func _ready() -> void:
 		fighters[1].brain.dummy = "stand"
 		if _itest_name != "grab":
 			fighters[1].position.x = stage.stage_r - 100.0
-	Game.play_music("boss" if mode == "boss" else ("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2")))
+	var mus := "boss" if mode == "boss" else ("stage" if scroller else ("fight1" if randf() < 0.5 else "fight2"))
+	if smash and mode != "boss" and ResourceLoader.exists("res://assets/music/arena_%s.ogg" % stage_name):
+		mus = "arena_" + stage_name
+	Game.play_music(mus)
+	Game.music_intense(false)
 
 
 ## Straße/Abenteuer: 3D-Kämpfer in eigener Ansicht, als Bild über den 2D-Hintergrund gelegt
@@ -348,7 +355,7 @@ func _spawn_players() -> void:
 		var team: int = p.get("team", i)
 		if scroller or (mode == "boss" and not p.get("boss", false)):
 			team = 0
-		f.setup(p.char, {"team": team, "slot": i, "hp": p.get("hp", hp), "scale": p.get("scale", 1.0), "boss": p.get("boss", false), "pct": pct_mode and not p.get("boss", false)})
+		f.setup(p.char, {"team": team, "slot": i, "hp": p.get("hp", hp), "scale": p.get("scale", 1.0), "boss": p.get("boss", false), "pct": pct_mode and not p.get("boss", false), "outfit": int(p.get("outfit", 0))})
 		if p.get("boss", false):
 			boss = f
 		f.world = self
@@ -399,7 +406,7 @@ func _spawn_players() -> void:
 		f.died.connect(_on_died)
 		world.add_child(f)
 		fighters.append(f)
-		pinfos[f] = {"slot": i, "cpu": p.get("cpu", false), "stocks": (1 if p.get("boss", false) else Game.settings.stocks) if mode in ["brawl", "team", "potato", "boss"] else 3,
+		pinfos[f] = {"slot": i, "cpu": p.get("cpu", false), "stocks": (1 if p.get("boss", false) else (int(Game.match.get("stocks", 0)) if int(Game.match.get("stocks", 0)) > 0 else Game.settings.stocks)) if mode in ["brawl", "team", "potato", "boss"] else 3,
 			"out": false, "mob": false, "device": c.device}
 
 
@@ -473,6 +480,7 @@ func _process(delta: float) -> void:
 		return
 	if net_role == "host":
 		_net_host(real)
+	_comment_tick(real)
 	_auto_gfx(real)
 	screen_flash = maxf(0.0, screen_flash - real)
 	if slowmo_t > 0.0:
@@ -722,6 +730,13 @@ func pause_options() -> Array:
 	return o
 
 
+## Knopf-Position auf dem Ergebnis-Bildschirm (passt sich der Anzahl an)
+func result_rect(i: int, n: int) -> Rect2:
+	var w := minf(380.0, (1220.0 - (n - 1) * 20.0) / n)
+	var x0 := Game.W * 0.5 - (n * w + (n - 1) * 20.0) * 0.5
+	return Rect2(x0 + i * (w + 20.0), 560, w, 56)
+
+
 func result_options() -> Array:
 	if net_role == "host":
 		return ["Zurück in den Raum", "Hauptmenü"]
@@ -733,7 +748,9 @@ func result_options() -> Array:
 		if str(results.get("title", "")).begins_with("KAPITEL"):
 			return ["Weiter", "Nochmal", "Zur Karte"]
 		return ["Nochmal", "Zur Karte"]
-	return ["Nochmal", "Charakterwahl", "Hauptmenü"]
+	if mode in ["brawl", "team", "koth", "potato", "coins", "boss"]:
+		return ["Revanche", "Andere Arena", "Charakterwahl", "Hauptmenü"]
+	return ["Revanche", "Charakterwahl", "Hauptmenü"]
 
 
 func moves_fighter():
@@ -794,7 +811,7 @@ func _menu_input() -> void:
 			var pick := -1
 			if touch_tap:
 				for i in opts.size():
-					if Rect2(Game.W * 0.5 - 600 + i * 410, 560, 380, 56).has_point(touch.last_tap):
+					if result_rect(i, opts.size()).has_point(touch.last_tap):
 						pick = i
 			if m.accept and phase_t > 0.8:
 				pick = pause_sel
@@ -805,8 +822,11 @@ func _menu_input() -> void:
 					Online.host_back()
 				elif o == "Raum verlassen":
 					_net_leave()
-				elif o == "Nochmal":
+				elif o == "Nochmal" or o == "Revanche":
 					_restart()
+				elif o == "Andere Arena":
+					Engine.time_scale = 1.0
+					Game.goto("stage")
 				elif o == "Weiter" and mode == "adventure":
 					Game.goto("adventure", {"phase": "outro"})
 				elif o == "Zur Karte":
@@ -853,6 +873,8 @@ func _on_died(f) -> void:
 		pinfos.erase(f)
 		f.queue_free()
 		return
+	if smash and phase == "fight":
+		_comment_ko(f)
 	if f.ring_out:
 		fx.popup(Vector2(clampf(f.position.x, cam.position.x - 500, cam.position.x + 500), 400), "RING OUT!", Color(1, 0.4, 0.3), 60)
 		Game.play_sfx("ko", -2.0)
@@ -872,6 +894,9 @@ func _on_died(f) -> void:
 			info.stocks -= 1
 			if info.stocks > 0:
 				f.respawn(_respawn_pos())
+				if info.stocks == 1 and smash and _alive_sides().size() >= 2:
+					_cm_t = 0.0
+					comment("letztes_leben", 0.8)
 			else:
 				info.out = true
 				f.visible = false
@@ -1035,6 +1060,7 @@ func _finish(title: String, arcade_next := false) -> void:
 		if any:
 			Game.stats.matches = int(Game.stats.matches) + 1
 			Game.save_stats()
+		_check_achievements(winner)
 	overlay = "results"
 	pause_sel = 0
 	if bot:
@@ -1045,7 +1071,11 @@ func _finish(title: String, arcade_next := false) -> void:
 		for f in fighters:
 			if is_instance_valid(f) and f != winner and not pinfo(f).get("mob", false):
 				lid = str(f.data.id)
-		print("BAL ", wid, " ", lid)
+		var st := []
+		for f in fighters:
+			if is_instance_valid(f) and not pinfo(f).get("mob", false):
+				st.append("%s,%d,%d,%d" % [f.data.id, f.stats.kos, f.stats.falls, int(f.stats.dmg)])
+		print("BAL ", wid, " ", lid, " ", " ".join(st))
 		Game.main.call_deferred("next_balance")
 	Game.results_audio(t, str(winner.data.get("id", "")) if winner and is_instance_valid(winner) and t.ends_with(" GEWINNT!") else "")
 
@@ -1260,12 +1290,20 @@ func _check_blast_smash(f) -> void:
 		fx.star_ko(Vector2(f.position.x, FLOOR - f.z + 400.0), col)
 		Game.play_sfx("star", -2.0)
 		Game.play_sfx("crowd_ooh", -10.0)
+		_cm_t = 0.0
+		comment("sternko", 0.9)
+		var la = f.last_attacker if "last_attacker" in f else null
+		if la and is_instance_valid(la) and la != f and la.ctrl and not la.ctrl.device in ["cpu", "net"] and net_role != "client":
+			if AchMod.grant("sternko"):
+				fx.popup(Vector2(cam.position.x, cam.position.y - 250), "ERFOLG: BIS ZU DEN STERNEN!", UI_GOLD, 40)
 	else:
 		var dirx := -1 if f.position.x < stage.cx else 1
 		if kind == "bottom":
 			dirx = -1 if f.position.x < stage.cx else 1
 		fx.blast(Vector2(vx, vy), dirx, col)
 		add_shake(14.0)
+		punch(0.05)
+		screen_flash = maxf(screen_flash, 0.12)
 		Game.play_sfx("blast", 0.0)
 		Game.play_sfx("crowd_ooh", -9.0)
 	if f.dying:
@@ -1388,6 +1426,9 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 				for l in bg_layers:
 					if "hype" in l[0]:
 						l[0].hype = minf(1.0, l[0].hype + (0.8 if ko else 0.25))
+				crowd_hype(0.8 if ko else 0.25)
+				if ko:
+					comment("treffer", 0.35)
 			fx.spark(p, strong, att.col_accent.lightened(0.4) if att is Fighter else Color(1, 0.95, 0.4))
 			if res == "counter":
 				fx.popup(tgt.position + Vector2(0, -230), "KONTER!", Color(1, 0.35, 0.3), 40)
@@ -1415,6 +1456,120 @@ func on_hit(att, tgt, info: Dictionary, res: String) -> void:
 					Game.rumble(att.ctrl.device, 0.2, 0.3 if strong else 0.0, 0.08)
 	if party and net_role != "client":
 		party.on_hit(att, tgt, info, res)
+
+
+# ------------------------------------------------------------------ Live-Kommentar & Publikum
+
+var _cm_t := 0.0                 # Abstand zwischen Kommentaren
+var _first_ko := true
+var _ko_log := []                # [Zeit, Angreifer]
+var _streak := {}                # Angreifer -> K.O.s ohne eigenen Fall
+var _ten_said := false
+var match_secs := 0.0
+var _intense := false
+
+
+## Erfolge und Tagesaufgabe nach dem Match
+func _check_achievements(winner) -> void:
+	var new := []
+	var secs := match_secs
+	for f in fighters:
+		if not (is_instance_valid(f) and f.ctrl and not f.ctrl.device in ["cpu", "net"] and not pinfo(f).get("mob", false)):
+			continue
+		var won: bool = f == winner or (mode == "team" and winner and f.team == winner.team)
+		var st: int = int(Game.match.get("stocks", 0)) if int(Game.match.get("stocks", 0)) > 0 else int(Game.settings.stocks)
+		for id in AchMod.on_match(mode, stage_name, str(f.data.id), won, int(f.stats.kos), int(f.stats.falls), st if uses_stocks() else 0, secs, net_role != "offline"):
+			if not id in new:
+				new.append(id)
+		if won and Game.match.get("daily", false) and AchMod.daily_won():
+			results.daily = true
+			for id in ["tagesheld"] + (["tagesheld_7"] if int(Game.settings.ach_prog.dailies) >= 7 else []):
+				if AchMod.grant(id):
+					new.append(id)
+	_add_ach(new)
+
+
+func _add_ach(new: Array) -> void:
+	if new.is_empty():
+		return
+	var cur: Array = results.get("ach", [])
+	results.ach = cur + new
+	Game.play_sfx("star", -4.0, 1.3)
+	_cm_t = 0.0
+	comment("erfolg")
+
+
+func crowd_hype(v: float) -> void:
+	for l in bg_layers:
+		if "hype" in l[0]:
+			l[0].hype = minf(1.0, l[0].hype + v)
+	if world3d and world3d.stage3d:
+		world3d.stage3d.hype = minf(1.0, world3d.stage3d.hype + v)
+
+
+## Ansager kommentiert das Geschehen (nicht zu oft, nie über anderen Ansagen)
+func comment(key: String, chance := 1.0) -> void:
+	if net_role == "client" or Game.match.get("balance", false) or mode == "training":
+		return
+	if _cm_t > 0.0 or randf() > chance or Game.voice_busy():
+		return
+	_cm_t = 4.0
+	Game.announce("cm_" + key)
+	if net_role == "host":
+		net_events.append(["say", "cm_" + key])
+
+
+func _comment_ko(f) -> void:
+	var att = f.last_attacker if "last_attacker" in f else null
+	var now := Time.get_ticks_msec() / 1000.0
+	crowd_hype(1.0)
+	_streak[f] = 0
+	if _first_ko:
+		_first_ko = false
+		comment("erster_ko", 0.8)
+		return
+	if att and is_instance_valid(att) and att != f:
+		_streak[att] = int(_streak.get(att, 0)) + 1
+		_ko_log.append([now, att])
+		var recent := 0
+		for e in _ko_log:
+			if now - float(e[0]) < 3.0 and e[1] == att:
+				recent += 1
+		if recent >= 2:
+			comment("doppel_ko")
+			return
+		if int(_streak[att]) >= 3:
+			comment("unaufhaltsam", 0.8)
+			return
+		if uses_stocks() and int(pinfo(att).get("stocks", 9)) == 1 and int(pinfo(f).get("stocks", 0)) >= 2:
+			comment("comeback", 0.9)
+			return
+	if absf(f.position.y) > 1400.0 or f.position.y < -300.0:
+		comment("weit", 0.7)
+		return
+	comment("ko_" + str(randi() % 3), 0.5)
+
+
+func _comment_tick(real: float) -> void:
+	_cm_t = maxf(0.0, _cm_t - real)
+	if phase == "fight":
+		match_secs += real
+	# Musik zieht an: Schlussphase (letzte Leben im Duell oder letzte 20 Sekunden)
+	if smash and phase == "fight" and not _intense:
+		var sides := _alive_sides()
+		var last := false
+		if uses_stocks() and sides.size() == 2:
+			last = true
+			for f in fighters:
+				if is_instance_valid(f) and not pinfo(f).get("out", false) and not pinfo(f).get("mob", false) and int(pinfo(f).get("stocks", 9)) > 1:
+					last = false
+		if last or (time_left > 0.0 and time_left < 20.0):
+			_intense = true
+			Game.music_intense(true)
+	if phase == "fight" and time_left > 0.0 and time_left < 10.5 and not _ten_said:
+		_ten_said = true
+		_cm_t = 0.0
+		comment("zehn_sekunden")
 
 
 func _will_blast(f) -> bool:
@@ -1526,7 +1681,7 @@ func super_fire(f, t: String) -> void:
 	add_shake(12.0)
 	match t:
 		"screen":
-			var info := {"dmg": 30.0 * f.eff_power(), "knock": 400.0, "launch": 700.0, "heavy": true, "unblockable": true}
+			var info := {"dmg": 24.0 * f.eff_power(), "knock": 380.0, "launch": 580.0, "heavy": true, "unblockable": true}
 			for o in fighters:
 				if _opponent(f, o) and o.can_be_hit() and absf(o.position.x - cam.position.x) < 900.0:
 					var d := 1 if o.position.x >= f.position.x else -1
@@ -1545,21 +1700,21 @@ func super_fire(f, t: String) -> void:
 				f.ghost_t = 0.3
 				sequences.append({"f": f, "tg": tg, "n": 0, "t": 0.0})
 				tg._set_state(S.STUN)
-				tg.stun_t = 2.0
+				tg.stun_t = 1.6
 		"rain":
 			var k := 0
 			for o in fighters:
 				if _opponent(f, o) and o.alive():
-					for j in 3:
+					for j in 4:
 						var p = ProjScript.new()
 						p.world = self
 						p.shooter = f
 						p.kind = "rain"
-						p.dmg = 10.0 * f.eff_power()
+						p.dmg = 15.0 * f.eff_power()
 						p.col = f.col_accent
 						p.shape = "clapper"
-						p.position = clamp_item(o.position + Vector2(randf_range(-60, 60), randf_range(-20, 20)))
-						p.z = 700.0 + (k * 3 + j) * 140.0
+						p.position = clamp_item(o.position + Vector2(randf_range(-45, 45), randf_range(-15, 15)))
+						p.z = 700.0 + (k * 4 + j) * 120.0
 						p.life = 5.0
 						p.set_meta("nid", _nid())
 						world.add_child(p)
@@ -1596,16 +1751,20 @@ func _update_sequences(delta: float) -> void:
 
 func _update_items(delta: float) -> void:
 	items = items.filter(func(i): return is_instance_valid(i))
-	if Game.settings.items and mode in ["brawl", "team", "arcade"]:
+	if Game.settings.items and Game.match.get("items", true) and mode in ["brawl", "team", "arcade"]:
 		item_timer -= delta
 		if item_timer <= 0.0:
-			item_timer = randf_range(6.0, 11.0) if mode != "arcade" else randf_range(12.0, 18.0)
+			var lvl := clampi(int(Game.settings.get("items_level", 2)), 1, 3)
+			item_timer = (randf_range(6.0, 11.0) if mode != "arcade" else randf_range(12.0, 18.0)) * [1.0, 1.8, 1.0, 0.55][lvl]
 			var ground := 0
 			for it in items:
 				if it.mode == "ground":
 					ground += 1
-			if ground < 3:
+			if ground < [0, 2, 3, 5][lvl]:
 				var k: String = ItemScript.SPAWN_TABLE[randi() % ItemScript.SPAWN_TABLE.size()]
+				var si: Array = ItemScript.STAGE_ITEMS.get(stage_name, [])
+				if si.size() > 0 and randf() < 0.4:
+					k = si[randi() % si.size()]
 				var x := randf_range((edge_l if open_edges else 0.0) + 120.0, (edge_r if open_edges else aw) - 120.0)
 				spawn_item(k, Vector2(x, randf_range(Y_MIN + 20, Y_MAX - 20)), true)
 	# Essen und Power-ups sofort einsammeln
@@ -2201,6 +2360,9 @@ func _replay(e) -> void:
 			Game.play_sfx(str(e[1]), float(e[2]), float(e[3]))
 		"shake":
 			shake = maxf(shake, float(e[1]))
+		"say":
+			Game.announce(str(e[1]))
+			crowd_hype(0.6)
 		"punch":
 			cam_punch = maxf(cam_punch, float(e[1]))
 		"hz":
@@ -2219,11 +2381,14 @@ func _replay(e) -> void:
 			if s < fighters.size():
 				hud.add_combo(fighters[s], float(e[2]))
 		"results":
+			var got_online := AchMod.grant("online")
 			var rank := []
 			for s in e[2]:
 				if int(s) < fighters.size():
 					rank.append(fighters[int(s)])
 			results = {"title": str(e[1]), "rank": rank}
+			if got_online:
+				results.ach = ["online"]
 			Game.results_audio(str(e[1]), str(rank[0].data.get("id", "")) if rank.size() > 0 and str(e[1]).ends_with(" GEWINNT!") else "")
 			phase = "results"
 			overlay = "results"

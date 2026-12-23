@@ -14,7 +14,25 @@ const KINDS := {
 	"energy":  {"label": "SUPER VOLL!", "type": "power", "meter": 100.0},
 	"star":    {"label": "UNVERWUNDBAR!", "type": "power", "invuln": 6.0},
 	"oneup":   {"label": "1UP!", "type": "power", "life": 1},
+	# Arena-Gegenstände
+	"gluehwein": {"label": "GLÜHWEIN +18", "type": "food", "heal": 18.0},
+	"altbier":   {"label": "ALTBIER +15", "type": "food", "heal": 15.0},
+	"zuckerwatte": {"label": "ZUCKERWATTE +20", "type": "food", "heal": 20.0},
+	"sushi":     {"label": "SUSHI +15", "type": "food", "heal": 15.0},
+	"pilz":      {"label": "PILZ +30", "type": "food", "heal": 30.0},
+	"puck":      {"label": "Eishockey-Puck", "type": "throw", "throw_only": true, "dmg": 11.0},
+	"kamelle":   {"label": "Kamelle", "type": "throw", "throw_only": true, "dmg": 7.0},
+	"koffer":    {"label": "Koffer", "type": "throw", "throw_only": true, "dmg": 18.0},
+	"zapfen":    {"label": "Tannenzapfen", "type": "throw", "throw_only": true, "dmg": 9.0},
+	"fussball":  {"label": "Fußball", "type": "throw", "throw_only": true, "dmg": 10.0},
+	"hammer":    {"label": "Vorschlaghammer", "type": "weapon", "dmg": 17.0, "reach": 140.0, "uses": 6, "dur": 0.38},
+	"ordner":    {"label": "Aktenordner", "type": "weapon", "dmg": 12.0, "reach": 130.0, "uses": 10, "dur": 0.26},
 }
+## Arena-typische Gegenstände (erscheinen dort zusätzlich)
+const STAGE_ITEMS := {"weihnachtsmarkt": ["gluehwein"], "brauerei": ["altbier"], "kirmes": ["zuckerwatte"], "japantag": ["sushi"],
+	"retro": ["pilz"], "eishalle": ["puck"], "karneval": ["kamelle"], "flughafen": ["koffer"], "wald": ["zapfen"],
+	"stadion": ["fussball"], "baustelle": ["hammer"], "buero": ["ordner"], "medienhafen": ["koffer"], "rheinturm": ["sushi"],
+	"ubahn": ["koffer"], "strasse": ["doener"], "rhein": ["altbier"], "studio": ["mic"], "dach": ["cola"], "server": ["energy"]}
 const SPAWN_TABLE := ["bat", "bat", "tripod", "clapper", "bomb", "bomb", "coffee", "mic", "doener", "pizza", "pizza", "cola", "energy", "star"]
 
 var world = null
@@ -165,6 +183,16 @@ func draw_held(ci) -> void:
 			FD.rect(ci, Rect2(-19, -45, 38, 28), Color(0.12, 0.12, 0.14))
 			for i in 4:
 				FD.line(ci, Vector2(-19 + i * 12, -45), Vector2(-13 + i * 12, -38), Color.WHITE, 4.0)
+		"hammer":
+			FD.line(ci, Vector2(0, 10), Vector2(0, -90), o, 12.0)
+			FD.line(ci, Vector2(0, 8), Vector2(0, -88), Color(0.72, 0.52, 0.3), 7.0)
+			FD.rect(ci, Rect2(-24, -112, 48, 30), o)
+			FD.rect(ci, Rect2(-21, -109, 42, 24), Color(0.45, 0.47, 0.52))
+		"ordner":
+			FD.rect(ci, Rect2(-20, -70, 40, 62), o)
+			FD.rect(ci, Rect2(-17, -67, 34, 56), Color(0.2, 0.35, 0.75))
+			FD.rect(ci, Rect2(-10, -60, 20, 12), Color(0.95, 0.95, 0.95))
+			FD.circle(ci, Vector2(0, -24), 6.0, o)
 
 
 func _draw_shape(ci, o: Color) -> void:
@@ -226,6 +254,67 @@ func _draw_shape(ci, o: Color) -> void:
 				var r := 22.0 if i % 2 == 0 else 10.0
 				s.append(Vector2(cos(a) * r, sin(a) * r))
 			ci.draw_colored_polygon(s, Color.from_hsv(fmod(t, 1.0), 0.7, 1.0))
+		"gluehwein":
+			FD.rect(ci, Rect2(-14, -18, 28, 32), o)
+			FD.rect(ci, Rect2(-11, -15, 22, 26), Color(0.95, 0.92, 0.88))
+			FD.rect(ci, Rect2(-11, -15, 22, 8), Color(0.6, 0.1, 0.15))
+			FD.arc(ci, Vector2(14, -2), 8.0, -PI / 2, PI / 2, 8, o, 5.0)
+			FD.line(ci, Vector2(-4, -22), Vector2(-2, -34), Color(1, 1, 1, 0.5), 3.0)
+		"altbier":
+			FD.rect(ci, Rect2(-10, -26, 20, 42), o)
+			FD.rect(ci, Rect2(-7, -23, 14, 36), Color(0.45, 0.22, 0.08))
+			FD.rect(ci, Rect2(-7, -23, 14, 7), Color(0.98, 0.96, 0.9))
+		"zuckerwatte":
+			FD.line(ci, Vector2(0, 18), Vector2(0, -6), o, 5.0)
+			FD.circle(ci, Vector2(0, -16), 20.0, o)
+			FD.circle(ci, Vector2(0, -16), 17.0, Color(1, 0.6, 0.8))
+			FD.circle(ci, Vector2(-6, -22), 7.0, Color(1, 0.78, 0.9))
+		"sushi":
+			FD.circle(ci, Vector2(0, 0), 18.0, o)
+			FD.circle(ci, Vector2(0, 0), 15.0, Color(0.1, 0.15, 0.1))
+			FD.circle(ci, Vector2(0, 0), 11.0, Color(0.97, 0.97, 0.95))
+			FD.circle(ci, Vector2(0, 0), 5.0, Color(1, 0.45, 0.3))
+		"pilz":
+			FD.rect(ci, Rect2(-9, -4, 18, 20), o)
+			FD.rect(ci, Rect2(-6, -2, 12, 16), Color(0.97, 0.92, 0.82))
+			FD.circle(ci, Vector2(0, -10), 22.0, o)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-19, -4), Vector2(19, -4), Vector2(14, -22), Vector2(0, -29), Vector2(-14, -22)]), Color(0.9, 0.15, 0.15))
+			FD.circle(ci, Vector2(-7, -16), 5.0, Color.WHITE)
+			FD.circle(ci, Vector2(8, -14), 4.0, Color.WHITE)
+		"puck":
+			FD.rect(ci, Rect2(-18, -6, 36, 14), o)
+			FD.rect(ci, Rect2(-15, -4, 30, 9), Color(0.12, 0.12, 0.14))
+		"kamelle":
+			for k in 3:
+				var c: Color = [Color(1, 0.3, 0.3), Color(1, 0.85, 0.2), Color(0.3, 0.7, 1.0)][k]
+				FD.circle(ci, Vector2(-12 + k * 12, -4 + (k % 2) * 6), 9.0, o)
+				FD.circle(ci, Vector2(-12 + k * 12, -4 + (k % 2) * 6), 6.5, c)
+		"koffer":
+			FD.rect(ci, Rect2(-26, -20, 52, 36), o)
+			FD.rect(ci, Rect2(-23, -17, 46, 30), Color(0.15, 0.35, 0.6))
+			FD.rect(ci, Rect2(-8, -26, 16, 8), o)
+			FD.rect(ci, Rect2(-23, -4, 46, 3), Color(0.9, 0.75, 0.3))
+		"zapfen":
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -24), Vector2(14, -4), Vector2(10, 14), Vector2(-10, 14), Vector2(-14, -4)]), o)
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(0, -20), Vector2(11, -4), Vector2(8, 11), Vector2(-8, 11), Vector2(-11, -4)]), Color(0.55, 0.35, 0.18))
+			for k in 3:
+				FD.line(ci, Vector2(-8, -6 + k * 7), Vector2(8, -6 + k * 7), Color(0.4, 0.25, 0.12), 2.0)
+		"fussball":
+			FD.circle(ci, Vector2.ZERO, 20.0, o)
+			FD.circle(ci, Vector2.ZERO, 17.0, Color(0.97, 0.97, 0.97))
+			FD.circle(ci, Vector2.ZERO, 6.0, o)
+			for k in 5:
+				var a := TAU * k / 5.0 + t
+				FD.circle(ci, Vector2(cos(a), sin(a)) * 12.0, 3.5, o)
+		"hammer":
+			FD.line(ci, Vector2(-30, 8), Vector2(24, -4), o, 10.0)
+			FD.line(ci, Vector2(-28, 8), Vector2(22, -4), Color(0.72, 0.52, 0.3), 6.0)
+			FD.rect(ci, Rect2(18, -22, 22, 34), o)
+			FD.rect(ci, Rect2(21, -19, 16, 28), Color(0.45, 0.47, 0.52))
+		"ordner":
+			FD.rect(ci, Rect2(-20, -26, 40, 52), o)
+			FD.rect(ci, Rect2(-17, -23, 34, 46), Color(0.2, 0.35, 0.75))
+			FD.rect(ci, Rect2(-10, -16, 20, 12), Color(0.95, 0.95, 0.95))
 		"oneup":
 			FD.circle(ci, Vector2.ZERO, 24.0, o)
 			FD.circle(ci, Vector2.ZERO, 20.0, Color(0.35, 0.9, 0.4))

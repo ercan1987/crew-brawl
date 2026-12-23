@@ -37,6 +37,7 @@ const COMBO := ["jab", "cross", "hook", "upper"]
 const COOLDOWN := {"projectile": 0.9, "rush": 1.4, "rising": 1.2, "slam": 1.8, "spin": 1.6, "counter": 1.5, "teleport": 1.8,
 	"beam": 2.4, "trap": 4.0, "buff": 12.0, "cmdgrab": 2.0, "flurry": 1.5, "flash": 2.5, "pull": 2.0, "reflect": 1.6, "wave": 1.5, "dive": 0.6}
 
+const AchScript := preload("res://scripts/achievements.gd")
 var world = null
 var ctrl = null
 var brain = null
@@ -167,6 +168,14 @@ const AURAS := ["", "spin", "counter", "reflect", "super", "beam"]
 func setup(char_index: int, opts := {}) -> void:
 	idx = char_index
 	data = Game.cdata(idx)
+	var oi := int(opts.get("outfit", 0))
+	if oi > 0 and oi < AchScript.OUTFITS.size():
+		var o: Dictionary = AchScript.OUTFITS[oi]
+		data = data.duplicate(true)
+		data.outfit = oi
+		data.shirt = "#" + (o.shirt as Color).to_html(false)
+		data.pants = "#" + (o.pants as Color).to_html(false)
+		data.accent = "#" + (o.accent as Color).to_html(false)
 	head_tex = Game.chead(idx)
 	head_meta = data.get("head_meta", {})
 	preview = opts.get("preview", false)
@@ -1349,7 +1358,7 @@ func super_fire() -> void:
 	var t: String = attack.get("stype", "screen")
 	match t:
 		"giant":
-			giant_t = 8.0
+			giant_t = 10.0
 			invuln = 0.6
 			Game.play_sfx("special", 0.0, 0.6)
 		_:

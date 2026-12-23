@@ -11,6 +11,7 @@ const GX := 24.0
 const GY := 92.0
 const MovesetScript := preload("res://scripts/moveset.gd")
 
+const AchScript := preload("res://scripts/achievements.gd")
 var t := 0.0
 var mode := "brawl"
 var slots: Array = []
@@ -195,6 +196,12 @@ func _slot_input(s: Dictionary, delta: float) -> void:
 		if mode == "team" and c.take("B"):
 			s.team = (s.team + 1) % 4
 			Game.play_sfx("move", -6.0)
+	if mode != "team" and not s.cpu and c.take("B"):
+		# freigeschaltete Outfits durchschalten
+		var oc: int = AchScript.outfit_count()
+		if oc > 1:
+			s.outfit = wrapi(int(s.get("outfit", 0)) + 1, 0, oc)
+			Game.play_sfx("move", -6.0)
 
 
 func _can_start() -> bool:
@@ -282,9 +289,14 @@ func _start() -> void:
 	var players := []
 	for s in slots:
 		var ch: int = s.cursor if s.cursor < n else randi() % n
-		players.append({"device": s.device, "cpu": s.cpu, "char": ch, "team": s.team if mode == "team" else players.size(), "level": s.level})
+		players.append({"device": s.device, "cpu": s.cpu, "char": ch, "team": s.team if mode == "team" else players.size(), "level": s.level, "outfit": int(s.get("outfit", 0))})
 	Game.match.players = players
 	Game.match.stage = Game.settings.stage
+	for pl in players:
+		if not pl.cpu:
+			Game.settings.last_char = pl.char
+			Game.save_settings()
+			break
 	Game.play_sfx("gong", -4.0)
 	match mode:
 		"arcade":
@@ -370,7 +382,7 @@ func _sync_views() -> void:
 	for i in slots.size():
 		var s: Dictionary = slots[i]
 		var v: ModelView = views[i]
-		v.show_char(int(s.cursor) if int(s.cursor) < n else -1)
+		v.show_char(int(s.cursor) if int(s.cursor) < n else -1, int(s.get("outfit", 0)))
 		v.victory = bool(s.ready) and not bool(s.cpu)
 	if info_view == null:
 		info_view = ModelView.new(Vector2i(256, 256))
@@ -379,7 +391,7 @@ func _sync_views() -> void:
 
 
 func _view_tex(i: int) -> Texture2D:
-	if i < views.size() and (views[i] as ModelView).cur >= 0 and (views[i] as ModelView).cur == int(slots[i].cursor):
+	if i < views.size() and (views[i] as ModelView).cur >= 0 and (views[i] as ModelView).cur == int(slots[i].cursor) and (views[i] as ModelView).outfit == int(slots[i].get("outfit", 0)):
 		return (views[i] as ModelView).get_texture()
 	return null
 
@@ -487,11 +499,14 @@ func _draw() -> void:
 			Game.text(self, Vector2(r.position.x, by + 29), "BEREIT!", 28, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)
 		if mode == "team":
 			Game.text(self, Vector2(r.position.x, r.position.y + 34), "TEAM %d" % (s.team + 1), 22, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 5)
+		elif not s.cpu and AchScript.outfit_count() > 1:
+			var oi := int(s.get("outfit", 0))
+			Game.text(self, Vector2(r.position.x, r.position.y + 120), "OUTFIT: " + str(AchScript.OUTFITS[oi].name).to_upper() + " (I / RB)", 13, UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 4)
 	# Hinweise
 	if slots.size() < max_players:
 		var hint := "Beitreten: Enter/J (Tastatur) · F (2. Spieler links) · A (Gamepad) · oder Gesicht antippen"
 		if not cards.is_empty():
-			hint = "Weitere Spieler: Enter/J · F · A am Gamepad      S/Y: + CPU · G/LB: – CPU" + ("      B/RB: Team" if mode == "team" else "")
+			hint = "Weitere Spieler: Enter/J · F · A am Gamepad      S/Y: + CPU · G/LB: – CPU" + ("      B/RB: Team" if mode == "team" else ("      I/RB: Outfit" if AchScript.outfit_count() > 1 else ""))
 		Game.text(self, Vector2(0, 716 if not cards.is_empty() else 600), hint, 17 if not cards.is_empty() else 28, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 4)
 	if _can_start() and not (mode in ["arcade", "training"]):
 		var r := _start_rect()

@@ -7,6 +7,8 @@ var cam: Camera3D
 var cur := -1
 var fake = null
 var want := -1
+var outfit := 0
+var want_o := 0
 var want_t := 0.0
 var victory := false
 var frame_h := 2.75
@@ -36,10 +38,11 @@ func _ready() -> void:
 
 
 ## Wechsel erst, wenn der Cursor kurz stehen bleibt (Bauen kostet ein paar Millisekunden)
-func show_char(i: int) -> void:
-	if i == want:
+func show_char(i: int, o := 0) -> void:
+	if i == want and o == want_o:
 		return
 	want = i
+	want_o = o
 	want_t = 0.0 if cur < 0 else 0.12
 
 
@@ -50,16 +53,21 @@ func _build(i: int) -> void:
 	cur = i
 	if i < 0 or i >= Game.characters.size():
 		return
+	outfit = want_o
 	model = CharModel.new()
 	add_child(model)
-	model.build(Game.cdata(i))
+	var dd: Dictionary = Game.cdata(i)
+	if outfit > 0:
+		dd = dd.duplicate(true)
+		dd.outfit = outfit
+	model.build(dd)
 	model.set_rim(Game.color(Game.characters[i], "accent", "#ffaa33"), 0.6)
 	fake = load("res://scripts/fighter.gd").new()
 	fake.setup(i, {"preview": true})
 
 
 func _process(delta: float) -> void:
-	if want != cur:
+	if want != cur or want_o != outfit:
 		want_t -= delta
 		if want_t <= 0.0:
 			_build(want)

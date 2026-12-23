@@ -2,6 +2,7 @@ extends Node2D
 ## Hauptmenü mit Spielmodi und Einstellungen.
 
 const MODES := [
+	{"id": "quick", "name": "SCHNELLSTART", "desc": "Sofort los: dein letzter Kämpfer gegen 3 CPUs in einer Zufalls-Arena"},
 	{"id": "tutorial", "name": "TUTORIAL", "desc": "Die Steuerung in 2 Minuten lernen · Schritt für Schritt"},
 	{"id": "brawl", "name": "BRAWL", "desc": "Jeder gegen jeden · bis zu 8 Spieler und CPUs"},
 	{"id": "online", "name": "ONLINE", "desc": "Übers Internet · bis zu 8 Spieler · Raum erstellen oder beitreten"},
@@ -11,15 +12,18 @@ const MODES := [
 	{"id": "arcade", "name": "ARCADE", "desc": "1 gegen 1 im Tekken-Stil · Runden · Leiter bis zum Boss"},
 	{"id": "street", "name": "STRASSEN-MODUS", "desc": "Koop bis 4 · Gegnerwellen auf der Straße · Endboss"},
 	{"id": "training", "name": "TRAINING", "desc": "Moves üben · Eingabeanzeige · Dummy einstellbar"},
-	{"id": "records", "name": "REKORDE", "desc": "Deine Kämpfe auf diesem Gerät · Lieblingskämpfer · Siegquoten"},
+	{"id": "daily", "name": "TAGESAUFGABE", "desc": ""},
+	{"id": "records", "name": "REKORDE & ERFOLGE", "desc": "Deine Kämpfe, Siegquoten und Erfolge · jeder Erfolg schaltet ein neues Outfit frei"},
 	{"id": "settings", "name": "EINSTELLUNGEN", "desc": "Leben, Zeit, Items, CPU-Stärke, Arena, Vibration, Lautstärke"},
 ]
 
+const AchMenu := preload("res://scripts/achievements.gd")
 var t := 0.0
 var sel := 0
 var in_settings := false
 var in_party := false
 var in_records := false
+var rec_page := 0
 var psel := 0
 const PARTY := [
 	{"id": "koth", "name": "KING OF THE HILL", "desc": "Bleib allein in der Zone. Wer zuerst 45 Sekunden schafft, gewinnt. Die Zone wandert!"},
@@ -51,7 +55,7 @@ func _settings_rows() -> Array:
 			"gfx": rows.append(["Grafik", {"auto": "Automatisch", "high": "Hoch", "mid": "Mittel", "low": "Niedrig"}[s.get("gfx", "auto")]])
 			"stocks": rows.append(["Leben (Brawl)", str(s.stocks)])
 			"time": rows.append(["Zeitlimit", "aus" if s.time == 0 else "%d s" % s.time])
-			"items": rows.append(["Items", "an" if s.items else "aus"])
+			"items": rows.append(["Gegenstände", ["aus", "wenig", "normal", "viel"][_item_lvl()]])
 			"cpu_level": rows.append(["CPU-Stärke", "%d / 5" % s.cpu_level])
 			"stage": rows.append(["Arena", Game.STAGE_NAMES.get(s.stage, s.stage)])
 			"rules": rows.append(["Regeln (Brawl/Party)", "Prozent (Smash)" if s.rules == "percent" else "Lebensbalken"])
@@ -83,7 +87,10 @@ func _change(i: int, d: int) -> void:
 		"time":
 			var opts := [0, 60, 120, 180, 300]
 			s.time = opts[wrapi(opts.find(s.time) + d, 0, opts.size())]
-		"items": s.items = not s.items
+		"items":
+			var lv := wrapi(_item_lvl() + d, 0, 4)
+			s.items_level = lv
+			s.items = lv > 0
 		"cpu_level": s.cpu_level = clampi(s.cpu_level + d, 1, 5)
 		"stage":
 			var st: Array = ["random"] + Game.STAGES
@@ -107,8 +114,12 @@ func _process(delta: float) -> void:
 	t += delta
 	var m = Game.menu_ctrl
 	if in_records:
+		if m.nav.x != 0:
+			rec_page = 1 - rec_page
+			Game.play_sfx("move", -6.0)
 		if m.accept or m.back:
 			in_records = false
+			rec_page = 0
 		queue_redraw()
 		return
 	if in_party:
@@ -151,7 +162,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var p: Vector2 = event.position
 	if in_records:
-		in_records = false
+		# Tippen: erst Erfolge zeigen, dann zurück
+		if rec_page == 0:
+			rec_page = 1
+		else:
+			in_records = false
+			rec_page = 0
 		return
 	if in_party:
 		for i in PARTY.size() + 1:
@@ -173,7 +189,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_change(i, 1)
 		return
 	for i in MODES.size():
-		if Rect2(80, 140 + i * 46, 520, 42).has_point(p):
+		if _mode_rect(i).has_point(p):
 			if sel == i:
 				_pick(i)
 			else:
@@ -204,8 +220,45 @@ func _pick(i: int) -> void:
 	if id == "tutorial":
 		start_tutorial()
 		return
+	if id == "quick":
+		start_quick()
+		return
+	if id == "daily":
+		AchMenu.start_daily(_dev())
+		return
 	Game.match = {"mode": id, "players": [], "stage": Game.settings.stage}
 	Game.goto("select")
+
+
+## Schnellstart: letzter Kämpfer (sonst zufällig) gegen 3 CPUs, Zufalls-Arena
+static func _dev() -> String:
+	var dev := "kb_solo"
+	if DisplayServer.is_touchscreen_available() and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		dev = "touch"
+	elif Input.get_connected_joypads().size() > 0 and Game.last_device.begins_with("pad"):
+		dev = "pad:%d" % Input.get_connected_joypads()[0]
+	return dev
+
+
+static func start_quick() -> void:
+	var dev := "kb_solo"
+	if DisplayServer.is_touchscreen_available() and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		dev = "touch"
+	elif Input.get_connected_joypads().size() > 0 and Game.last_device.begins_with("pad"):
+		dev = "pad:%d" % Input.get_connected_joypads()[0]
+	var n := Game.characters.size()
+	var me := int(Game.settings.get("last_char", randi() % n)) % n
+	var used := [me]
+	var players := [{"char": me, "device": dev, "team": 0}]
+	var lvl := int(Game.settings.get("cpu_level", 3))
+	for i in 3:
+		var c := randi() % n
+		while c in used:
+			c = randi() % n
+		used.append(c)
+		players.append({"char": c, "cpu": true, "level": clampi(lvl + randi_range(-1, 1), 1, 5), "team": i + 1})
+	Game.match = {"mode": "brawl", "players": players, "stage": Game.STAGES[randi() % Game.STAGES.size()]}
+	Game.goto("vs")
 
 
 ## Tutorial direkt starten: Gerät erkennen, zufälliger Kämpfer, Dummy daneben
@@ -251,7 +304,10 @@ func _draw() -> void:
 			Game.text(self, Vector2(info.position.x + 30, info.position.y + 280), "Regeln: " + ("Prozent (Smash)" if Game.settings.rules == "percent" else "Lebensbalken") + " · änderbar in den Einstellungen", 20, Color(1, 1, 1, 0.65), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 60, 4)
 		return
 	if in_records:
-		_draw_records()
+		if rec_page == 1:
+			_draw_ach()
+		else:
+			_draw_records()
 		return
 	if in_settings:
 		Game.text(self, Vector2(0, 108), "EINSTELLUNGEN", 54, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 10)
@@ -265,11 +321,11 @@ func _draw() -> void:
 		UI.footer(self, "Links/Rechts ändern · Enter/A bestätigen · Esc/B zurück")
 		return
 	for i in MODES.size():
-		var r := Rect2(80, 140 + i * 46, 520, 42)
+		var r := _mode_rect(i)
 		var on := i == sel
 		var x := r.position.x + (18.0 if on else 0.0)
 		UI.bar(self, Rect2(x, r.position.y, r.size.x, r.size.y), on, t)
-		Game.text(self, Vector2(x + 30, r.position.y + 33), MODES[i].name, 30, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		Game.text(self, Vector2(x + 30, r.position.y + r.size.y * 0.5 + 10), MODES[i].name, 27, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
 		if MODES[i].id == "tutorial" and not Game.settings.tutorial_done:
 			var bx := x + 300.0
 			UI.panel(self, Rect2(bx, r.position.y + 7, 92, 28), Color(0.25, 0.85, 0.35), 8)
@@ -278,7 +334,8 @@ func _draw() -> void:
 	var info := Rect2(660, 170, 560, 480)
 	Game.rrect(self, info, Color(0.03, 0.03, 0.15, 0.75), 20)
 	Game.text(self, Vector2(info.position.x + 30, info.position.y + 70), MODES[sel].name, 56, Color(1, 0.78, 0.2), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
-	Game.text_wrapped(self, Vector2(info.position.x + 30, info.position.y + 115), MODES[sel].desc, 24, Color.WHITE, info.size.x - 60, 28)
+	var dsc: String = MODES[sel].desc if MODES[sel].id != "daily" else "Jeden Tag neu, für alle gleich – " + AchMenu.daily_text()
+	Game.text_wrapped(self, Vector2(info.position.x + 30, info.position.y + 115), dsc, 24, Color.WHITE, info.size.x - 60, 28)
 	if Game.settings.controls == "simple":
 		Game.text(self, Vector2(info.position.x + 30, info.position.y + 215), "STEUERUNG (EINFACH)", 30, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 		var k: Dictionary = Game.keys("pad:0" if Game.last_device == "pad" else "kb_solo")
@@ -299,6 +356,30 @@ func _draw() -> void:
 		for i in lines.size():
 			Game.text(self, Vector2(info.position.x + 30, info.position.y + 210 + i * 40), lines[i], 24 if i > 0 else 30, Color(1, 0.85, 0.5) if i == 0 else Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_LEFT, info.size.x - 50, 5)
 	UI.footer(self, "Hoch/Runter wählen · Enter/A bestätigen")
+
+
+func _item_lvl() -> int:
+	if not Game.settings.items:
+		return 0
+	return clampi(int(Game.settings.get("items_level", 2)), 1, 3)
+
+
+func _mode_rect(i: int) -> Rect2:
+	var step := minf(46.0, 560.0 / MODES.size())
+	return Rect2(80, 136 + i * step, 520, step - 4)
+
+
+func _draw_ach() -> void:
+	Game.text(self, Vector2(0, 108), "ERFOLGE  %d / %d" % [AchMenu.unlocked().size(), AchMenu.LIST.size()], 50, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, Game.W, 10)
+	for i in AchMenu.LIST.size():
+		var a: Dictionary = AchMenu.LIST[i]
+		var got := AchMenu.has(a.id)
+		var r := Rect2(90 + (i % 2) * 560, 136 + int(i / 2) * 64, 540, 56)
+		UI.panel(self, r, Color(0.25, 0.18, 0.04, 0.9) if got else Color(0.05, 0.05, 0.12, 0.75), 10)
+		Game.text(self, r.position + Vector2(16, 26), str(a.name).to_upper() + ("" if got else "  (offen)"), 22, UI.GOLD if got else Color(0.7, 0.7, 0.75), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		var ot := "  ·  Outfit „%s“" % AchMenu.OUTFITS[mini(i + 1, AchMenu.OUTFITS.size() - 1)].name
+		Game.text(self, r.position + Vector2(16, 48), str(a.desc) + ot, 16, Color(1, 1, 1, 0.8 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 30, 3)
+	UI.footer(self, "Links/Rechts: Rekorde · Esc/B zurück · Outfits in der Kämpferwahl mit I / RB wechseln")
 
 
 func _draw_records() -> void:
@@ -339,4 +420,4 @@ func _draw_records() -> void:
 			var vals := [str(e[1]), str(e[2]), "%d%%" % roundi(100.0 * e[2] / maxf(1.0, e[1])), str(e[3])]
 			for k in 4:
 				Game.text(self, Vector2(box.position.x + hx[k], y + 30), vals[k], 26, Color(1, 0.9, 0.5) if k == 2 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100, 6)
-	UI.footer(self, "Enter/A oder Esc/B zurück · Rekorde werden nur auf diesem Gerät gespeichert")
+	UI.footer(self, "Rechts: Erfolge · Esc/B zurück · Rekorde werden nur auf diesem Gerät gespeichert")

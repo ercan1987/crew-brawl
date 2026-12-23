@@ -58,7 +58,7 @@ var settings := {
 	"gfx_auto": 2,       # von "Automatisch" ermittelte Stufe
 	"hint_fights": 0,    # wie viele Kämpfe schon mit Tasten-Einblendung gespielt wurden
 }
-const SAVED_SETTINGS := ["stocks", "time", "items", "cpu_level", "stage", "rumble", "rules", "events", "tap_jump", "controls", "vol_music", "vol_sfx", "vol_voice", "gfx", "tutorial_done", "hint_fights", "gfx_auto"]
+const SAVED_SETTINGS := ["stocks", "time", "items", "cpu_level", "stage", "rumble", "rules", "events", "tap_jump", "controls", "vol_music", "vol_sfx", "vol_voice", "gfx", "tutorial_done", "hint_fights", "gfx_auto", "last_char", "calm", "achievements", "outfits", "items_level", "items_off", "daily_done", "ach_prog"]
 
 
 ## Tasten der einfachen Steuerung je Gerät, als Text mit {Tasten} für UI.prompt
@@ -369,6 +369,10 @@ func play_sfx(sfx_name: String, volume_db := 0.0, pitch := 1.0) -> void:
 
 
 ## Ansager (deutsche Stimme). key = Dateiname in assets/voice
+func voice_busy() -> bool:
+	return _voice != null and _voice.playing
+
+
 func announce(key: String) -> void:
 	if key == "" or settings.get("vol_voice", 9) <= 0:
 		return
@@ -420,10 +424,17 @@ func results_audio(title: String, winner_id := "") -> void:
 	announce(key)
 
 
+## Schlussphase: Musik schneller und höher (wie Smash), false setzt zurück
+func music_intense(on: bool) -> void:
+	var tw := create_tween()
+	tw.tween_property(_music, "pitch_scale", 1.08 if on else 1.0, 0.8 if on else 0.1)
+
+
 func play_music(music_name: String, loop := true) -> void:
 	if _music_name == music_name and _music.playing:
 		return
 	_music_name = music_name
+	_music.pitch_scale = 1.0
 	var st = load("res://assets/music/%s.ogg" % music_name)
 	if st == null:
 		return

@@ -23,6 +23,7 @@ var L := 0.0                    # linke Bühnenkante
 var R := 0.0                    # rechte Bühnenkante
 var CX := 1000.0
 var logic_ref = null
+var hype := 0.0               # Publikum tobt nach harten Treffern / K.O.s
 var density := 1.0            # Anteil der Statisten/Teilchen (Handy/schwache Grafik weniger)
 var swarm_skip := 1             # bei schwacher Grafik Statisten seltener bewegen
 var rng := RandomNumberGenerator.new()
@@ -385,7 +386,8 @@ func crowd(x0: float, x1: float, y: float, z: float, rows: int, sc: float, bounc
 		var fn := func(i: int, tt: float) -> Transform3D:
 			var row := i % rows
 			var x := x0 + R6[i * 5] * (x1 - x0)
-			var b := absf(sin(tt * (4.0 + R6[i * 5 + 1] * 2.5) + R6[i * 5 + 2] * TAU)) * bounce * (0.4 + R6[i * 5 + 3] * 0.6)
+			var hy := 1.0 + hype * 2.6
+			var b := absf(sin(tt * (4.0 + R6[i * 5 + 1] * 2.5) * (1.0 + hype * 0.6) + R6[i * 5 + 2] * TAU)) * bounce * hy * (0.4 + R6[i * 5 + 3] * 0.6)
 			if wave:
 				var span := (x1 - x0) * 1.6
 				var wv := x0 - (x1 - x0) * 0.3 + fmod(tt * 420.0, span)

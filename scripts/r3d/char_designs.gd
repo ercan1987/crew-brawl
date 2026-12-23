@@ -394,4 +394,14 @@ static func resolve(d: Dictionary) -> Dictionary:
 				ad[kk] = Color.html(str(ad[kk]))
 		acc.append(ad)
 	D["acc"] = acc
+	# freigeschaltetes Outfit: Oberteil, Jacke und Hose umfärben
+	var oi := int(d.get("outfit", 0))
+	if oi > 0:
+		var o: Dictionary = load("res://scripts/achievements.gd").OUTFITS[oi]
+		if D.get("top") is Dictionary and not (D.top as Dictionary).is_empty():
+			D.top.col = o.shirt
+		if D.get("outer") is Dictionary and not (D.outer as Dictionary).is_empty():
+			D.outer.col = (o.shirt as Color).darkened(0.35)
+		if D.get("legs") is Dictionary and not (D.legs as Dictionary).is_empty():
+			D.legs.col = o.pants
 	return D

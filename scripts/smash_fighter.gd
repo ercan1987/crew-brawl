@@ -88,6 +88,7 @@ var grav := SMASH_G
 var fall_max := 1400.0
 var ff_spd := 2100.0
 var jump_v := 1600.0
+var coyote_t := 0.0
 var hop_v := 1080.0
 var djump_v := 1500.0
 var rise_v := 2050.0
@@ -352,6 +353,7 @@ func _physics(delta: float) -> void:
 		if on_floor:
 			z = stage.surface_h(plat)
 	else:
+		coyote_t = maxf(0.0, coyote_t - delta)
 		var g := grav
 		if state == S.DODGE and dodge_kind == "air" and dodge_dir != Vector2.ZERO and st < 0.32:
 			g = 0.0
@@ -431,6 +433,8 @@ func _clamp_to_surface() -> void:
 
 
 func _leave_ground() -> void:
+	# Kanten-Gnade: kurz nach dem Runterlaufen zählt ein Sprung noch als Boden-Sprung
+	coyote_t = 0.11 if state in [S.IDLE, S.WALK] else 0.0
 	on_floor = false
 	plat = -2
 	vz = 0.0
@@ -921,6 +925,10 @@ func _air_actions(inp: Vector2) -> void:
 	if helpless:
 		return
 	var d := _dir_of(inp)
+	if coyote_t > 0.0 and c.take("J"):
+		coyote_t = 0.0
+		_jump_now()
+		return
 	if c.take("J") and jumps_left > 0:
 		jumps_left -= 1
 		_set_state(S.AIR)
@@ -1544,7 +1552,7 @@ func take_hit(info: Dictionary, dir: int, attacker) -> String:
 		kp = [float(info.bkb), float(info.get("kbg", 100.0)), float(info.get("ang", 361.0))]
 	else:
 		kp = legacy_kb(info)
-	var w := wgt
+	var w := wgt * (1.7 if giant_t > 0.0 else 1.0)   # Riese: schwerer wegzuschleudern
 	var kb: float = ((perc / 10.0 + perc * dmg / 20.0) * 200.0 / (w + 100.0) * 1.4 + 18.0) * kp[1] / 100.0 + kp[0]
 	if state == S.CROUCH:
 		kb *= 0.85

@@ -5,6 +5,7 @@ extends CanvasLayer
 const PCOL := [Color(1, 0.3, 0.25), Color(0.25, 0.6, 1), Color(0.3, 0.9, 0.35), Color(1, 0.85, 0.2),
 	Color(1, 0.55, 0.15), Color(0.2, 0.95, 0.95), Color(1, 0.45, 0.85), Color(0.65, 0.45, 1)]
 
+const AchList := preload("res://scripts/achievements.gd")
 var arena = null
 var canvas: Node2D
 var t := 0.0
@@ -568,9 +569,20 @@ func _draw_results() -> void:
 		if qa > 0.0:
 			UI.panel(c, Rect2(Game.W * 0.5 - 420, 512, 840, 40), Color(0.03, 0.03, 0.14, 0.8 * qa), 12)
 			Game.text(c, Vector2(0, 540), q, 24, Color(1, 0.92, 0.6, qa), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 5)
+	# neu freigeschaltete Erfolge
+	var ach: Array = res.get("ach", [])
+	for k in ach.size():
+		var a: Dictionary = AchList.info(str(ach[k]))
+		var yy := 178.0 + k * 40.0
+		var sl := clampf((t - 0.6 - k * 0.25) * 3.0, 0.0, 1.0)
+		var bx := Game.W - 470.0 * sl
+		UI.panel(c, Rect2(bx, yy, 460, 34), Color(0.25, 0.12, 0.02, 0.92), 10)
+		Game.text(c, Vector2(bx + 12, yy + 25), "ERFOLG: " + str(a.get("name", "")).to_upper() + "  ·  neues Outfit!", 19, UI.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 440.0, 4)
+	if res.get("daily", false):
+		Game.text(c, Vector2(0, 205), "TAGESAUFGABE GESCHAFFT!", 30, Color(0.4, 1, 0.5), HORIZONTAL_ALIGNMENT_CENTER, Game.W, 6)
 	var opts: Array = arena.result_options()
 	for i in opts.size():
 		var sel: bool = i == arena.pause_sel
-		var r := Rect2(Game.W * 0.5 - 600 + i * 410, 560, 380, 56)
+		var r: Rect2 = arena.result_rect(i, opts.size())
 		UI.bar(c, r, sel, t)
 		Game.text(c, Vector2(r.position.x, r.position.y + 40), opts[i], 32, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 6)

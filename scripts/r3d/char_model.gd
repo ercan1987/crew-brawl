@@ -173,7 +173,7 @@ static var mesh_cache := {}   # id -> fertige Netze (Charakterwahl, Revanche: nu
 
 
 func _build_meshes() -> void:
-	var id := str(data.get("id", ""))
+	var id := str(data.get("id", "")) + "_o%d" % int(data.get("outfit", 0))
 	var c: Dictionary = mesh_cache.get(id, {})
 	if c.is_empty():
 		c = _make_meshes()
