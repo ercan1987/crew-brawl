@@ -1996,6 +1996,28 @@ func _draw_3d_overlay() -> void:
 			FD.circle(self, c, 10.0, Color(1, 1, 1, 0.9))
 			FD.line(self, c + Vector2(-7, -7), c + Vector2(7, 7), INK, 4.0)
 			FD.line(self, c + Vector2(-7, 7), c + Vector2(7, -7), INK, 4.0)
+	var fwh := HEAD_FACE * b_head * size_scale
+	var ey2: float = -cy + float(hm.get("eye", 0.45)) * th * sc
+	if _hurt_face() and not _ko_face():
+		# Comic-Augen ">  <" und Schweißtropfen
+		for sx: float in [-1.0, 1.0]:
+			var c2 := Vector2(sx * 0.2 * fwh, ey2)
+			FD.circle(self, c2, 11.0, Color(1, 1, 1, 0.92))
+			FD.line(self, c2 + Vector2(-sx * 7.0, -7), c2 + Vector2(sx * 6.0, 0), INK, 4.0)
+			FD.line(self, c2 + Vector2(sx * 6.0, 0), c2 + Vector2(-sx * 7.0, 7), INK, 4.0)
+		var dp := Vector2(0.55 * fwh, -cy + 0.25 * th * sc)
+		FD.circle(self, dp + Vector2(0, 6), 8.0, Color(0.55, 0.8, 1.0, 0.95))
+		draw_colored_polygon(PackedVector2Array([dp + Vector2(-7, 5), dp + Vector2(0, -10), dp + Vector2(7, 5)]), Color(0.55, 0.8, 1.0, 0.95))
+		FD.circle(self, dp + Vector2(-2, 4), 2.5, Color(1, 1, 1, 0.9))
+	elif _joy_face():
+		# rote Wangen und Funkeln
+		for sx: float in [-1.0, 1.0]:
+			FD.ellipse(self, Vector2(sx * 0.3 * fwh, ey2 + 0.13 * th * sc), Vector2(13, 7), Color(1, 0.35, 0.4, 0.45))
+		var tt2 := Time.get_ticks_msec() / 1000.0
+		for i in 3:
+			var a2 := tt2 * 2.0 + i * TAU / 3.0
+			var sp := Vector2(cos(a2) * 0.75 * fwh, -cy + 0.1 * th * sc + sin(a2) * 18.0)
+			_star(sp, 7.0 + 3.0 * absf(sin(tt2 * 6.0 + i)), Color(1, 0.95, 0.5))
 	if state == S.STUN:
 		var top := -cy + 0.08 * th * sc
 		for i in 3:
@@ -2013,6 +2035,25 @@ func _lag_offset() -> Vector2:
 
 func _hurt_face() -> bool:
 	return state in [S.HURT, S.STUN, S.WALLSPLAT, S.GRABBED, S.BLOCKSTUN] or (state == S.KNOCKDOWN and st < 0.4) or hitlag > 0.0 and state != S.ATTACK
+
+
+## Jubel-Mimik: Siegerpose oder Spott
+func _joy_face() -> bool:
+	return state == S.VICTORY or (state == S.ATTACK and attack_name in ["victory", "buff", "taunt"])
+
+
+## Kopf-Verformung für die 3D-Mimik
+func face_squash() -> Vector2:
+	var tt := Time.get_ticks_msec() / 1000.0
+	if _ko_face():
+		return Vector2(1.06, 0.94)
+	if _hurt_face():
+		var j := sin(tt * 60.0) * 0.03 * minf(1.0, hitlag / 0.04 + 0.3)
+		return Vector2(1.12 + j, 0.88 - j)
+	if _joy_face():
+		var b := sin(tt * 11.0) * 0.06
+		return Vector2(1.0 - b, 1.0 + b)
+	return Vector2.ONE
 
 
 func _ko_face() -> bool:

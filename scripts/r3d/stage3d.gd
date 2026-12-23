@@ -23,6 +23,7 @@ var L := 0.0                    # linke Bühnenkante
 var R := 0.0                    # rechte Bühnenkante
 var CX := 1000.0
 var logic_ref = null
+var density := 1.0            # Anteil der Statisten/Teilchen (Handy/schwache Grafik weniger)
 var swarm_skip := 1             # bei schwacher Grafik Statisten seltener bewegen
 var rng := RandomNumberGenerator.new()
 
@@ -97,6 +98,11 @@ func build(name: String, logic) -> void:
 
 
 func _build(name: String, logic) -> void:
+	density = [0.4, 0.7, 1.0][clampi(Game.gfx_level, 0, 2)]
+	if OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile"):
+		density = minf(density, 0.55)
+	if Game.main and "--lowdens" in Game.main._args:
+		density = 0.3
 	stage = name
 	L = logic.stage_l
 	R = logic.stage_r
@@ -128,7 +134,8 @@ func update(_logic) -> void:
 		var dx := float(p.x0) - float(p.base_x0)
 		var dh := float(p.h) - float(p.base_h)
 		n.position = Vector3(dx * S, dh * S, 0)
-		n.visible = bool(p.active) and not (bool(p.warn) and fmod(t, 0.22) < 0.09)
+		if mode(p) == "blink":
+			n.visible = bool(p.active) and not (bool(p.warn) and fmod(t, 0.22) < 0.09)
 	for a in anim:
 		(a as Callable).call(t)
 
@@ -185,8 +192,25 @@ func plat_commit(h: Array) -> void:
 		g.sorting_offset = 10.0
 
 
+## Rote Warnleuchten auf einer Plattform: blinken, solange p.warn (z. B. Zug fährt gleich ab)
+func warn_lamps(p: Dictionary, node: Node3D, pts: Array) -> void:
+	var k := MeshKit.new()
+	for q: Vector3 in pts:
+		k.ball(q, Vector3(12, 12, 12), Color(1, 0.15, 0.1), 8, 5)
+		halo(k, q + Vector3(0, 0, 14), 90.0, Color(1, 0.2, 0.1), 0.9)
+	var mi := add_kit(k, "glow", node)
+	mi.visible = false
+	anim.append(func(tt: float) -> void:
+		mi.visible = bool(p.warn) and fmod(tt, 0.3) < 0.18)
+
+
+func mvd(p: Dictionary) -> Dictionary:
+	var m: Dictionary = p.mv
+	return m if not m.is_empty() else p.get("fmv", {})
+
+
 func mode(p: Dictionary) -> String:
-	return str((p.mv as Dictionary).get("mode", ""))
+	return str(mvd(p).get("mode", ""))
 
 
 ## Linienbus: Dach = Plattform (Oberkante y), Karosserie darunter
@@ -281,15 +305,26 @@ func swarm(k: MeshKit, kind: String, n: int, fn: Callable, every := 1) -> MultiM
 		mi.sorting_offset = 10.0
 	add_child(mi)
 	var frame := [0]
+	var buf := PackedFloat32Array()
+	buf.resize(n * 12)
+	var fill := func(tt: float) -> void:
+		for i in n:
+			var tr: Transform3D = fn.call(i, tt)
+			var j := i * 12
+			var b := tr.basis
+			buf[j] = b.x.x; buf[j + 1] = b.y.x; buf[j + 2] = b.z.x; buf[j + 3] = tr.origin.x
+			buf[j + 4] = b.x.y; buf[j + 5] = b.y.y; buf[j + 6] = b.z.y; buf[j + 7] = tr.origin.y
+			buf[j + 8] = b.x.z; buf[j + 9] = b.y.z; buf[j + 10] = b.z.z; buf[j + 11] = tr.origin.z
+		mm.buffer = buf
 	var cb := func(tt: float) -> void:
 		frame[0] += 1
 		var ev: int = every * swarm_skip
 		if ev > 1 and frame[0] % ev != 0:
 			return
-		for i in n:
-			mm.set_instance_transform(i, fn.call(i, tt))
-	for i in n:
-		mm.set_instance_transform(i, fn.call(i, 0.0))
+		if not mi.visible:
+			return
+		fill.call(tt)
+	fill.call(0.0)
 	mm.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))
 	anim.append(cb)
 	return mi
@@ -298,15 +333,15 @@ func swarm(k: MeshKit, kind: String, n: int, fn: Callable, every := 1) -> MultiM
 ## Chibi-Statist; Ursprung = Füße, Blick nach +Z
 func person_kit(body: Color, legs: Color, skin: Color, hair: Color, hat := Color(0, 0, 0, 0), prop := "") -> MeshKit:
 	var k := MeshKit.new()
-	k.ball(Vector3(0, 54, 0), Vector3(17, 25, 13), body, 10, 6)
+	k.ball(Vector3(0, 54, 0), Vector3(17, 25, 13), body, 7, 4)
 	for s: float in [-1.0, 1.0]:
-		k.ball(Vector3(s * 7.0, 18, 0), Vector3(6.5, 18, 6.5), legs, 6, 4)
-		k.ball(Vector3(s * 7.0, 4, 3), Vector3(6, 4.5, 9), Color(0.12, 0.12, 0.14), 6, 3)
-		k.ball(Vector3(s * 19.0, 58, 0), Vector3(5.5, 16, 5.5), body.darkened(0.1), 6, 4)
-	k.ball(Vector3(0, 94, 0), Vector3(16, 17, 16), skin, 10, 6)
-	k.ball(Vector3(0, 101, -3), Vector3(16.5, 11, 16.5), hair, 10, 5)
+		k.ball(Vector3(s * 7.0, 18, 0), Vector3(6.5, 18, 6.5), legs, 5, 3)
+		k.ball(Vector3(s * 7.0, 4, 3), Vector3(6, 4.5, 9), Color(0.12, 0.12, 0.14), 4, 3)
+		k.ball(Vector3(s * 19.0, 58, 0), Vector3(5.5, 16, 5.5), body.darkened(0.1), 5, 3)
+	k.ball(Vector3(0, 94, 0), Vector3(16, 17, 16), skin, 7, 4)
+	k.ball(Vector3(0, 101, -3), Vector3(16.5, 11, 16.5), hair, 7, 3)
 	if hat.a > 0.0:
-		k.ball(Vector3(0, 110, 0), Vector3(18, 7, 18), hat, 10, 4, 0.5)
+		k.ball(Vector3(0, 110, 0), Vector3(18, 7, 18), hat, 7, 3, 0.5)
 	match prop:
 		"flag":
 			k.pipe(PackedVector3Array([Vector3(19, 60, 6), Vector3(19, 170, 6)]), 1.6, Color(0.3, 0.25, 0.2), 5, false)
@@ -345,7 +380,7 @@ func crowd(x0: float, x1: float, y: float, z: float, rows: int, sc: float, bounc
 	var variants := 3
 	for v in variants:
 		var k := person_kit(cols[(v * 2 + 1) % cols.size()], Color(0.2, 0.22, 0.3), SKINS[v % 3], HAIRS[v], hat, prop if v != 1 else "")
-		var n := int(per_row * rows / float(variants))
+		var n := int(per_row * rows / float(variants) * density)
 		var R6 := rnd_table(n, 5, v * 1000 + int(z))
 		var fn := func(i: int, tt: float) -> Transform3D:
 			var row := i % rows
@@ -368,7 +403,7 @@ func walkers(n: int, x0: float, x1: float, y: float, z: float, zr: float, sc: fl
 		cols = CROWD_COLS
 	for v in 2:
 		var k := person_kit(cols[(v * 3 + 2) % cols.size()], Color(0.22, 0.22, 0.28), SKINS[v], HAIRS[v + 1], hat, prop)
-		var m := maxi(1, n / 2)
+		var m := maxi(1, int(n / 2.0 * density))
 		var R3 := rnd_table(m, 3, v * 333 + int(z))
 		var fn := func(i: int, tt: float) -> Transform3D:
 			var dir := 1.0 if (i + v) % 2 == 0 else -1.0
@@ -389,7 +424,7 @@ func particles(n: int, box: AABB, size: Vector2, cols: Array, fall: float, drift
 			k.quad(Vector3(-size.x * 0.5, 0, 0), Vector3(size.x * 0.5, 0, 0), Vector3(size.x * 0.5, size.y, 0), Vector3(-size.x * 0.5, size.y, 0), Color(c, 0.55), Color(c, 0.55), Color(c, 0.0), Color(c, 0.0), Vector3.BACK)
 		else:
 			k.quad(Vector3(-size.x * 0.5, -size.y * 0.5, 0), Vector3(size.x * 0.5, -size.y * 0.5, 0), Vector3(size.x * 0.5, size.y * 0.5, 0), Vector3(-size.x * 0.5, size.y * 0.5, 0), c, c, c, c, Vector3.BACK)
-		var m := maxi(1, n / cols.size())
+		var m := maxi(1, int(n / float(cols.size()) * density))
 		var R7 := rnd_table(m, 7, gi * 777 + n)
 		var fn := func(i: int, tt: float) -> Transform3D:
 			var j := i * 7
@@ -647,6 +682,8 @@ func _strasse(logic) -> void:
 		if mode(p) == "shuttle":
 			bus(k, h[2], h[3], (float(a[0]) + float(a[1])) * 0.5, w, y)
 			plat_commit(h)
+			var bx := (float(a[0]) + float(a[1])) * 0.5
+			warn_lamps(p, h[0], [Vector3(bx - w * 0.4, y + 12, 0), Vector3(bx + w * 0.4, y + 12, 0)])
 			continue
 		var cs: Array = aw_cols[pi % 2]
 		var n := int(w / 30.0)

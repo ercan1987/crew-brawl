@@ -49,6 +49,16 @@ func _ready() -> void:
 		stage3d.build(arena.stage_name, arena.stage)
 		light = stage3d.light
 		env.background_color = stage3d.sky
+		if Game.main and "--s3off" in Game.main._args:
+			stage3d.visible = false
+		if Game.main and "--s3noglow" in Game.main._args:
+			for c in stage3d.get_children():
+				if c is GeometryInstance3D and c.material_override and (c.material_override as ShaderMaterial).shader == Stage3D.GlowShader:
+					c.visible = false
+		if Game.main and "--s3noswarm" in Game.main._args:
+			for c in stage3d.get_children():
+				if c is MultiMeshInstance3D:
+					c.visible = false
 	_sync_camera()
 
 
@@ -151,6 +161,7 @@ func _sync_fighter(f, m: CharModel) -> void:
 	if overlay:
 		m.zoff = (f.position.y - 400.0) * S * 0.6
 		f.z_index = 6
+	m.head_squash = f.face_squash() if Game.gfx_level > 0 else Vector2.ONE
 	m.apply(f.pose, feet, f.z, f.on_floor, f.facing, f.size_scale, f.sq, flip)
 	var flash := 0.32 if f.flash_t > 0.0 else 0.0
 	m.set_look(Color(1, 1, 1, f.modulate.a), flash, f._hurt_face(), 0.0)

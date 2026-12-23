@@ -69,6 +69,7 @@ var col_hair := Color(0.3, 0.2, 0.15)
 var hand_f_world := Vector3.ZERO
 var hand_b_world := Vector3.ZERO
 var head_world := Vector3.ZERO
+var head_squash := Vector2.ONE    # Mimik: Treffer = gestaucht, Jubel = wippend
 var head_roll := 0.0
 var facing := 1
 var cur_tint := Color.WHITE
@@ -335,7 +336,7 @@ func apply(p: Dictionary, feet: Vector2, zz: float, grounded: bool, fc: int, siz
 	var hg: Transform3D = global_transform * skel.transform * skel.get_bone_global_pose(B_HEAD)
 	head_world = hg.origin
 	head_roll = -deg_to_rad(rot + head_ang) * flip
-	var hb := Basis(Vector3(0, 0, 1), head_roll) * Basis.from_scale(Vector3(flip * size * S, size * S, size * S))
+	var hb := Basis(Vector3(0, 0, 1), head_roll) * Basis.from_scale(Vector3(flip * size * S * head_squash.x, size * S * head_squash.y, size * S))
 	var fwd_z := 0.34 * size
 	if head_mi:
 		head_mi.global_transform = Transform3D(hb, head_world + Vector3(0, 0, fwd_z))

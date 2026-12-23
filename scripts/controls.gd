@@ -52,6 +52,8 @@ var _nav_prev := Vector2i.ZERO
 var accept := false
 var back := false
 var any := false
+var alt := false              # Zusatztaste im Menü (Tab / L / Y)
+var _alt_prev := false
 var _accept_prev := false
 var _back_prev := false
 var _any_prev := false
@@ -348,7 +350,10 @@ func _poll_menu(delta: float) -> void:
 	var acc := _k([KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_J, KEY_F])
 	var bk := _k([KEY_ESCAPE, KEY_BACKSPACE, KEY_K, KEY_G])
 	var anyk := acc
+	var al := _k([KEY_TAB, KEY_L, KEY_Q])
 	for j in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(j, JOY_BUTTON_Y) or Input.is_joy_button_pressed(j, JOY_BUTTON_X):
+			al = true
 		var pv := _pad_vec(j)
 		if pv.length() > 0.5:
 			v = pv
@@ -370,6 +375,8 @@ func _poll_menu(delta: float) -> void:
 	accept = acc and not _accept_prev
 	back = bk and not _back_prev
 	any = anyk and not _any_prev
+	alt = al and not _alt_prev
+	_alt_prev = al
 	_accept_prev = acc
 	_back_prev = bk
 	_any_prev = anyk

@@ -18,6 +18,12 @@ const S := Fighter.S
 const Y_MIN := 440.0
 const Y_MAX := 690.0
 
+const StageSelectScript := preload("res://scripts/stage_select.gd")
+## 2D-Notlösung (ohne 3D): neue Arenen leihen sich eine passende alte Kulisse
+const BG_BASE := {"buero": "dach", "rheinturm": "dach", "kirmes": "karneval", "ubahn": "server", "stadion": "studio", "medienhafen": "rhein",
+	"weihnachtsmarkt": "karneval", "brauerei": "strasse", "flughafen": "dach", "japantag": "rhein", "baustelle": "dach", "eishalle": "studio",
+	"retro": "studio", "wald": "rhein"}
+
 var mode := "brawl"
 var stage_name := "studio"
 var aw := 2000.0
@@ -134,6 +140,8 @@ func _ready() -> void:
 	if smash:
 		stage = SmashStageScript.new()
 		stage.setup(stage_name, aw * 0.5)
+		if (mode == "training" and Game.match.get("tutorial", false)) or Game.match.get("calm", false):
+			stage.freeze()
 		add_child(stage)
 	dimmer = Node2D.new()
 	dimmer.draw.connect(func():
@@ -277,6 +285,7 @@ func _build_bg() -> void:
 			bg_layers.append([b, l[1]])
 		return
 	var ls := [["far", 0.6], ["mid", 0.3], ["anim", 0.3], ["floor", 0.0]]
+	var bg_name: String = BG_BASE.get(stage_name, stage_name)
 	if stage_name == "studio":
 		ls = [["far", 0.6], ["mid", 0.3], ["anim", 0.3], ["crowd", 0.45], ["floor", 0.0]]
 	elif stage_name == "dach":
@@ -288,7 +297,10 @@ func _build_bg() -> void:
 		var sky := Node2D.new()
 		var sc: Array = {"studio": [Color(0.02, 0.02, 0.06), Color(0.08, 0.06, 0.16)], "strasse": [Color(0.03, 0.04, 0.16), Color(0.1, 0.08, 0.18)],
 			"dach": [Color(0.25, 0.12, 0.38), Color(0.2, 0.08, 0.2)], "rhein": [Color(0.12, 0.1, 0.32), Color(0.12, 0.1, 0.3)],
-			"karneval": [Color(0.05, 0.06, 0.2), Color(0.08, 0.05, 0.15)], "server": [Color(0.02, 0.04, 0.08), Color(0.03, 0.08, 0.12)]}.get(stage_name, [Color(0.05, 0.05, 0.1), Color(0.05, 0.05, 0.1)])
+			"karneval": [Color(0.05, 0.06, 0.2), Color(0.08, 0.05, 0.15)], "server": [Color(0.02, 0.04, 0.08), Color(0.03, 0.08, 0.12)]}.get(stage_name, [])
+		if sc.is_empty():
+			var tc: Array = StageSelectScript.TINT.get(stage_name, [Color(0.1, 0.1, 0.2), Color(0.05, 0.05, 0.1)])
+			sc = [(tc[0] as Color).darkened(0.35), (tc[1] as Color).darkened(0.2)]
 		sky.draw.connect(func():
 			sky.draw_rect(Rect2(-6000, -6000, 14000, 5200), sc[0])
 			sky.draw_rect(Rect2(-6000, -800, 14000, 9000), sc[1]))
@@ -297,7 +309,7 @@ func _build_bg() -> void:
 		bg_layers.append([sky, 0.9])
 	for l in ls:
 		var b = BgScript.new()
-		b.stage = stage_name
+		b.stage = bg_name
 		b.layer = l[0]
 		b.aw = aw
 		if smash:

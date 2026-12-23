@@ -28,7 +28,7 @@ func _life_studio(logic) -> void:
 	for p in logic.plats:
 		if mode(p) != "circle":
 			continue
-		var mv: Dictionary = p.mv
+		var mv: Dictionary = mvd(p)
 		var piv := Vector3(CX + float(mv.get("cx", 0.0)), FY + float(mv.ch), -150.0)
 		var ka := MeshKit.new()
 		var r := float(mv.r)
@@ -322,7 +322,9 @@ func _kirmes(logic) -> void:
 	var spd := 0.045
 	for p in logic.plats:
 		if mode(p) == "circle":
-			spd = float((p.mv as Dictionary).spd)
+			spd = float(mvd(p).spd)
+	if logic.calm:
+		spd = 0.0
 	anim.append(func(tt: float) -> void:
 		wheel.rotation.z = TAU * tt * spd)
 	for p in logic.plats:
@@ -424,6 +426,7 @@ func _ubahn(logic) -> void:
 			(d.u as MeshKit).xf = Transform3D(Basis(), Vector3(d.x, y - 40, -12))
 			(d.u as MeshKit).text("RHEINBAHN", 5.0, 2.0, Color(1.0, 0.7, 0.2))
 			(d.u as MeshKit).xf = Transform3D.IDENTITY
+			warn_lamps(p, d.h[0], [Vector3(d.x - w * 0.45, y + 14, -40), Vector3(d.x, y + 14, -40), Vector3(d.x + w * 0.45, y + 14, -40)])
 		else:
 			# Hängende Anzeigetafel / Brücke
 			slab(d, Color(0.25, 0.27, 0.3), 140.0, 22.0)
@@ -682,7 +685,7 @@ func _weihnachtsmarkt(logic) -> void:
 	for p in logic.plats:
 		if mode(p) != "circle":
 			continue
-		var mv: Dictionary = p.mv
+		var mv: Dictionary = mvd(p)
 		var ck := MeshKit.new()
 		ck.xf = Transform3D(Basis(), Vector3(0, 0, 0))
 		ck.sell(Vector3(260, 80, 200), 0.7, 1.0, Color(0.85, 0.15, 0.2), 16, 5)
@@ -691,7 +694,8 @@ func _weihnachtsmarkt(logic) -> void:
 			var a := TAU * i / 16.0
 			ck.ball(Vector3(cos(a) * 255.0, -10, sin(a) * 195.0), Vector3(10, 10, 10), Color(1, 0.85, 0.4), 6, 4)
 		var cn := part(ck, "toon", Vector3(CX + float(mv.get("cx", 0.0)), FY + float(mv.ch) + 640.0, -30.0))
-		spin(cn, Vector3.UP, TAU * float(mv.spd))
+		if not logic.calm:
+			spin(cn, Vector3.UP, TAU * float(mv.spd))
 		kt.loft([{"y": FY, "x": CX, "z": -30.0, "rx": 18.0, "rz": 18.0}, {"y": FY + float(mv.ch) + 600.0, "x": CX, "z": -30.0, "rx": 14.0, "rz": 14.0}], Color(0.95, 0.85, 0.4), 10)
 		break
 	# Weihnachtsbaum mit Lichtern hinten, Buden-Reihe, Glühwein-Menge
@@ -1003,7 +1007,7 @@ func _baustelle(logic) -> void:
 		if mode(p) == "swing":
 			hk = p
 	if not hk.is_empty():
-		var mv: Dictionary = hk.mv
+		var mv: Dictionary = mvd(hk)
 		var piv := Vector3(CX + float(mv.cx), FY + float(mv.ch), 0.0)
 		kn.box(Vector3(piv.x, (piv.y + FY - 300) * 0.5, -500), Vector3(90, piv.y - FY + 300, 90), Color(0.95, 0.75, 0.1))
 		kn.box(Vector3(piv.x - 300, piv.y + 30, -250), Vector3(1800, 60, 60), Color(0.95, 0.75, 0.1))

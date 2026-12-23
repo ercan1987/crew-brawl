@@ -36,6 +36,9 @@ func _ready() -> void:
 		Game.match = {"mode": "brawl", "players": [], "stage": "studio"}
 		goto("select")
 		return
+	if "--gfxhigh" in args:
+		Game.settings.gfx = "high"
+		Game.apply_gfx()
 	if "--stagesel" in args:
 		Game.match = {"mode": "brawl", "players": [{"char": 0, "cpu": true, "level": 3, "team": 0}, {"char": 5, "cpu": true, "level": 3, "team": 1}], "stage": "studio"}
 		goto("stage")

@@ -79,8 +79,8 @@ func _on_go(seats: Array, cfg: Dictionary) -> void:
 	Game.settings.time = int(cfg.get("time", 0))
 	Game.settings.rules = str(cfg.get("rules", "percent"))
 	var stg: String = str(cfg.get("stage", "random"))
-	if stg == "random":
-		stg = Game.STAGES[int(Online.room_code.hash()) % Game.STAGES.size() if Online.room_code != "" else 0]
+	if not stg in Game.STAGES:
+		stg = Game.STAGES[0]
 	Game.match = {"mode": cfg.get("mode", "brawl"), "players": players, "stage": stg,
 		"net": "host" if Online.is_host() else "client"}
 	Game.goto("vs")
@@ -102,13 +102,23 @@ func _host_rows() -> Array:
 	return [
 		["Modus", Game.MODE_NAMES.get(c.mode, "Brawl")],
 		["Regeln", "Prozent (Smash)" if c.get("rules", "percent") == "percent" else "Lebensbalken"],
-		["Arena", Game.STAGE_NAMES.get(c.stage, "Zufall")],
+		["Arena", "Abstimmung" if c.stage == "vote" else Game.STAGE_NAMES.get(c.stage, "Zufall")],
 		["Leben", str(c.stocks)],
 		["Zeitlimit", "aus" if int(c.time) == 0 else "%d s" % int(c.time)],
 		["Items", "an" if c.items else "aus"],
 		["CPUs dazu", str(c.cpus)],
 		["Sichtbar", "privat (nur Code)" if c.get("p", false) else "öffentlich"],
-	]
+	] + ([["Dein Arena-Wunsch", _wish_name(Online.my_wish)]] if c.stage == "vote" else [])
+
+
+func _wish_name(w: String) -> String:
+	return "egal" if w == "random" else str(Game.STAGE_NAMES.get(w, w))
+
+
+func _wish_step(d: int) -> void:
+	var st: Array = ["random"] + Game.STAGES
+	Online.set_wish(st[wrapi(st.find(Online.my_wish) + d, 0, st.size())])
+	Game.play_sfx("move", -8.0)
 
 
 func _host_change(i: int, d: int) -> void:
@@ -119,7 +129,7 @@ func _host_change(i: int, d: int) -> void:
 			Online.set_cfg("mode", ms[wrapi(ms.find(c.mode) + d, 0, ms.size())])
 		1: Online.set_cfg("rules", "hp" if c.get("rules", "percent") == "percent" else "percent")
 		2:
-			var st: Array = ["random"] + Game.STAGES
+			var st: Array = ["vote", "random"] + Game.STAGES
 			Online.set_cfg("stage", st[wrapi(st.find(c.stage) + d, 0, st.size())])
 		3: Online.set_cfg("stocks", clampi(int(c.stocks) + d, 1, 9))
 		4:
@@ -128,6 +138,7 @@ func _host_change(i: int, d: int) -> void:
 		5: Online.set_cfg("items", not c.items)
 		6: Online.set_cfg("cpus", clampi(int(c.cpus) + d, 0, Online.MAX_PLAYERS - 1 - Online.members.size()))
 		7: Online.set_cfg("p", not c.get("p", false))
+		8: _wish_step(d)
 	Game.play_sfx("move", -6.0)
 
 
@@ -159,6 +170,8 @@ func _process(delta: float) -> void:
 		if not Online.me.r and m.nav.x != 0 and not Online.is_host():
 			Online.set_char(wrapi(Online.my_char + m.nav.x, 0, n))
 			Game.play_sfx("move", -8.0)
+		if not Online.is_host() and m.nav.y != 0 and Online.cfg.get("stage", "") == "vote":
+			_wish_step(m.nav.y)
 		if Online.is_host():
 			# Host: oben/unten wählt Zeile (0 = Charakter), links/rechts ändert
 			if m.nav.y != 0:
@@ -244,6 +257,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				Online.host_start()
 		else:
 			Online.set_ready(not Online.me.r)
+	elif not Online.is_host() and Online.cfg.get("stage", "") == "vote" and Rect2(820, 150 + 8 * 56, 420, 48).has_point(p):
+		_wish_step(1)
 	elif Online.is_host():
 		var rows := _host_rows()
 		for i in rows.size():
@@ -364,4 +379,6 @@ func _draw_room() -> void:
 	else:
 		_btn(mr, "BEREIT!" if Online.me.r else "BEREIT?", Online.me.r, Color(0.25, 0.75, 0.3))
 	var help := "Host: Hoch/Runter Zeile · Links/Rechts ändern · Enter startet" if host else "Links/Rechts: Kämpfer · Enter/A: Bereit · Esc/B: Raum verlassen"
+	if not host and Online.cfg.get("stage", "") == "vote":
+		help = "Links/Rechts: Kämpfer · Hoch/Runter: Arena-Wunsch · Enter/A: Bereit"
 	Game.text(self, Vector2(640, 690), help, 18, Color(1, 1, 1, 0.65), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)

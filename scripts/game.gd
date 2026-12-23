@@ -185,7 +185,7 @@ var _voice: AudioStreamPlayer
 var _duck := 0.0
 var _voice_cache := {}
 
-const SFX_NAMES := ["whoosh", "whoosh_heavy", "hit_light", "hit_med", "hit_heavy", "hit_kick", "hit_ko", "fall", "land",
+const SFX_NAMES := ["horn", "coaster", "firework", "crash", "engine", "whoosh", "whoosh_heavy", "hit_light", "hit_med", "hit_heavy", "hit_kick", "hit_ko", "fall", "land",
 	"jump", "djump", "dash", "fastfall", "charge", "pickup", "coin", "tick", "select", "confirm", "back", "error", "special",
 	"block", "parry", "grab", "throw", "explode", "blast", "star", "wallbreak", "gong", "bell", "zap", "beam", "counter",
 	"move", "item", "flash", "crowd_cheer", "crowd_ooh"]

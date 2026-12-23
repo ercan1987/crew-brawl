@@ -33,6 +33,7 @@ var logic = null
 var want := ""
 var want_t := 0.0
 var built := ""
+var calm := false
 
 
 func setup(_args: Dictionary) -> void:
@@ -43,6 +44,7 @@ func _ready() -> void:
 	ids = ["random"] + Game.STAGES
 	var cur: String = str(Game.settings.get("stage", "random"))
 	sel = maxi(0, ids.find(cur))
+	calm = bool(Game.settings.get("calm", false))
 	view = SubViewport.new()
 	view.size = Vector2i(640, 360)
 	view.own_world_3d = true
@@ -84,8 +86,11 @@ func _build(id: String) -> void:
 		return
 	logic = SmashStageScript.new()
 	logic.visible = false
+	logic.quiet = true
 	view.add_child(logic)
 	logic.setup(id, 1000.0)
+	if calm:
+		logic.freeze()
 	stage3d = StageWorld.new()
 	view.add_child(stage3d)
 	stage3d.build(id, logic)
@@ -115,6 +120,8 @@ func _process(delta: float) -> void:
 		_move(m.nav.x)
 	if m.nav.y != 0:
 		_move(m.nav.y * COLS)
+	if m.alt:
+		_toggle_calm()
 	if m.accept:
 		_choose()
 	elif m.back:
@@ -129,6 +136,18 @@ func _move(d: int) -> void:
 	_want(ids[sel])
 
 
+func _toggle_calm() -> void:
+	calm = not calm
+	Game.settings.calm = calm
+	Game.play_sfx("cursor", -6.0, 1.3)
+	built = ""
+	_want(ids[sel], 0.05)
+
+
+func _calm_rect() -> Rect2:
+	return Rect2(712, 380, 270, 66)
+
+
 func _choose() -> void:
 	if leaving:
 		return
@@ -139,6 +158,7 @@ func _choose() -> void:
 	if id == "random":
 		id = Game.STAGES[randi() % Game.STAGES.size()]
 	Game.match.stage = id
+	Game.match.calm = calm
 	Game.play_sfx("gong", -4.0)
 	Game.announce("stage_" + id)
 	Game.goto("vs")
@@ -157,6 +177,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var p: Vector2 = event.position
 	if Rect2(20, 20, 150, 50).has_point(p):
 		Game.goto("select")
+		return
+	if _calm_rect().has_point(p):
+		_toggle_calm()
 		return
 	if _go_rect().has_point(p) or PREV.has_point(p):
 		_choose()
@@ -200,7 +223,12 @@ func _draw() -> void:
 		for p in logic.plats:
 			if not (p.mv as Dictionary).is_empty():
 				moving += 1
-		Game.text(self, Vector2(712, 320), "%d Ebenen  ·  %d bewegen sich" % [logic.plats.size() + 1, moving], 22, Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_LEFT, 520.0, 5)
+		var mtxt := "alle Ebenen stehen still" if calm else "%d bewegen sich" % moving
+		Game.text(self, Vector2(712, 320), "%d Ebenen  ·  %s" % [logic.plats.size() + 1, mtxt], 22, Color(1, 0.85, 0.3), HORIZONTAL_ALIGNMENT_LEFT, 520.0, 5)
+	var cr := _calm_rect()
+	Game.rrect(self, cr, Color(0.2, 0.55, 0.9) if calm else Color(0, 0, 0, 0.45), 14)
+	Game.text(self, cr.position + Vector2(0, 30), "EBENEN: " + ("RUHIG" if calm else "BEWEGT"), 24, Color(1, 1, 1), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, 5)
+	Game.text(self, cr.position + Vector2(0, 54), "Q / Y-Taste oder antippen", 15, Color(1, 1, 1, 0.7), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, 3)
 	var gr := _go_rect()
 	var pulse := 0.5 + 0.5 * sin(t * 5.0)
 	Game.rrect(self, gr, Color(0.95, 0.35, 0.2).lerp(Color(1, 0.6, 0.2), pulse), 14)

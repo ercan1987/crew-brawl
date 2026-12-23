@@ -12,6 +12,8 @@ var thick := 230.0        # Dicke der Hauptbühne (Körper unter der Kante)
 var plats: Array = []     # {x0, x1, h, move_amp, move_spd, base_x0, base_x1, dx}
 var blast := {"l": 0.0, "r": 0.0, "top": 1700.0, "bottom": -1200.0}
 var t := 0.0
+var quiet := false           # Vorschau: keine Geräusche
+var calm := false            # ruhige Variante: bewegliche Ebenen stehen still
 var plat_node: Node2D        # Plattformen eigener Knoten (die Bühne selbst wird nur einmal gezeichnet)
 var glow_node: Node2D        # additive Leuchtakzente
 
@@ -244,7 +246,16 @@ func _move(p: Dictionary, tt: float) -> void:
 				nx = mid + dir * far * k3 * k3
 			else:
 				nx = mid + dir * far * 3.0
-			act = absf(nx - mid) < far * 0.75
+			# begehbar nur beim Einfahren (kurz vorm Halt) und während des Halts;
+			# vor der Abfahrt hupt der Zug und warnt, bei der Abfahrt fällt man vom Dach
+			act = u2 >= trv * 0.8 and u2 < trv + stay
+			warn = u2 >= trv + stay - 1.6 and u2 < trv + stay
+			if warn and not bool(p.get("honk", false)):
+				p.honk = true
+				if not calm and not quiet:
+					Game.play_sfx("horn", -4.0)
+			elif not warn:
+				p.honk = false
 		"blink":
 			var on := float(mv.get("on", 5.0))
 			var off := float(mv.get("off", 3.0))
@@ -261,6 +272,40 @@ func _move(p: Dictionary, tt: float) -> void:
 ## Aktuelle Mitte einer Plattform
 func plat_mid(p: Dictionary) -> Vector2:
 	return Vector2((float(p.x0) + float(p.x1)) * 0.5, float(p.h))
+
+
+## Ruhige Variante: jede bewegliche Ebene an einer guten Stelle einfrieren
+func freeze() -> void:
+	calm = true
+	for p in plats:
+		var mv: Dictionary = p.mv
+		if mv.is_empty():
+			continue
+		var best := 0.0
+		var score := INF
+		var mid := plat_mid(p)
+		var tt := 0.0
+		while tt < 30.0:
+			_move(p, tt)
+			var m := plat_mid(p)
+			var sc := 0.0 if p.active else 1e6
+			if str(mv.get("mode", "")) == "shuttle":
+				sc += absf(m.x - cx)
+			elif str(mv.get("mode", "")) in ["circle", "swing"]:
+				sc += absf(m.y - 380.0) * 0.5 + absf(m.x - cx) * 0.05
+			if sc < score:
+				score = sc
+				best = tt
+			tt += 0.25
+		_move(p, best)
+		p.active = true
+		p.warn = false
+		p.dx = 0.0
+		p.dh = 0.0
+		p.fmv = mv
+		p.mv = {}
+	if plat_node:
+		plat_node.queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -367,7 +412,7 @@ func _draw() -> void:
 		"server":
 			_draw_server()
 		_:
-			_draw_studio()
+			_draw_generic()
 
 
 func _poly(pts: Array, col: Color) -> void:
@@ -598,6 +643,15 @@ func _draw_karneval() -> void:
 	Game.text(self, Vector2(stage_l, y + 150), "ALAAF? HELAU!", 52, Color(1, 0.85, 0.3, 0.75), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, 10, INK)
 
 
+## Neue Arenen im 2D-Notmodus: Farben aus der Arena-Auswahl, Name auf der Front
+func _draw_generic() -> void:
+	var tc: Array = load("res://scripts/stage_select.gd").TINT.get(stage, [Color(0.4, 0.4, 0.5), Color(0.2, 0.2, 0.3)])
+	var a: Color = tc[0]
+	var b: Color = tc[1]
+	_body(a.lerp(Color(0.5, 0.5, 0.55), 0.35), b.lerp(Color(0.3, 0.3, 0.35), 0.3), b.darkened(0.6), a.lightened(0.2), a.lightened(0.35))
+	Game.text(self, Vector2(stage_l, _y(0.0) + 130), str(Game.STAGE_NAMES.get(stage, stage)).to_upper(), 52, Color(a.lightened(0.3), 0.75), HORIZONTAL_ALIGNMENT_CENTER, half * 2.0, 10, INK)
+
+
 func _draw_server() -> void:
 	_body(Color(0.36, 0.4, 0.46), Color(0.16, 0.2, 0.26), Color(0.03, 0.05, 0.08), Color(0.4, 0.85, 1.0), Color(0.6, 0.9, 1.0))
 	var y := _y(0.0)
@@ -667,6 +721,8 @@ func _draw_glow() -> void:
 
 func _draw_plats() -> void:
 	for p in plats:
+		if not p.active:
+			continue
 		match stage:
 			"strasse":
 				_plat(p, Color(0.25, 0.22, 0.28), Color(0.5, 0.48, 0.55), "awning")
@@ -684,5 +740,10 @@ func _draw_plats() -> void:
 					_plat(p, Color(0.35, 0.3, 0.5), Color(0.9, 0.9, 1.0), "stand")
 			"server":
 				_plat(p, Color(0.3, 0.34, 0.4), Color(0.4, 0.85, 1.0), "grate")
-			_:
+			"studio":
 				_plat(p, Color(0.3, 0.3, 0.4), Color(1, 0.7, 0.2), "truss")
+			_:
+				var tc: Array = load("res://scripts/stage_select.gd").TINT.get(stage, [Color(1, 0.7, 0.2), Color(0.3, 0.3, 0.4)])
+				_plat(p, (tc[1] as Color).lerp(Color(0.4, 0.4, 0.45), 0.4), tc[0], "")
+				if p.warn and fmod(t, 0.3) < 0.15:
+					FD.rect(plat_node, Rect2(p.x0, _y(p.h) - 8, p.x1 - p.x0, 8), Color(1, 0.2, 0.1))

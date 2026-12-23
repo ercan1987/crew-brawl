@@ -21,6 +21,7 @@ var status := "aus"           # aus, verbinde, online, fehler
 var uid := ""
 var my_name := ""
 var my_char := 0
+var my_wish := "random"       # Arena-Wunsch für die Abstimmung
 var _ref := 1
 var _hb := 0.0
 var _retry := 0.0
@@ -84,6 +85,28 @@ func set_player_name(n: String) -> void:
 		my_name = n
 		_save()
 		_refresh_meta()
+
+
+func set_wish(w: String) -> void:
+	my_wish = w
+	_st_t = minf(_st_t, 0.15)
+
+
+## Arena für das Match festlegen (Host): Zufall oder Abstimmung auflösen
+func resolve_stage() -> String:
+	var st := str(cfg.get("stage", "random"))
+	if st == "vote":
+		var wishes := []
+		if my_wish in Game.STAGES:
+			wishes.append(my_wish)
+		for k in members:
+			var w := str(members[k].get("w", "random"))
+			if w in Game.STAGES:
+				wishes.append(w)
+		return wishes[randi() % wishes.size()] if wishes.size() > 0 else Game.STAGES[randi() % Game.STAGES.size()]
+	if st == "random" or not st in Game.STAGES:
+		return Game.STAGES[randi() % Game.STAGES.size()]
+	return st
 
 
 func set_char(c: int) -> void:
@@ -237,7 +260,7 @@ func _process(dt: float) -> void:
 		_st_t -= dt
 		if _st_t <= 0.0:
 			_st_t = 2.0
-			_bc("st", {"c": my_char, "r": me.r})
+			_bc("st", {"c": my_char, "r": me.r, "w": my_wish})
 	if topic != "" and is_host() and chans.has(topic) and chans[topic].ok and not in_match:
 		_cfg_t -= dt
 		if _cfg_t <= 0.0:
@@ -413,7 +436,7 @@ func _refresh_meta() -> void:
 
 func _send_state() -> void:
 	if topic != "":
-		_bc("st", {"c": my_char, "r": me.r})
+		_bc("st", {"c": my_char, "r": me.r, "w": my_wish})
 		_st_t = 2.0
 
 
@@ -493,6 +516,8 @@ func _on_bc(e: String, p: Dictionary) -> void:
 			if members.has(from):
 				members[from].c = clampi(int(p.get("c", 0)), 0, Game.characters.size() - 1)
 				members[from].r = bool(p.get("r", false))
+				var w := str(p.get("w", "random"))
+				members[from].w = w if w in Game.STAGES else "random"
 		"cfg":
 			if from == host_uid and p.get("c") is Dictionary:
 				cfg = p.c
@@ -594,9 +619,11 @@ func host_start() -> void:
 		used.append(c)
 		seats.append({"uid": "cpu", "pid": 0, "c": c, "n": "CPU", "cpu": true})
 	in_match = true
-	_bc("go", {"seats": seats, "c": cfg})
+	var c2 := cfg.duplicate()
+	c2.stage = resolve_stage()
+	_bc("go", {"seats": seats, "c": c2})
 	_publish_lobby()
-	go.emit(seats, cfg)
+	go.emit(seats, c2)
 
 
 func host_back() -> void:
