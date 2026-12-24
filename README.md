@@ -70,6 +70,9 @@ Am Handy/Tablet erscheinen Joystick und Knöpfe automatisch.
 - **Köpfe:** `assets/heads/<ID>.png` (Comic-Stil, freigestellt), **Büsten:** `assets/busts/<ID>.png`
 - **Angriffe:** `N` in `scripts/fighter.gd` · **CPU-Verhalten:** `scripts/brain.gd` · **Items:** `scripts/item.gd`
 
+## Online-Lobby
+Supabase-Projekt **„games“** (Organisation „Games“, früher „concrete-combo“), nur Realtime mit Kanälen `cb-…`, keine Tabellen. Falls das Spiel später etwas speichert: eigenes Schema `crew_brawl` anlegen, in `public` nur Funktionen.
+
 ## Neu exportieren
 `GODOT=/pfad/zu/godot ./build_web.sh` → exportiert nach `docs/` (GitHub Pages) mit Versionsnummer gegen alte Browser-Caches.
 
